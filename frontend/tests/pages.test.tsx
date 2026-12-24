@@ -1,0 +1,94 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import MatchupPage from "@/app/matchup/page";
+import PicksPage from "@/app/page";
+import ResultsPage from "@/app/results/page";
+// Real responses saved from the API, so these tests fail if the two sides stop matching.
+import examples from "../../app/routes/v2/examples.json";
+
+let requests: URL[];
+let failing: boolean;
+
+const ANSWERS: Record<string, unknown> = {
+  "/v2/predictions/upcoming": examples.upcoming,
+  "/v2/predictions/performance": examples.performance,
+  "/v2/predictions/history": {
+    ...examples.history,
+    meta: { page: 1, pageSize: 20, totalItems: 45, totalPages: 3 },
+  },
+  "/v2/predictions/matchup": examples.matchup,
+  "/v2/teams": examples.teams,
+};
+
+beforeEach(() => {
+  requests = [];
+  failing = false;
+  vi.stubGlobal("fetch", async (address: string) => {
+    const url = new URL(address, "http://test");
+    requests.push(url);
+    if (failing) throw new TypeError("Failed to fetch");
+    return Response.json(ANSWERS[url.pathname]);
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const lastRequest = (path: string) => requests.filter((url) => url.pathname === path).at(-1);
+
+it("shows an upcoming pick with its confidence", async () => {
+  render(<PicksPage />);
+  const [match] = examples.upcoming.data;
+  const picked = match.prediction.pick === "home" ? match.home : match.away;
+
+  expect(await screen.findByText(picked.name)).toBeTruthy();
+  expect(screen.getByText(`${(match.prediction.confidence * 100).toFixed(0)}%`)).toBeTruthy();
+  expect(lastRequest("/v2/predictions/upcoming")?.searchParams.get("sort")).toBe("-confidence");
+});
+
+it("explains when the API is off, and can try again", async () => {
+  failing = true;
+  render(<PicksPage />);
+  expect(await screen.findByText(/Can't reach the API/)).toBeTruthy();
+
+  failing = false;
+  await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(await screen.findByText(/to beat/)).toBeTruthy();
+});
+
+it("shows accuracy and past predictions", async () => {
+  render(<ResultsPage />);
+  const { accuracy } = examples.performance.data;
+  const outcome = examples.history.data[0].prediction.wasCorrect ? "Right" : "Wrong";
+
+  expect(await screen.findByText(`${(accuracy * 100).toFixed(1)}%`)).toBeTruthy();
+  expect(await screen.findByRole("cell", { name: outcome })).toBeTruthy();
+});
+
+it("goes back to page 1 when a filter changes", async () => {
+  render(<ResultsPage />);
+  await userEvent.click(await screen.findByRole("button", { name: "Next" }));
+  expect(lastRequest("/v2/predictions/history")?.searchParams.get("page")).toBe("2");
+
+  await userEvent.click(screen.getByRole("button", { name: "Wrong" }));
+  const query = lastRequest("/v2/predictions/history")?.searchParams;
+  expect([query?.get("page"), query?.get("result")]).toEqual(["1", "wrong"]);
+});
+
+it("asks for a matchup only after two teams are chosen", async () => {
+  render(<MatchupPage />);
+  const [first, second] = examples.teams.data;
+  await screen.findAllByRole("option", { name: first.name });
+
+  await userEvent.selectOptions(screen.getByLabelText("Away team"), first.name);
+  expect(lastRequest("/v2/predictions/matchup")).toBeUndefined();
+
+  await userEvent.selectOptions(screen.getByLabelText("Home team"), second.name);
+  expect(await screen.findByText(/chance that/)).toBeTruthy();
+  const query = lastRequest("/v2/predictions/matchup")?.searchParams;
+  expect(query?.get("awayTeamId")).toBe(String(first.id));
+  expect(query?.get("homeTeamId")).toBe(String(second.id));
+});

@@ -23,6 +23,9 @@ EXAMPLE_NAMES = {
     "/v2/analytics/teams": "analytics",
     "/v2/predictions/matchup": "matchup",
     "/v2/predictions/model": "model",
+    "/v2/predictions/upcoming": "upcoming",
+    "/v2/predictions/history": "history",
+    "/v2/predictions/performance": "performance",
 }
 
 

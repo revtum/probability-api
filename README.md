@@ -66,6 +66,36 @@ it again. This takes about 4 minutes:
 Open http://127.0.0.1:8000/docs to try every endpoint in the browser. Press
 Ctrl+C in the terminal to stop the server.
 
+## Website
+
+The website in `frontend` shows upcoming picks, checks past predictions against real
+results, and predicts any matchup. It needs Node.js. Build it once, and again after
+changing it:
+
+```powershell
+npm --prefix frontend install
+```
+
+```powershell
+npm --prefix frontend run build
+```
+
+Then restart the API and open http://127.0.0.1:8000. The API serves the website, so there
+is only one program to run.
+
+To change the website and see edits straight away, keep the API running, start this in a
+second terminal and open http://localhost:3000:
+
+```powershell
+npm --prefix frontend run dev
+```
+
+Run its tests with:
+
+```powershell
+npm --prefix frontend test
+```
+
 ## Test
 
 ```powershell
@@ -176,6 +206,9 @@ Limits:
 - `app/presentation`: turns stored data into the v2 shapes
 - `app/routes`: the endpoints. `v2` has the frontend endpoints
 - `app/errors.py`: gives every error the same shape
+- `app/website.py`: serves the built website
+- `frontend`: the website, made with Next.js. `src/app` has the pages, `src/components`
+  their parts, and `src/lib` the code that calls the API
 - `scripts/api_docs.py`: writes the v2 guide from the code
 - `app/main.py`: starts the app
 - `tests`: known inputs with hand-checked answers

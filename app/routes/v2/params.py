@@ -82,6 +82,28 @@ class HomeParams(NoParams):
     upcoming_limit: int = Field(10, ge=1, le=20)
 
 
+class UpcomingParams(PageParams):
+    team_id: int | None = Field(None, ge=1, le=MAX_ID)
+    date_from: dt.date | None = Field(None, description="Defaults to today in New York.")
+    date_to: dt.date | None = Field(None, description="Last gameDate to include.")
+    sort: Literal["startsAt", "-confidence"] = Field(
+        "startsAt", description='"-confidence" puts the strongest picks first.'
+    )
+
+
+class CheckedParams(NoParams):
+    season: SeasonYear | None = Field(
+        None, description="Defaults to every season not used for tuning."
+    )
+    team_id: int | None = Field(None, ge=1, le=MAX_ID)
+
+
+class HistoryParams(PageParams, CheckedParams):
+    result: Literal["correct", "wrong"] | None = None
+    min_confidence: float = Field(0.5, ge=0.5, le=1)
+    sort: Literal["startsAt", "-startsAt", "confidence", "-confidence"] = "-startsAt"
+
+
 class MatchupParams(NoParams):
     home_team_id: int = Field(ge=1, le=MAX_ID)
     away_team_id: int = Field(ge=1, le=MAX_ID)

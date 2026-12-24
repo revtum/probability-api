@@ -14,7 +14,7 @@ from app.schemas.v2.common import (
     TeamRef,
     UtcTime,
 )
-from app.schemas.v2.predictions import Prediction, Basis
+from app.schemas.v2.predictions import Basis, CheckedPrediction, Prediction
 
 
 class MatchTeam(TeamRef):
@@ -45,6 +45,10 @@ class MatchSummary(ApiModel):
 
 class PredictedMatch(MatchSummary):
     prediction: Prediction
+
+
+class CheckedMatch(MatchSummary):
+    prediction: CheckedPrediction
 
 
 class FormGame(ApiModel):

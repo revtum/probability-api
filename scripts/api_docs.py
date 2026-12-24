@@ -93,6 +93,9 @@ EXAMPLE_REQUESTS = {
     "analytics": "/v2/analytics/teams",
     "matchup": "/v2/predictions/matchup?homeTeamId=12&awayTeamId=1",
     "model": "/v2/predictions/model",
+    "upcoming": "/v2/predictions/upcoming?sort=-confidence&pageSize=1",
+    "history": "/v2/predictions/history?pageSize=1",
+    "performance": "/v2/predictions/performance",
 }
 
 

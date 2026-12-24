@@ -80,14 +80,17 @@ def list_finished_games(session: Session) -> list[FinishedGame]:
             Game.home_score,
             Game.away_score,
             Game.season_type,
+            Game.id,
         )
         .where(Game.status == FINAL)
         .order_by(Game.date, Game.id)
     )
     # NBA Cup finals are played on a neutral court, so nobody gets home advantage.
     return [
-        FinishedGame(season, home, away, home_score, away_score, kind == SeasonType.CUP)
-        for season, home, away, home_score, away_score, kind in rows
+        FinishedGame(
+            season, home, away, home_score, away_score, kind == SeasonType.CUP, game_id
+        )
+        for season, home, away, home_score, away_score, kind, game_id in rows
     ]
 
 
@@ -154,6 +157,17 @@ def search_games(
         .offset(offset)
     )
     return total, list(games)
+
+
+def get_games(session: Session, game_ids: list[int]) -> list[Game]:
+    """Return these games in the order given."""
+    games = session.scalars(
+        select(Game)
+        .where(Game.id.in_(game_ids))
+        .options(joinedload(Game.home_team), joinedload(Game.away_team))
+    )
+    by_id = {game.id: game for game in games}
+    return [by_id[game_id] for game_id in game_ids]
 
 
 def get_game(session: Session, game_id: int) -> Game | None:

@@ -34,6 +34,7 @@ class FinishedGame:
     home_score: int
     away_score: int
     neutral: bool = False
+    game_id: int | None = None
 
 
 @dataclass(frozen=True)
@@ -41,6 +42,7 @@ class Prediction:
     season: int
     probability: float
     home_won: bool
+    game_id: int | None = None
 
 
 class EloModel:
@@ -107,7 +109,9 @@ def replay(
             game.home_team_id, game.away_team_id, game.neutral
         )
         predictions.append(
-            Prediction(game.season, probability, game.home_score > game.away_score)
+            Prediction(
+                game.season, probability, game.home_score > game.away_score, game.game_id
+            )
         )
         model.update(game)
     return model, predictions

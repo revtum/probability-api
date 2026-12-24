@@ -30,6 +30,17 @@ class CalibrationGroup:
     actual: float
 
 
+@dataclass(frozen=True)
+class ConfidenceGroup:
+    """Games where the picked team was given a similar chance."""
+
+    low: float
+    high: float
+    games: int
+    correct: int
+    average_confidence: float
+
+
 def score_predictions(predictions: list[tuple[float, bool]]) -> Scores:
     if not predictions:
         raise ValueError("there are no predictions to score")
@@ -59,4 +70,22 @@ def calibration(predictions: list[tuple[float, bool]]) -> list[CalibrationGroup]
             actual=sum(won for _, won in group) / len(group),
         )
         for index, group in sorted(groups.items())
+    ]
+
+
+def confidence_groups(predictions: list[tuple[float, bool]]) -> list[ConfidenceGroup]:
+    """Like calibration, but from the picked team's side: 50-60%, 60-70% and so on."""
+    picks = [
+        (max(chance, 1 - chance), (chance >= 0.5) == home_won)
+        for chance, home_won in predictions
+    ]
+    return [
+        ConfidenceGroup(
+            low=group.low,
+            high=group.high,
+            games=group.games,
+            correct=round(group.actual * group.games),
+            average_confidence=group.average_predicted,
+        )
+        for group in calibration(picks)
     ]

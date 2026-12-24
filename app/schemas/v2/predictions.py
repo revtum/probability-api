@@ -1,6 +1,7 @@
 """v2 prediction responses."""
 
 import datetime as dt
+from typing import Literal
 
 from pydantic import Field
 
@@ -10,6 +11,8 @@ from app.schemas.v2.common import ApiModel, Season, TeamRef
 class Prediction(ApiModel):
     """An estimate for one match. Show predictionBasis near it."""
 
+    pick: Literal["home", "away"] = Field(description="The team more likely to win.")
+    confidence: float = Field(description="The picked team's chance, 0.5 to 1.")
     home_win_probability: float = Field(description="0 to 1.")
     away_win_probability: float = Field(description="0 to 1.")
     home_fair_decimal_odds: float = Field(description="Odds with no bookmaker's margin.")
@@ -20,6 +23,43 @@ class Prediction(ApiModel):
     away_rating: float
     home_games_used: int = Field(description="Sample size: the team's past games.")
     away_games_used: int
+
+
+class CheckedPrediction(ApiModel):
+    """A prediction made before a game, compared with its result."""
+
+    pick: Literal["home", "away"]
+    confidence: float = Field(description="The picked team's chance, 0.5 to 1.")
+    home_win_probability: float
+    away_win_probability: float
+    was_correct: bool
+
+
+class ConfidenceGroup(ApiModel):
+    """How often picks with similar confidence were right."""
+
+    confidence_from: float
+    confidence_to: float
+    games: int = Field(description="Sample size.")
+    correct: int
+    accuracy: float
+    average_confidence: float = Field(
+        description="A well-judged model has this close to accuracy."
+    )
+
+
+class Performance(ApiModel):
+    available_seasons: list[Season] = Field(
+        description="Seasons that can be checked fairly, because they weren't used "
+        "to choose the model's settings."
+    )
+    games_tested: int = Field(description="Sample size.")
+    correct: int
+    accuracy: float | None = Field(description="0 to 1. Null if no games match.")
+    home_team_accuracy: float | None = Field(
+        description="Score from always picking the home team, for comparison."
+    )
+    by_confidence: list[ConfidenceGroup]
 
 
 class SeasonTrackRecord(ApiModel):

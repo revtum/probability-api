@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --page: #f4f5f4;
+  --surface: #ffffff;
+  --ink: #191919;
+  --muted: #5e5e5e;
+  --line: #dcdddc;
+  --track: #dfe1e0;
+  --pick: #257de0;
+  --good: #0aac23;
+  --bad: #dc3c3d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #101110;
+    --surface: #191919;
+    --ink: #efefef;
+    --muted: #a3a3a3;
+    --line: #323332;
+    --track: #3a3b3a;
+    --pick: #338ced;
+  }
+}
+
+/* Makes Tailwind classes such as bg-surface and text-muted from the colors above. */
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-track: var(--track);
+  --color-pick: var(--pick);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --font-sans: "Barlow", system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Barlow", system-ui, sans-serif;
+}
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--pick);
+  outline-offset: 2px;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}

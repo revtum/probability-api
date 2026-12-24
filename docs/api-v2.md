@@ -164,6 +164,8 @@ Latest results, upcoming matches with predictions, and standings in one request.
         },
         "winner": null,
         "prediction": {
+          "pick": "away",
+          "confidence": 0.6045,
           "homeWinProbability": 0.3955,
           "awayWinProbability": 0.6045,
           "homeFairDecimalOdds": 2.529,
@@ -557,6 +559,8 @@ hasn't been played, a prediction.
       ]
     },
     "prediction": {
+      "pick": "away",
+      "confidence": 0.6045,
       "homeWinProbability": 0.3955,
       "awayWinProbability": 0.6045,
       "homeFairDecimalOdds": 2.529,
@@ -1038,6 +1042,8 @@ Estimate who would win if two teams played now, even if no match is scheduled.
     },
     "isNeutralVenue": false,
     "prediction": {
+      "pick": "home",
+      "confidence": 0.6346,
       "homeWinProbability": 0.6346,
       "awayWinProbability": 0.3654,
       "homeFairDecimalOdds": 1.576,
@@ -1188,6 +1194,219 @@ How the prediction model works and how well it did on seasons it hadn't seen.
 
 </details>
 
+### Predict scheduled matches
+
+`GET /v2/predictions/upcoming`
+
+Scheduled matches with predictions, soonest first or strongest picks first.
+
+| Parameter | Type | Default | Notes |
+|---|---|---|---|
+| `page` | whole number | `1` | (min 1, max 100000) |
+| `pageSize` | whole number | `20` | (min 1, max 100) |
+| `teamId` | whole number |  | (min 1, max 2147483647) |
+| `dateFrom` | date |  | Defaults to today in New York. |
+| `dateTo` | date |  | Last gameDate to include. |
+| `sort` | `startsAt`, `-confidence` | `startsAt` | "-confidence" puts the strongest picks first. |
+
+**`data`:** list of [PredictedMatch](#predictedmatch)
+
+<details><summary>Example response (long lists shortened)</summary>
+
+```json
+{
+  "data": [
+    {
+      "id": 7787,
+      "sport": "basketball",
+      "competition": {
+        "id": "nba",
+        "name": "NBA"
+      },
+      "season": {
+        "year": 2026,
+        "label": "2026-27"
+      },
+      "stage": "regular_season",
+      "status": "scheduled",
+      "gameDate": "2027-04-06",
+      "startsAt": "2027-04-07T00:00:00Z",
+      "home": {
+        "id": 19,
+        "name": "San Antonio Spurs",
+        "shortName": "Spurs",
+        "abbreviation": "SAS",
+        "score": null
+      },
+      "away": {
+        "id": 24,
+        "name": "Sacramento Kings",
+        "shortName": "Kings",
+        "abbreviation": "SAC",
+        "score": null
+      },
+      "winner": null,
+      "prediction": {
+        "pick": "home",
+        "confidence": 0.9149,
+        "homeWinProbability": 0.9149,
+        "awayWinProbability": 0.0851,
+        "homeFairDecimalOdds": 1.093,
+        "awayFairDecimalOdds": 11.747,
+        "homeFairAmericanOdds": -1075,
+        "awayFairAmericanOdds": 1075,
+        "homeRating": 1673.4,
+        "awayRating": 1310.9,
+        "homeGamesUsed": 468,
+        "awayGamesUsed": 449
+      }
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "pageSize": 1,
+    "totalItems": 778,
+    "totalPages": 778
+  }
+}
+```
+
+</details>
+
+### Check past predictions
+
+`GET /v2/predictions/history`
+
+Finished matches with the prediction made before each one, and whether it was right.
+
+Each prediction uses only games on earlier dates. Seasons used to choose the model's
+settings are left out, because their results would look better than they should.
+
+| Parameter | Type | Default | Notes |
+|---|---|---|---|
+| `season` | whole number |  | Defaults to every season not used for tuning. (min 1946, max 2100) |
+| `teamId` | whole number |  | (min 1, max 2147483647) |
+| `page` | whole number | `1` | (min 1, max 100000) |
+| `pageSize` | whole number | `20` | (min 1, max 100) |
+| `result` | `correct`, `wrong` |  |  |
+| `minConfidence` | number | `0.5` | (min 0.5, max 1) |
+| `sort` | `startsAt`, `-startsAt`, `confidence`, `-confidence` | `-startsAt` |  |
+
+**`data`:** list of [CheckedMatch](#checkedmatch)
+
+<details><summary>Example response (long lists shortened)</summary>
+
+```json
+{
+  "data": [
+    {
+      "id": 7057,
+      "sport": "basketball",
+      "competition": {
+        "id": "nba",
+        "name": "NBA"
+      },
+      "season": {
+        "year": 2026,
+        "label": "2026-27"
+      },
+      "stage": "regular_season",
+      "status": "finished",
+      "gameDate": "2026-12-23",
+      "startsAt": "2026-12-24T03:30:00Z",
+      "home": {
+        "id": 27,
+        "name": "LA Clippers",
+        "shortName": "Clippers",
+        "abbreviation": "LAC",
+        "score": 114
+      },
+      "away": {
+        "id": 2,
+        "name": "Golden State Warriors",
+        "shortName": "Warriors",
+        "abbreviation": "GSW",
+        "score": 109
+      },
+      "winner": "home",
+      "prediction": {
+        "pick": "away",
+        "confidence": 0.5378,
+        "homeWinProbability": 0.4622,
+        "awayWinProbability": 0.5378,
+        "wasCorrect": false
+      }
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "pageSize": 1,
+    "totalItems": 1775,
+    "totalPages": 1775
+  }
+}
+```
+
+</details>
+
+### Summarize past predictions
+
+`GET /v2/predictions/performance`
+
+How often predictions were right, overall and by confidence.
+
+Covers the same matches as the history endpoint.
+
+| Parameter | Type | Default | Notes |
+|---|---|---|---|
+| `season` | whole number |  | Defaults to every season not used for tuning. (min 1946, max 2100) |
+| `teamId` | whole number |  | (min 1, max 2147483647) |
+
+**`data`:** [Performance](#performance)
+
+<details><summary>Example response (long lists shortened)</summary>
+
+```json
+{
+  "data": {
+    "availableSeasons": [
+      {
+        "year": 2025,
+        "label": "2025-26"
+      },
+      {
+        "year": 2026,
+        "label": "2026-27"
+      }
+    ],
+    "gamesTested": 1775,
+    "correct": 1188,
+    "accuracy": 0.6693,
+    "homeTeamAccuracy": 0.542,
+    "byConfidence": [
+      {
+        "confidenceFrom": 0.5,
+        "confidenceTo": 0.6,
+        "games": 608,
+        "correct": 340,
+        "accuracy": 0.5592,
+        "averageConfidence": 0.5506
+      },
+      {
+        "confidenceFrom": 0.6,
+        "confidenceTo": 0.7,
+        "games": 579,
+        "correct": 387,
+        "accuracy": 0.6684,
+        "averageConfidence": 0.6495
+      }
+    ]
+  }
+}
+```
+
+</details>
+
 ## Objects
 
 ### AnalyticsReport
@@ -1220,6 +1439,35 @@ Games given similar chances. A good model has predicted close to actual.
 | `averagePredicted` | number |  |
 | `actualWinRate` | number |  |
 
+### CheckedMatch
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | whole number |  |
+| `sport` | text |  |
+| `competition` | [Competition](#competition) |  |
+| `season` | [Season](#season) |  |
+| `stage` | `regular_season`, `cup`, `play_in`, `playoffs` |  |
+| `status` | `scheduled`, `live`, `finished`, `postponed`, `canceled`, `unknown` |  |
+| `gameDate` | date | The match day where the league plays (US Eastern for the NBA). Group a schedule by this. |
+| `startsAt` | UTC time or null | Exact start in UTC. Convert it to the viewer's time zone. Null if not known. |
+| `home` | [MatchTeam](#matchteam) |  |
+| `away` | [MatchTeam](#matchteam) |  |
+| `winner` | `home`, `away` or null | Null until the match is finished. |
+| `prediction` | [CheckedPrediction](#checkedprediction) |  |
+
+### CheckedPrediction
+
+A prediction made before a game, compared with its result.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `pick` | `home`, `away` |  |
+| `confidence` | number | The picked team's chance, 0.5 to 1. |
+| `homeWinProbability` | number |  |
+| `awayWinProbability` | number |  |
+| `wasCorrect` | true/false |  |
+
 ### Competition
 
 | Field | Type | Meaning |
@@ -1233,6 +1481,19 @@ Games given similar chances. A good model has predicted close to actual.
 |---|---|---|
 | `name` | text or null |  |
 | `teams` | list of [StandingRow](#standingrow) |  |
+
+### ConfidenceGroup
+
+How often picks with similar confidence were right.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `confidenceFrom` | number |  |
+| `confidenceTo` | number |  |
+| `games` | whole number | Sample size. |
+| `correct` | whole number |  |
+| `accuracy` | number |  |
+| `averageConfidence` | number | A well-judged model has this close to accuracy. |
 
 ### FormGame
 
@@ -1387,6 +1648,17 @@ Earlier meetings in the loaded seasons. Wins are for today's home and away teams
 | `totalItems` | whole number | Matching items across all pages. |
 | `totalPages` | whole number |  |
 
+### Performance
+
+| Field | Type | Meaning |
+|---|---|---|
+| `availableSeasons` | list of [Season](#season) | Seasons that can be checked fairly, because they weren't used to choose the model's settings. |
+| `gamesTested` | whole number | Sample size. |
+| `correct` | whole number |  |
+| `accuracy` | number or null | 0 to 1. Null if no games match. |
+| `homeTeamAccuracy` | number or null | Score from always picking the home team, for comparison. |
+| `byConfidence` | list of [ConfidenceGroup](#confidencegroup) |  |
+
 ### PredictedMatch
 
 | Field | Type | Meaning |
@@ -1410,6 +1682,8 @@ An estimate for one match. Show predictionBasis near it.
 
 | Field | Type | Meaning |
 |---|---|---|
+| `pick` | `home`, `away` | The team more likely to win. |
+| `confidence` | number | The picked team's chance, 0.5 to 1. |
 | `homeWinProbability` | number | 0 to 1. |
 | `awayWinProbability` | number | 0 to 1. |
 | `homeFairDecimalOdds` | number | Odds with no bookmaker's margin. |

@@ -71,6 +71,8 @@
           },
           "winner": null,
           "prediction": {
+            "pick": "away",
+            "confidence": 0.6045,
             "homeWinProbability": 0.3955,
             "awayWinProbability": 0.6045,
             "homeFairDecimalOdds": 2.529,
@@ -415,6 +417,8 @@
         ]
       },
       "prediction": {
+        "pick": "away",
+        "confidence": 0.6045,
         "homeWinProbability": 0.3955,
         "awayWinProbability": 0.6045,
         "homeFairDecimalOdds": 2.529,
@@ -788,6 +792,8 @@
       },
       "isNeutralVenue": false,
       "prediction": {
+        "pick": "home",
+        "confidence": 0.6346,
         "homeWinProbability": 0.6346,
         "awayWinProbability": 0.3654,
         "homeFairDecimalOdds": 1.576,
@@ -915,6 +921,145 @@
               "actualWinRate": 0.2424
             }
           ]
+        }
+      ]
+    }
+  },
+  "upcoming": {
+    "data": [
+      {
+        "id": 7787,
+        "sport": "basketball",
+        "competition": {
+          "id": "nba",
+          "name": "NBA"
+        },
+        "season": {
+          "year": 2026,
+          "label": "2026-27"
+        },
+        "stage": "regular_season",
+        "status": "scheduled",
+        "gameDate": "2027-04-06",
+        "startsAt": "2027-04-07T00:00:00Z",
+        "home": {
+          "id": 19,
+          "name": "San Antonio Spurs",
+          "shortName": "Spurs",
+          "abbreviation": "SAS",
+          "score": null
+        },
+        "away": {
+          "id": 24,
+          "name": "Sacramento Kings",
+          "shortName": "Kings",
+          "abbreviation": "SAC",
+          "score": null
+        },
+        "winner": null,
+        "prediction": {
+          "pick": "home",
+          "confidence": 0.9149,
+          "homeWinProbability": 0.9149,
+          "awayWinProbability": 0.0851,
+          "homeFairDecimalOdds": 1.093,
+          "awayFairDecimalOdds": 11.747,
+          "homeFairAmericanOdds": -1075,
+          "awayFairAmericanOdds": 1075,
+          "homeRating": 1673.4,
+          "awayRating": 1310.9,
+          "homeGamesUsed": 468,
+          "awayGamesUsed": 449
+        }
+      }
+    ],
+    "meta": {
+      "page": 1,
+      "pageSize": 1,
+      "totalItems": 778,
+      "totalPages": 778
+    }
+  },
+  "history": {
+    "data": [
+      {
+        "id": 7057,
+        "sport": "basketball",
+        "competition": {
+          "id": "nba",
+          "name": "NBA"
+        },
+        "season": {
+          "year": 2026,
+          "label": "2026-27"
+        },
+        "stage": "regular_season",
+        "status": "finished",
+        "gameDate": "2026-12-23",
+        "startsAt": "2026-12-24T03:30:00Z",
+        "home": {
+          "id": 27,
+          "name": "LA Clippers",
+          "shortName": "Clippers",
+          "abbreviation": "LAC",
+          "score": 114
+        },
+        "away": {
+          "id": 2,
+          "name": "Golden State Warriors",
+          "shortName": "Warriors",
+          "abbreviation": "GSW",
+          "score": 109
+        },
+        "winner": "home",
+        "prediction": {
+          "pick": "away",
+          "confidence": 0.5378,
+          "homeWinProbability": 0.4622,
+          "awayWinProbability": 0.5378,
+          "wasCorrect": false
+        }
+      }
+    ],
+    "meta": {
+      "page": 1,
+      "pageSize": 1,
+      "totalItems": 1775,
+      "totalPages": 1775
+    }
+  },
+  "performance": {
+    "data": {
+      "availableSeasons": [
+        {
+          "year": 2025,
+          "label": "2025-26"
+        },
+        {
+          "year": 2026,
+          "label": "2026-27"
+        }
+      ],
+      "gamesTested": 1775,
+      "correct": 1188,
+      "accuracy": 0.6693,
+      "homeTeamAccuracy": 0.542,
+      "byConfidence": [
+        {
+          "confidenceFrom": 0.5,
+          "confidenceTo": 0.6,
+          "games": 608,
+          "correct": 340,
+          "accuracy": 0.5592,
+          "averageConfidence": 0.5506
+        },
+        {
+          "confidenceFrom": 0.6,
+          "confidenceTo": 0.7,
+          "games": 579,
+          "correct": 387,
+          "accuracy": 0.6684,
+          "averageConfidence": 0.6495
         }
       ]
     }

@@ -10,6 +10,7 @@ from app.routes.odds import router as odds_router
 from app.routes.predictions import router as predictions_router
 from app.routes.v2 import router as v2_router
 from app.routes.v2.examples import add_examples
+from app.website import add_website
 
 app = FastAPI(
     title="Probability API",
@@ -30,3 +31,4 @@ app.include_router(odds_router)
 app.include_router(nba_router)
 app.include_router(predictions_router)
 add_examples(app)
+add_website(app)

@@ -1,5 +1,7 @@
 """Presents predictions and the model behind them."""
 
+from app.calculations import elo
+from app.calculations.evaluation import confidence_groups
 from app.calculations.odds import fair_odds
 from app.database.models import Team
 from app.predictions.model_file import ModelReport, ScoreReport
@@ -7,11 +9,14 @@ from app.predictions.service import CurrentModel
 from app.presentation.common import present_season, team_ref
 from app.schemas.v2.predictions import (
     CalibrationGroup,
+    CheckedPrediction,
+    ConfidenceGroup,
     Matchup,
     ModelEvaluation,
     ModelInfo,
     ModelScores,
     ModelSettings,
+    Performance,
     Prediction,
     Basis,
     SeasonTrackRecord,
@@ -30,6 +35,8 @@ def present_prediction(
     home_decimal, home_american = fair_odds(chance)
     away_decimal, away_american = fair_odds(1 - chance)
     return Prediction(
+        pick="home" if chance >= 0.5 else "away",
+        confidence=round(max(chance, 1 - chance), 4),
         home_win_probability=round(chance, 4),
         away_win_probability=round(1 - chance, 4),
         home_fair_decimal_odds=home_decimal,
@@ -109,4 +116,43 @@ def present_model(report: ModelReport) -> ModelInfo:
 def _scores(scores: ScoreReport) -> ModelScores:
     return ModelScores(
         accuracy=scores.accuracy, log_loss=scores.log_loss, brier_score=scores.brier_score
+    )
+
+
+def present_checked_prediction(prediction: elo.Prediction) -> CheckedPrediction:
+    chance = prediction.probability
+    picked_home = chance >= 0.5
+    return CheckedPrediction(
+        pick="home" if picked_home else "away",
+        confidence=round(max(chance, 1 - chance), 4),
+        home_win_probability=round(chance, 4),
+        away_win_probability=round(1 - chance, 4),
+        was_correct=picked_home == prediction.home_won,
+    )
+
+
+def present_performance(
+    predictions: list[elo.Prediction], available_seasons: list[int]
+) -> Performance:
+    pairs = [(item.probability, item.home_won) for item in predictions]
+    count = len(pairs)
+    correct = sum((chance >= 0.5) == home_won for chance, home_won in pairs)
+    home_wins = sum(home_won for _, home_won in pairs)
+    return Performance(
+        available_seasons=[present_season(year) for year in available_seasons],
+        games_tested=count,
+        correct=correct,
+        accuracy=round(correct / count, 4) if count else None,
+        home_team_accuracy=round(home_wins / count, 4) if count else None,
+        by_confidence=[
+            ConfidenceGroup(
+                confidence_from=group.low,
+                confidence_to=group.high,
+                games=group.games,
+                correct=group.correct,
+                accuracy=round(group.correct / group.games, 4),
+                average_confidence=round(group.average_confidence, 4),
+            )
+            for group in confidence_groups(pairs)
+        ],
     )

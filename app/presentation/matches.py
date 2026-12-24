@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from app.calculations import elo
 from app.database.models import Game, Team
 from app.predictions.model_file import ModelReport
 from app.predictions.service import CurrentModel
@@ -13,9 +14,14 @@ from app.presentation.common import (
     present_status,
     team_ref,
 )
-from app.presentation.predictions import present_basis, present_prediction
+from app.presentation.predictions import (
+    present_basis,
+    present_checked_prediction,
+    present_prediction,
+)
 from app.providers.base import FINAL, SeasonType
 from app.schemas.v2.matches import (
+    CheckedMatch,
     FormGame,
     HeadToHead,
     MatchDetail,
@@ -32,6 +38,12 @@ def present_match(game: Game) -> MatchSummary:
 
 def present_predicted_match(game: Game, current: CurrentModel) -> PredictedMatch:
     return PredictedMatch(**_summary_values(game), prediction=_prediction(game, current))
+
+
+def present_checked_match(game: Game, prediction: elo.Prediction) -> CheckedMatch:
+    return CheckedMatch(
+        **_summary_values(game), prediction=present_checked_prediction(prediction)
+    )
 
 
 def present_match_detail(

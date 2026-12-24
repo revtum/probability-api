@@ -1,0 +1,90 @@
+// The parts of the API's responses this site uses. Full guide: docs/api-v2.md
+
+export type Side = "home" | "away";
+
+export interface Season {
+  year: number;
+  label: string;
+}
+
+export interface TeamRef {
+  id: number;
+  name: string;
+  shortName: string;
+  abbreviation: string;
+}
+
+export interface MatchTeam extends TeamRef {
+  score: number | null;
+}
+
+export interface Match {
+  id: number;
+  season: Season;
+  gameDate: string;
+  startsAt: string | null;
+  home: MatchTeam;
+  away: MatchTeam;
+  winner: Side | null;
+}
+
+export interface Prediction {
+  pick: Side;
+  confidence: number;
+  homeWinProbability: number;
+  awayWinProbability: number;
+  homeFairDecimalOdds: number;
+  awayFairDecimalOdds: number;
+  homeFairAmericanOdds: number;
+  awayFairAmericanOdds: number;
+  homeRating: number;
+  awayRating: number;
+  homeGamesUsed: number;
+  awayGamesUsed: number;
+}
+
+export interface PredictedMatch extends Match {
+  prediction: Prediction;
+}
+
+export interface CheckedMatch extends Match {
+  prediction: Pick<
+    Prediction,
+    "pick" | "confidence" | "homeWinProbability" | "awayWinProbability"
+  > & { wasCorrect: boolean };
+}
+
+export interface ConfidenceGroup {
+  confidenceFrom: number;
+  confidenceTo: number;
+  games: number;
+  correct: number;
+  accuracy: number;
+  averageConfidence: number;
+}
+
+export interface Performance {
+  availableSeasons: Season[];
+  gamesTested: number;
+  correct: number;
+  accuracy: number | null;
+  homeTeamAccuracy: number | null;
+  byConfidence: ConfidenceGroup[];
+}
+
+export interface Matchup {
+  home: TeamRef;
+  away: TeamRef;
+  isNeutralVenue: boolean;
+  prediction: Prediction;
+  predictionBasis: { dataThrough: string; gamesUsed: number };
+}
+
+export interface Item<T> {
+  data: T;
+}
+
+export interface ItemList<T> {
+  data: T[];
+  meta: { page: number; pageSize: number; totalItems: number; totalPages: number };
+}

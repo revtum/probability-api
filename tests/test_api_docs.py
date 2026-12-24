@@ -35,6 +35,9 @@ def test_every_endpoint_has_a_purpose_and_example(path):
         ("analytics", Item[teams.AnalyticsReport]),
         ("matchup", Item[predictions.Matchup]),
         ("model", Item[predictions.ModelInfo]),
+        ("upcoming", ItemList[matches.PredictedMatch]),
+        ("history", ItemList[matches.CheckedMatch]),
+        ("performance", Item[predictions.Performance]),
     ],
 )
 def test_examples_match_the_real_response_shape(name, model):
