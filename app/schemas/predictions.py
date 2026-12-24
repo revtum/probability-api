@@ -25,8 +25,8 @@ class TrackRecord(BaseModel):
 
 class PredictionBasis(BaseModel):
     note: str = (
-        "Estimates from past scores only, not guarantees. "
-        "Injuries, rest and trades are not considered."
+        "Estimates from past scores, player stats and the latest loaded injury report, "
+        "not guarantees. Late lineup changes and rest are not considered."
     )
     data_through: dt.date = Field(description="Date of the latest game used.")
     games_used: int

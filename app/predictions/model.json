@@ -1,10 +1,12 @@
 {
-  "method": "Elo ratings",
+  "method": "Elo ratings adjusted for available players",
   "settings": {
-    "k": 8.0,
+    "k": 6.0,
     "home_advantage": 50.0,
-    "carryover": 0.6,
-    "use_margin": true
+    "carryover": 0.7,
+    "use_margin": true,
+    "lineup_weight": 300.0,
+    "lineup_learning_weight": 200.0
   },
   "warm_up_season": 2021,
   "tuning_seasons": [
@@ -18,9 +20,9 @@
       "season": 2025,
       "model": {
         "games": 1322,
-        "accuracy": 0.6823,
-        "log_loss": 0.6034,
-        "brier_score": 0.2078
+        "accuracy": 0.6679,
+        "log_loss": 0.6019,
+        "brier_score": 0.2074
       },
       "baseline": {
         "games": 1322,
@@ -32,72 +34,72 @@
         {
           "low": 0.0,
           "high": 0.1,
-          "games": 1,
-          "average_predicted": 0.0955,
+          "games": 2,
+          "average_predicted": 0.0805,
           "actual": 0.0
         },
         {
           "low": 0.1,
           "high": 0.2,
-          "games": 16,
-          "average_predicted": 0.1664,
-          "actual": 0.0
+          "games": 38,
+          "average_predicted": 0.1586,
+          "actual": 0.0789
         },
         {
           "low": 0.2,
           "high": 0.3,
-          "games": 82,
-          "average_predicted": 0.2549,
-          "actual": 0.1707
+          "games": 93,
+          "average_predicted": 0.2535,
+          "actual": 0.2043
         },
         {
           "low": 0.3,
           "high": 0.4,
-          "games": 162,
-          "average_predicted": 0.3521,
-          "actual": 0.3086
+          "games": 136,
+          "average_predicted": 0.3514,
+          "actual": 0.3235
         },
         {
           "low": 0.4,
           "high": 0.5,
-          "games": 221,
-          "average_predicted": 0.4506,
-          "actual": 0.4208
+          "games": 248,
+          "average_predicted": 0.4505,
+          "actual": 0.4758
         },
         {
           "low": 0.5,
           "high": 0.6,
-          "games": 240,
-          "average_predicted": 0.5502,
-          "actual": 0.5667
+          "games": 217,
+          "average_predicted": 0.5475,
+          "actual": 0.53
         },
         {
           "low": 0.6,
           "high": 0.7,
-          "games": 262,
-          "average_predicted": 0.6501,
-          "actual": 0.6641
+          "games": 233,
+          "average_predicted": 0.6499,
+          "actual": 0.6953
         },
         {
           "low": 0.7,
           "high": 0.8,
-          "games": 216,
-          "average_predicted": 0.7451,
-          "actual": 0.7824
+          "games": 190,
+          "average_predicted": 0.7461,
+          "actual": 0.7105
         },
         {
           "low": 0.8,
           "high": 0.9,
-          "games": 113,
-          "average_predicted": 0.8403,
-          "actual": 0.7965
+          "games": 143,
+          "average_predicted": 0.8417,
+          "actual": 0.8322
         },
         {
           "low": 0.9,
           "high": 1.0,
-          "games": 9,
-          "average_predicted": 0.914,
-          "actual": 0.8889
+          "games": 22,
+          "average_predicted": 0.9149,
+          "actual": 0.8636
         }
       ]
     },
@@ -106,8 +108,8 @@
       "model": {
         "games": 453,
         "accuracy": 0.6313,
-        "log_loss": 0.6409,
-        "brier_score": 0.225
+        "log_loss": 0.6319,
+        "brier_score": 0.2213
       },
       "baseline": {
         "games": 453,
@@ -120,57 +122,64 @@
           "low": 0.1,
           "high": 0.2,
           "games": 5,
-          "average_predicted": 0.1754,
-          "actual": 0.4
+          "average_predicted": 0.1597,
+          "actual": 0.2
         },
         {
           "low": 0.2,
           "high": 0.3,
-          "games": 33,
-          "average_predicted": 0.2536,
-          "actual": 0.2424
+          "games": 41,
+          "average_predicted": 0.2616,
+          "actual": 0.2195
         },
         {
           "low": 0.3,
           "high": 0.4,
-          "games": 63,
-          "average_predicted": 0.3497,
-          "actual": 0.254
+          "games": 56,
+          "average_predicted": 0.3524,
+          "actual": 0.2321
         },
         {
           "low": 0.4,
           "high": 0.5,
-          "games": 69,
-          "average_predicted": 0.449,
-          "actual": 0.4348
+          "games": 64,
+          "average_predicted": 0.4511,
+          "actual": 0.4844
         },
         {
           "low": 0.5,
           "high": 0.6,
-          "games": 78,
-          "average_predicted": 0.5548,
-          "actual": 0.4744
+          "games": 95,
+          "average_predicted": 0.5499,
+          "actual": 0.4842
         },
         {
           "low": 0.6,
           "high": 0.7,
-          "games": 92,
-          "average_predicted": 0.6498,
-          "actual": 0.587
+          "games": 76,
+          "average_predicted": 0.6561,
+          "actual": 0.6053
         },
         {
           "low": 0.7,
           "high": 0.8,
-          "games": 69,
-          "average_predicted": 0.7458,
-          "actual": 0.6522
+          "games": 77,
+          "average_predicted": 0.7433,
+          "actual": 0.6234
         },
         {
           "low": 0.8,
           "high": 0.9,
-          "games": 44,
-          "average_predicted": 0.8431,
-          "actual": 0.8182
+          "games": 38,
+          "average_predicted": 0.8413,
+          "actual": 0.8684
+        },
+        {
+          "low": 0.9,
+          "high": 1.0,
+          "games": 1,
+          "average_predicted": 0.9172,
+          "actual": 1.0
         }
       ]
     }

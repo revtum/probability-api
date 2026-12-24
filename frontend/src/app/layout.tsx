@@ -19,8 +19,13 @@ export default function Layout({ children }: { children: ReactNode }) {
         <Nav />
         <main className="mx-auto max-w-5xl px-4 py-8">{children}</main>
         <footer className="mx-auto max-w-5xl px-4 pb-10 text-sm text-muted">
-          Predictions are estimates from past scores, not guarantees. They ignore injuries, rest and
-          trades, and haven&apos;t been compared with bookmakers&apos; odds.
+          Predictions are estimates from past scores, player stats and the latest loaded injury
+          report, not guarantees. Questionable players are expected to play. They haven&apos;t been
+          compared with bookmakers&apos; odds. Player data:{" "}
+          <a href="https://github.com/sportsdataverse/sportsdataverse-data" className="underline">
+            SportsDataverse
+          </a>{" "}
+          (CC BY 4.0).
         </footer>
       </body>
     </html>

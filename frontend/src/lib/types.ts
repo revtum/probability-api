@@ -43,8 +43,15 @@ export interface Prediction {
   awayGamesUsed: number;
 }
 
+export interface PlayerAbsence {
+  playerName: string;
+  status: "out" | "questionable";
+  usualMinutes: number;
+}
+
 export interface PredictedMatch extends Match {
   prediction: Prediction;
+  absences: Record<Side, PlayerAbsence[]>;
 }
 
 export interface CheckedMatch extends Match {

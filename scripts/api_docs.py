@@ -78,8 +78,9 @@ const { latestResults, upcomingMatches, standings } = body.data;
 
 ## What isn't available
 
-The data source's free plan has no player statistics, match events or box scores, so v2
-has no fields for them. Only the NBA is loaded.
+Player stats are used for predictions, and upcoming matches list injured players, but
+there are no endpoints for player stats, match events or box scores yet. Only the NBA is
+loaded.
 """
 
 # What to request for each example, by route name.

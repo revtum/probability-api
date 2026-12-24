@@ -71,8 +71,9 @@ const { latestResults, upcomingMatches, standings } = body.data;
 
 ## What isn't available
 
-The data source's free plan has no player statistics, match events or box scores, so v2
-has no fields for them. Only the NBA is loaded.
+Player stats are used for predictions, and upcoming matches list injured players, but
+there are no endpoints for player stats, match events or box scores yet. Only the NBA is
+loaded.
 
 ## Endpoints
 
@@ -165,22 +166,49 @@ Latest results, upcoming matches with predictions, and standings in one request.
         "winner": null,
         "prediction": {
           "pick": "away",
-          "confidence": 0.6045,
-          "homeWinProbability": 0.3955,
-          "awayWinProbability": 0.6045,
-          "homeFairDecimalOdds": 2.529,
-          "awayFairDecimalOdds": 1.654,
-          "homeFairAmericanOdds": 153,
-          "awayFairAmericanOdds": -153,
-          "homeRating": 1549.7,
-          "awayRating": 1673.4,
+          "confidence": 0.573,
+          "homeWinProbability": 0.427,
+          "awayWinProbability": 0.573,
+          "homeFairDecimalOdds": 2.342,
+          "awayFairDecimalOdds": 1.745,
+          "homeFairAmericanOdds": 134,
+          "awayFairAmericanOdds": -134,
+          "homeRating": 1570.8,
+          "awayRating": 1637.5,
           "homeGamesUsed": 502,
           "awayGamesUsed": 468
+        },
+        "absences": {
+          "home": [
+            {
+              "playerName": "Mohamed Diawara",
+              "status": "out",
+              "reason": "Calf",
+              "usualMinutes": 9.7,
+              "reportDate": "2026-12-24"
+            }
+          ],
+          "away": [
+            {
+              "playerName": "De'Aaron Fox",
+              "status": "out",
+              "reason": "Hamstring",
+              "usualMinutes": 33.5,
+              "reportDate": "2026-12-24"
+            },
+            {
+              "playerName": "Keldon Johnson",
+              "status": "out",
+              "reason": "Hamstring",
+              "usualMinutes": 25.4,
+              "reportDate": "2026-12-24"
+            }
+          ]
         }
       }
     ],
     "predictionBasis": {
-      "note": "Estimates from past scores only, not guarantees. Injuries, rest and trades are not considered.",
+      "note": "Estimates from past scores, player stats and the latest loaded injury report, not guarantees. Late lineup changes and rest are not considered.",
       "dataThrough": "2026-12-23",
       "gamesUsed": 7058,
       "trackRecord": [
@@ -190,7 +218,7 @@ Latest results, upcoming matches with predictions, and standings in one request.
             "label": "2025-26"
           },
           "gamesTested": 1322,
-          "accuracy": 0.6823,
+          "accuracy": 0.6679,
           "baselineAccuracy": 0.5552
         },
         {
@@ -560,20 +588,20 @@ hasn't been played, a prediction.
     },
     "prediction": {
       "pick": "away",
-      "confidence": 0.6045,
-      "homeWinProbability": 0.3955,
-      "awayWinProbability": 0.6045,
-      "homeFairDecimalOdds": 2.529,
-      "awayFairDecimalOdds": 1.654,
-      "homeFairAmericanOdds": 153,
-      "awayFairAmericanOdds": -153,
-      "homeRating": 1549.7,
-      "awayRating": 1673.4,
+      "confidence": 0.573,
+      "homeWinProbability": 0.427,
+      "awayWinProbability": 0.573,
+      "homeFairDecimalOdds": 2.342,
+      "awayFairDecimalOdds": 1.745,
+      "homeFairAmericanOdds": 134,
+      "awayFairAmericanOdds": -134,
+      "homeRating": 1570.8,
+      "awayRating": 1637.5,
       "homeGamesUsed": 502,
       "awayGamesUsed": 468
     },
     "predictionBasis": {
-      "note": "Estimates from past scores only, not guarantees. Injuries, rest and trades are not considered.",
+      "note": "Estimates from past scores, player stats and the latest loaded injury report, not guarantees. Late lineup changes and rest are not considered.",
       "dataThrough": "2026-12-23",
       "gamesUsed": 7058,
       "trackRecord": [
@@ -583,7 +611,7 @@ hasn't been played, a prediction.
             "label": "2025-26"
           },
           "gamesTested": 1322,
-          "accuracy": 0.6823,
+          "accuracy": 0.6679,
           "baselineAccuracy": 0.5552
         },
         {
@@ -594,6 +622,33 @@ hasn't been played, a prediction.
           "gamesTested": 453,
           "accuracy": 0.6313,
           "baselineAccuracy": 0.5033
+        }
+      ]
+    },
+    "absences": {
+      "home": [
+        {
+          "playerName": "Mohamed Diawara",
+          "status": "out",
+          "reason": "Calf",
+          "usualMinutes": 9.7,
+          "reportDate": "2026-12-24"
+        }
+      ],
+      "away": [
+        {
+          "playerName": "De'Aaron Fox",
+          "status": "out",
+          "reason": "Hamstring",
+          "usualMinutes": 33.5,
+          "reportDate": "2026-12-24"
+        },
+        {
+          "playerName": "Keldon Johnson",
+          "status": "out",
+          "reason": "Hamstring",
+          "usualMinutes": 25.4,
+          "reportDate": "2026-12-24"
         }
       ]
     }
@@ -714,7 +769,7 @@ current rating and next match.
       "result": "win",
       "length": 10
     },
-    "currentRating": 1662.1,
+    "currentRating": 1660.9,
     "recentForm": [
       {
         "matchId": 7046,
@@ -971,7 +1026,7 @@ Only teams that played in the chosen season and stage are included.
           "result": "win",
           "length": 3
         },
-        "currentRating": 1673.4
+        "currentRating": 1637.5
       },
       {
         "team": {
@@ -1000,7 +1055,7 @@ Only teams that played in the chosen season and stage are included.
           "result": "loss",
           "length": 1
         },
-        "currentRating": 1616.2
+        "currentRating": 1609.2
       }
     ]
   }
@@ -1043,20 +1098,20 @@ Estimate who would win if two teams played now, even if no match is scheduled.
     "isNeutralVenue": false,
     "prediction": {
       "pick": "home",
-      "confidence": 0.6346,
-      "homeWinProbability": 0.6346,
-      "awayWinProbability": 0.3654,
-      "homeFairDecimalOdds": 1.576,
-      "awayFairDecimalOdds": 2.737,
-      "homeFairAmericanOdds": -174,
-      "awayFairAmericanOdds": 174,
-      "homeRating": 1662.1,
-      "awayRating": 1616.2,
+      "confidence": 0.6248,
+      "homeWinProbability": 0.6248,
+      "awayWinProbability": 0.3752,
+      "homeFairDecimalOdds": 1.601,
+      "awayFairDecimalOdds": 2.665,
+      "homeFairAmericanOdds": -167,
+      "awayFairAmericanOdds": 167,
+      "homeRating": 1660.9,
+      "awayRating": 1609.2,
       "homeGamesUsed": 522,
       "awayGamesUsed": 479
     },
     "predictionBasis": {
-      "note": "Estimates from past scores only, not guarantees. Injuries, rest and trades are not considered.",
+      "note": "Estimates from past scores, player stats and the latest loaded injury report, not guarantees. Late lineup changes and rest are not considered.",
       "dataThrough": "2026-12-23",
       "gamesUsed": 7058,
       "trackRecord": [
@@ -1066,7 +1121,7 @@ Estimate who would win if two teams played now, even if no match is scheduled.
             "label": "2025-26"
           },
           "gamesTested": 1322,
-          "accuracy": 0.6823,
+          "accuracy": 0.6679,
           "baselineAccuracy": 0.5552
         },
         {
@@ -1099,12 +1154,14 @@ How the prediction model works and how well it did on seasons it hadn't seen.
 ```json
 {
   "data": {
-    "method": "Elo ratings",
+    "method": "Elo ratings adjusted for available players",
     "settings": {
-      "kFactor": 8.0,
+      "kFactor": 6.0,
       "homeAdvantage": 50.0,
-      "seasonCarryover": 0.6,
-      "usesMarginOfVictory": true
+      "seasonCarryover": 0.7,
+      "usesMarginOfVictory": true,
+      "lineupWeight": 300.0,
+      "lineupLearningWeight": 200.0
     },
     "warmUpSeason": {
       "year": 2021,
@@ -1128,9 +1185,9 @@ How the prediction model works and how well it did on seasons it hadn't seen.
         },
         "gamesTested": 1322,
         "model": {
-          "accuracy": 0.6823,
-          "logLoss": 0.6034,
-          "brierScore": 0.2078
+          "accuracy": 0.6679,
+          "logLoss": 0.6019,
+          "brierScore": 0.2074
         },
         "baseline": {
           "accuracy": 0.5552,
@@ -1141,16 +1198,16 @@ How the prediction model works and how well it did on seasons it hadn't seen.
           {
             "probabilityFrom": 0.0,
             "probabilityTo": 0.1,
-            "games": 1,
-            "averagePredicted": 0.0955,
+            "games": 2,
+            "averagePredicted": 0.0805,
             "actualWinRate": 0.0
           },
           {
             "probabilityFrom": 0.1,
             "probabilityTo": 0.2,
-            "games": 16,
-            "averagePredicted": 0.1664,
-            "actualWinRate": 0.0
+            "games": 38,
+            "averagePredicted": 0.1586,
+            "actualWinRate": 0.0789
           }
         ]
       },
@@ -1162,8 +1219,8 @@ How the prediction model works and how well it did on seasons it hadn't seen.
         "gamesTested": 453,
         "model": {
           "accuracy": 0.6313,
-          "logLoss": 0.6409,
-          "brierScore": 0.225
+          "logLoss": 0.6319,
+          "brierScore": 0.2213
         },
         "baseline": {
           "accuracy": 0.5033,
@@ -1175,15 +1232,15 @@ How the prediction model works and how well it did on seasons it hadn't seen.
             "probabilityFrom": 0.1,
             "probabilityTo": 0.2,
             "games": 5,
-            "averagePredicted": 0.1754,
-            "actualWinRate": 0.4
+            "averagePredicted": 0.1597,
+            "actualWinRate": 0.2
           },
           {
             "probabilityFrom": 0.2,
             "probabilityTo": 0.3,
-            "games": 33,
-            "averagePredicted": 0.2536,
-            "actualWinRate": 0.2424
+            "games": 41,
+            "averagePredicted": 0.2616,
+            "actualWinRate": 0.2195
           }
         ]
       }
@@ -1248,17 +1305,21 @@ Scheduled matches with predictions, soonest first or strongest picks first.
       "winner": null,
       "prediction": {
         "pick": "home",
-        "confidence": 0.9149,
-        "homeWinProbability": 0.9149,
-        "awayWinProbability": 0.0851,
-        "homeFairDecimalOdds": 1.093,
-        "awayFairDecimalOdds": 11.747,
-        "homeFairAmericanOdds": -1075,
-        "awayFairAmericanOdds": 1075,
-        "homeRating": 1673.4,
-        "awayRating": 1310.9,
+        "confidence": 0.9179,
+        "homeWinProbability": 0.9179,
+        "awayWinProbability": 0.0821,
+        "homeFairDecimalOdds": 1.089,
+        "awayFairDecimalOdds": 12.175,
+        "homeFairAmericanOdds": -1117,
+        "awayFairAmericanOdds": 1117,
+        "homeRating": 1637.5,
+        "awayRating": 1348.1,
         "homeGamesUsed": 468,
         "awayGamesUsed": 449
+      },
+      "absences": {
+        "home": [],
+        "away": []
       }
     }
   ],
@@ -1330,11 +1391,11 @@ settings are left out, because their results would look better than they should.
       },
       "winner": "home",
       "prediction": {
-        "pick": "away",
-        "confidence": 0.5378,
-        "homeWinProbability": 0.4622,
-        "awayWinProbability": 0.5378,
-        "wasCorrect": false
+        "pick": "home",
+        "confidence": 0.5539,
+        "homeWinProbability": 0.5539,
+        "awayWinProbability": 0.4461,
+        "wasCorrect": true
       }
     }
   ],
@@ -1380,25 +1441,25 @@ Covers the same matches as the history endpoint.
       }
     ],
     "gamesTested": 1775,
-    "correct": 1188,
-    "accuracy": 0.6693,
+    "correct": 1169,
+    "accuracy": 0.6586,
     "homeTeamAccuracy": 0.542,
     "byConfidence": [
       {
         "confidenceFrom": 0.5,
         "confidenceTo": 0.6,
-        "games": 608,
-        "correct": 340,
-        "accuracy": 0.5592,
-        "averageConfidence": 0.5506
+        "games": 624,
+        "correct": 324,
+        "accuracy": 0.5192,
+        "averageConfidence": 0.5488
       },
       {
         "confidenceFrom": 0.6,
         "confidenceTo": 0.7,
-        "games": 579,
-        "correct": 387,
-        "accuracy": 0.6684,
-        "averageConfidence": 0.6495
+        "games": 501,
+        "correct": 343,
+        "accuracy": 0.6846,
+        "averageConfidence": 0.6502
       }
     ]
   }
@@ -1539,6 +1600,15 @@ Earlier meetings in the loaded seasons. Wins are for today's home and away teams
 | `pointsPerTeamPerGame` | number or null |  |
 | `homeWinRate` | number or null |  |
 
+### MatchAbsences
+
+Injured and suspended players, most-used first. Only for matches in the next 14 days, and empty if nobody is listed or no report is loaded.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `home` | list of [PlayerAbsence](#playerabsence) |  |
+| `away` | list of [PlayerAbsence](#playerabsence) |  |
+
 ### MatchDetail
 
 | Field | Type | Meaning |
@@ -1558,6 +1628,7 @@ Earlier meetings in the loaded seasons. Wins are for today's home and away teams
 | `headToHead` | [HeadToHead](#headtohead) |  |
 | `prediction` | [Prediction](#prediction) or null | Only for scheduled matches. |
 | `predictionBasis` | [Basis](#basis) or null |  |
+| `absences` | [MatchAbsences](#matchabsences) or null | Only for scheduled matches. |
 
 ### MatchForm
 
@@ -1638,6 +1709,8 @@ Earlier meetings in the loaded seasons. Wins are for today's home and away teams
 | `homeAdvantage` | number | Rating points added for the home team. |
 | `seasonCarryover` | number | Share of the gap from average kept between seasons. |
 | `usesMarginOfVictory` | true/false |  |
+| `lineupWeight` | number | Rating points for each point of lineup quality above a team's usual, using only what is known before a match. 0 means players are ignored. |
+| `lineupLearningWeight` | number | The same, when learning from a result, using who really played. |
 
 ### PageMeta
 
@@ -1659,6 +1732,16 @@ Earlier meetings in the loaded seasons. Wins are for today's home and away teams
 | `homeTeamAccuracy` | number or null | Score from always picking the home team, for comparison. |
 | `byConfidence` | list of [ConfidenceGroup](#confidencegroup) |  |
 
+### PlayerAbsence
+
+| Field | Type | Meaning |
+|---|---|---|
+| `playerName` | text |  |
+| `status` | `out`, `questionable` | The prediction expects questionable players to play. |
+| `reason` | text or null | Such as the injured body part. |
+| `usualMinutes` | number | Average minutes when they play. |
+| `reportDate` | date | The morning of the injury report. |
+
 ### PredictedMatch
 
 | Field | Type | Meaning |
@@ -1675,6 +1758,7 @@ Earlier meetings in the loaded seasons. Wins are for today's home and away teams
 | `away` | [MatchTeam](#matchteam) |  |
 | `winner` | `home`, `away` or null | Null until the match is finished. |
 | `prediction` | [Prediction](#prediction) |  |
+| `absences` | [MatchAbsences](#matchabsences) |  |
 
 ### Prediction
 

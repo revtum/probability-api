@@ -46,15 +46,22 @@ The odds endpoints work without this part. The NBA endpoints need a database.
    .venv\Scripts\python -m app.sync.nba
    ```
 
+7. Load player stats and injury reports for the same seasons. This takes about a minute
+   and needs no key:
+
+   ```powershell
+   .venv\Scripts\python -m app.sync.players
+   ```
+
 To load particular seasons, add the years they started, such as `2024` for
 2024-25. Loading a season again updates it without creating duplicates.
 `docker compose stop` stops the database and keeps its data.
 
-To bring the current season up to date, which also updates the predictions, load
-it again. This takes about 4 minutes:
+To bring everything up to date (scores, player stats, injuries and predictions), run this.
+It takes about 4 minutes. The injury report changes every morning, so run it on game day:
 
 ```powershell
-.venv\Scripts\python -m app.sync.nba 2026
+.venv\Scripts\python -m app.sync.update
 ```
 
 ## Run
@@ -152,14 +159,19 @@ between two ratings, plus a bonus for the home team, gives the chance of winning
 After each game the winner takes points from the loser, and takes more for a big
 win or an upset. Between seasons, ratings move part of the way back to average.
 
+Players matter too. Every player gets a rating from their stats per minute. Before a game,
+the players expected to be available are compared with the team's usual lineup, and the
+chance moves up or down. Players listed as out are left out, and questionable players are
+expected to play. Without an injury report, the players from the team's last game are used.
+
 The 2021-22 season builds the first ratings. The next three choose the settings.
 Later seasons are only for testing, and every game is predicted before the model
 learns its result.
 
-| Unseen season | Games | Winners picked | Always picking the home team | Log loss | Home-team log loss |
+| Unseen season | Games | Winners picked | Always picking the home team | Log loss | Log loss without players |
 |---|---|---|---|---|---|
-| 2025-26 | 1,322 | 68.2% | 55.5% | 0.603 | 0.687 |
-| 2026-27, to 23 December 2026 | 453 | 63.1% | 50.3% | 0.641 | 0.699 |
+| 2025-26 | 1,322 | 66.8% | 55.5% | 0.602 | 0.603 |
+| 2026-27, to 23 December 2026 | 453 | 63.1% | 50.3% | 0.632 | 0.641 |
 
 Log loss measures the probabilities themselves, and lower is better. To repeat
 the test with newer games, run:
@@ -171,11 +183,15 @@ the test with newer games, run:
 Limits:
 
 - Predictions are estimates, not guarantees.
-- The model only knows past scores. It ignores injuries, rest, trades and lineups.
+- Adding players made the percentages closer to what happened, but it did not pick more
+  winners (68.2% without players in 2025-26, and the same 63.1% in 2026-27). The
+  improvement is small enough that luck could explain it.
+- Injury reports only exist from 2026-27, so 2025-26 was tested without them. If the model
+  had known exactly who would play, log loss would have been 0.591 and 0.623. So fresh
+  injury news matters.
+- It ignores rest, and lineup changes after the last update.
 - It has not been compared with bookmakers' odds, so there is no evidence that it
   could beat them.
-- So far in 2026-27 it has been too confident in favourites: teams given a 70-80%
-  chance won 65% of the time, in 69 games.
 
 Tried and left out:
 
@@ -187,6 +203,10 @@ Tried and left out:
 
 ## Good to know
 
+- Player stats and injury reports come from
+  [SportsDataverse](https://github.com/sportsdataverse/sportsdataverse-data) (CC BY 4.0),
+  which collects them from ESPN. Keep the credit, and check ESPN's terms before making
+  this public.
 - Probabilities run from 0 to 1, so 0.4 means 40%.
 - Odds must be between 1.0001 and 1,000,000 when written as decimal odds.
 - Fractional results are the closest fraction with a denominator up to 100, so

@@ -3,11 +3,11 @@
 import datetime as dt
 
 from sqlalchemy import func, or_, select
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, aliased, joinedload
 
 from app.calculations.elo import FinishedGame
 from app.calculations.team_stats import GameResult
-from app.database.models import Game, Team
+from app.database.models import Absence, Game, Lineup, Player, Team
 from app.providers.base import FINAL, SCHEDULED, SeasonType
 
 
@@ -70,8 +70,55 @@ def list_team_scores(
     ]
 
 
+def lineup_edges(session: Session) -> dict[int, tuple[float, float]]:
+    """How much the home lineup's change beats the away lineup's, for each game: first
+    from what was known before the game, then from who played. Not known counts as 0."""
+    home, away = aliased(Lineup), aliased(Lineup)
+    rows = session.execute(
+        select(
+            Game.id,
+            home.change_before,
+            away.change_before,
+            home.change_played,
+            away.change_played,
+        )
+        .join(home, (home.game_id == Game.id) & (home.team_id == Game.home_team_id))
+        .join(away, (away.game_id == Game.id) & (away.team_id == Game.away_team_id))
+    )
+    return {
+        game_id: ((home_before or 0) - (away_before or 0), (home_played or 0) - (away_played or 0))
+        for game_id, home_before, away_before, home_played, away_played in rows
+    }
+
+
+def next_lineup_changes(session: Session) -> dict[int, float]:
+    """Each team's lineup change for its next scheduled game."""
+    rows = session.execute(
+        select(Lineup.team_id, Lineup.change_before)
+        .join(Game, Game.id == Lineup.game_id)
+        .where(Game.status == SCHEDULED)
+        .order_by(Game.date.desc(), Game.id.desc())
+    )
+    # Later rows replace earlier ones, so the soonest game wins.
+    return {team_id: change or 0 for team_id, change in rows}
+
+
+def list_absences(session: Session) -> dict[int, list[tuple[Absence, str]]]:
+    """Injured players and their names for each upcoming game, most-used players first."""
+    rows = session.execute(
+        select(Absence, Player.name)
+        .join(Player, Player.id == Absence.player_id)
+        .order_by(Absence.usual_minutes.desc(), Player.name)
+    )
+    result: dict[int, list[tuple[Absence, str]]] = {}
+    for absence, name in rows:
+        result.setdefault(absence.game_id, []).append((absence, name))
+    return result
+
+
 def list_finished_games(session: Session) -> list[FinishedGame]:
     """Every finished game, oldest first, in the form the rating model uses."""
+    edges = lineup_edges(session)
     rows = session.execute(
         select(
             Game.season,
@@ -88,7 +135,14 @@ def list_finished_games(session: Session) -> list[FinishedGame]:
     # NBA Cup finals are played on a neutral court, so nobody gets home advantage.
     return [
         FinishedGame(
-            season, home, away, home_score, away_score, kind == SeasonType.CUP, game_id
+            season,
+            home,
+            away,
+            home_score,
+            away_score,
+            kind == SeasonType.CUP,
+            game_id,
+            *edges.get(game_id, (0, 0)),
         )
         for season, home, away, home_score, away_score, kind, game_id in rows
     ]

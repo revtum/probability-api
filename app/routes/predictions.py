@@ -43,7 +43,9 @@ def predict_matchup(
     away = queries.get_team(session, away_team_id)
     if home is None or away is None:
         raise HTTPException(status_code=404, detail="No team has this id")
-    home_prediction, away_prediction = _predict(current, home, away, neutral)
+    home_prediction, away_prediction = _predict(
+        current, home, away, neutral, current.matchup_edge(home.id, away.id)
+    )
     return MatchupPrediction(
         home=home_prediction, away=away_prediction, basis=_basis(report, current)
     )
@@ -65,7 +67,11 @@ def predict_upcoming(
     for game in queries.list_scheduled_games(session, start_date or today, limit):
         current.model.begin_season(game.season)
         home, away = _predict(
-            current, game.home_team, game.away_team, game.season_type == SeasonType.CUP
+            current,
+            game.home_team,
+            game.away_team,
+            game.season_type == SeasonType.CUP,
+            current.lineup_edges.get(game.id, 0),
         )
         predictions.append(
             GamePrediction(
@@ -86,9 +92,9 @@ def get_model(report: Report) -> ModelReport:
 
 
 def _predict(
-    current: CurrentModel, home: Team, away: Team, neutral: bool
+    current: CurrentModel, home: Team, away: Team, neutral: bool, lineup_edge: float
 ) -> tuple[TeamPrediction, TeamPrediction]:
-    chance = current.model.home_win_probability(home.id, away.id, neutral)
+    chance = current.model.home_win_probability(home.id, away.id, neutral, lineup_edge)
     return (
         _team_prediction(current, home, chance),
         _team_prediction(current, away, 1 - chance),

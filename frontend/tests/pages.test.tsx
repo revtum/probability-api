@@ -92,3 +92,23 @@ it("asks for a matchup only after two teams are chosen", async () => {
   expect(query?.get("awayTeamId")).toBe(String(first.id));
   expect(query?.get("homeTeamId")).toBe(String(second.id));
 });
+
+it("names important players who are out or questionable", async () => {
+  const [match] = examples.upcoming.data;
+  const player = (playerName: string, status: string, usualMinutes: number) => ({
+    playerName,
+    status,
+    usualMinutes,
+  });
+  const absences = {
+    home: [player("Big Star", "out", 35), player("Deep Bench", "out", 6)],
+    away: [player("Maybe Playing", "questionable", 28)],
+  };
+  ANSWERS["/v2/predictions/upcoming"] = { ...examples.upcoming, data: [{ ...match, absences }] };
+  render(<PicksPage />);
+
+  expect(await screen.findByText(/Big Star out/)).toBeTruthy();
+  expect(screen.getByText(/Maybe Playing questionable/)).toBeTruthy();
+  expect(screen.queryByText(/Deep Bench/)).toBeNull();
+  ANSWERS["/v2/predictions/upcoming"] = examples.upcoming;
+});

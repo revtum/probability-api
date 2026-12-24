@@ -28,13 +28,16 @@ from app.predictions.model_file import (
 WARM_UP_SEASON = 2021
 TUNING_SEASONS = (2022, 2023, 2024)
 
+# (lineup_weight, lineup_learning_weight). (0, 0) means ignoring players.
+LINEUP_OPTIONS = [(0, 0), *product((200, 300, 400), (200, 300))]
 CANDIDATES = [
-    EloSettings(k, home_advantage, carryover, use_margin)
-    for k, home_advantage, carryover, use_margin in product(
-        (4, 6, 8, 10, 15, 20, 25, 30),
-        (30, 40, 50, 60, 70, 80, 90),
-        (0.5, 0.6, 0.7, 0.8, 0.9),
+    EloSettings(k, home_advantage, carryover, use_margin, *lineup)
+    for k, home_advantage, carryover, use_margin, lineup in product(
+        (6, 8, 10, 13),
+        (40, 50, 60),
+        (0.5, 0.6, 0.7, 0.8),
         (False, True),
+        LINEUP_OPTIONS,
     )
 ]
 
@@ -87,7 +90,7 @@ def build_report(games: list[FinishedGame], settings: EloSettings) -> ModelRepor
             )
         )
     return ModelReport(
-        method="Elo ratings",
+        method="Elo ratings adjusted for available players",
         settings=settings,
         warm_up_season=WARM_UP_SEASON,
         tuning_seasons=list(TUNING_SEASONS),

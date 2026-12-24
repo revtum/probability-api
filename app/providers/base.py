@@ -12,6 +12,10 @@ from typing import Protocol
 FINAL = "final"
 SCHEDULED = "scheduled"
 
+# Injury report statuses.
+OUT = "out"
+QUESTIONABLE = "questionable"
+
 
 class ProviderError(Exception):
     """The provider could not give us usable data."""
@@ -55,6 +59,38 @@ class SeasonData:
     games: list[GameData]
     # Finished games left out because their score was impossible.
     skipped_ids: list[str]
+
+
+@dataclass(frozen=True)
+class PlayerGameData:
+    """One player's stats in one game they played in."""
+
+    date: dt.date
+    team: str
+    player_provider_id: str
+    player_name: str
+    # The team's final score, for checking that this is the right game.
+    team_score: int
+    # Named like the columns of PlayerGame.
+    stats: dict[str, int]
+
+
+@dataclass(frozen=True)
+class InjuryData:
+    date: dt.date
+    player_provider_id: str
+    player_name: str
+    status: str
+    reason: str | None
+    return_date: dt.date | None
+
+
+class PlayerProvider(Protocol):
+    name: str
+
+    def fetch_player_games(self, season: int) -> list[PlayerGameData]: ...
+
+    def fetch_injuries(self, season: int) -> list[InjuryData]: ...
 
 
 class NbaProvider(Protocol):

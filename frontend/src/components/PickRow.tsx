@@ -1,5 +1,5 @@
 import { american, day, groupFor, localTime, percent, plural } from "@/lib/format";
-import type { ConfidenceGroup, PredictedMatch } from "@/lib/types";
+import type { ConfidenceGroup, PlayerAbsence, PredictedMatch } from "@/lib/types";
 import { ChanceBar } from "./ChanceBar";
 
 /** One upcoming game, with how often similar picks were right before. */
@@ -32,6 +32,8 @@ export function PickRow(props: {
             ? `Past picks like this were right ${percent(group.accuracy)} of the time (${plural(group.games, "game")})`
             : "No past picks were this confident"}
         </p>
+        <Absences team={away.shortName} players={props.match.absences.away} />
+        <Absences team={home.shortName} players={props.match.absences.home} />
       </div>
       <ChanceBar
         pick={prediction.pick}
@@ -39,5 +41,27 @@ export function PickRow(props: {
         home={{ name: home.abbreviation, chance: prediction.homeWinProbability }}
       />
     </li>
+  );
+}
+
+// Players who usually play less than this rarely change a game.
+const KEY_PLAYER_MINUTES = 15;
+
+function Absences({ team, players }: { team: string; players: PlayerAbsence[] }) {
+  const names = (status: PlayerAbsence["status"]) =>
+    players
+      .filter((player) => player.status === status && player.usualMinutes >= KEY_PLAYER_MINUTES)
+      .map((player) => player.playerName)
+      .join(", ");
+  const out = names("out");
+  const questionable = names("questionable");
+  if (!out && !questionable) return null;
+  return (
+    <p className="mt-0.5 text-sm">
+      <span className="text-muted">{team}: </span>
+      {out && `${out} out`}
+      {out && questionable && "; "}
+      {questionable && `${questionable} questionable`}
+    </p>
   );
 }

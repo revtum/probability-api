@@ -23,15 +23,15 @@ from app.schemas.v2.predictions import (
 )
 
 NOTE = (
-    "Estimates from past scores only, not guarantees. "
-    "Injuries, rest and trades are not considered."
+    "Estimates from past scores, player stats and the latest loaded injury report, not "
+    "guarantees. Late lineup changes and rest are not considered."
 )
 
 
 def present_prediction(
-    current: CurrentModel, home_id: int, away_id: int, neutral: bool
+    current: CurrentModel, home_id: int, away_id: int, neutral: bool, lineup_edge: float
 ) -> Prediction:
-    chance = current.model.home_win_probability(home_id, away_id, neutral)
+    chance = current.model.home_win_probability(home_id, away_id, neutral, lineup_edge)
     home_decimal, home_american = fair_odds(chance)
     away_decimal, away_american = fair_odds(1 - chance)
     return Prediction(
@@ -74,7 +74,9 @@ def present_matchup(
         home=team_ref(home),
         away=team_ref(away),
         is_neutral_venue=neutral,
-        prediction=present_prediction(current, home.id, away.id, neutral),
+        prediction=present_prediction(
+            current, home.id, away.id, neutral, current.matchup_edge(home.id, away.id)
+        ),
         prediction_basis=present_basis(report, current),
     )
 
@@ -88,6 +90,8 @@ def present_model(report: ModelReport) -> ModelInfo:
             home_advantage=settings.home_advantage,
             season_carryover=settings.carryover,
             uses_margin_of_victory=settings.use_margin,
+            lineup_weight=settings.lineup_weight,
+            lineup_learning_weight=settings.lineup_learning_weight,
         ),
         warm_up_season=present_season(report.warm_up_season),
         tuning_seasons=[present_season(year) for year in report.tuning_seasons],

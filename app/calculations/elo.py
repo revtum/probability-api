@@ -24,6 +24,11 @@ class EloSettings:
     carryover: float
     # Whether bigger wins move ratings more.
     use_margin: bool
+    # Rating points for each point of lineup quality above a team's usual, see lineups.py.
+    # The first is for predicting, from what is known before a game. The second is for
+    # learning afterwards, when it's known who played.
+    lineup_weight: float = 0
+    lineup_learning_weight: float = 0
 
 
 @dataclass(frozen=True)
@@ -35,6 +40,9 @@ class FinishedGame:
     away_score: int
     neutral: bool = False
     game_id: int | None = None
+    # The home lineup's change from usual minus the away lineup's.
+    lineup_edge_before: float = 0
+    lineup_edge_played: float = 0
 
 
 @dataclass(frozen=True)
@@ -54,8 +62,11 @@ class EloModel:
     def rating(self, team_id: int) -> float:
         return self.ratings.get(team_id, AVERAGE_RATING)
 
-    def home_win_probability(self, home_id: int, away_id: int, neutral: bool = False) -> float:
-        return 1 / (1 + 10 ** (-self._home_edge(home_id, away_id, neutral) / 400))
+    def home_win_probability(
+        self, home_id: int, away_id: int, neutral: bool = False, lineup_edge: float = 0
+    ) -> float:
+        lineup_points = self.settings.lineup_weight * lineup_edge
+        return _chance(self._home_edge(home_id, away_id, neutral) + lineup_points)
 
     def begin_season(self, season: int) -> None:
         """Pull ratings toward average, because teams change over the summer."""
@@ -69,10 +80,10 @@ class EloModel:
         """Learn from one finished game."""
         home, away = game.home_team_id, game.away_team_id
         home_won = game.home_score > game.away_score
-        expected = self.home_win_probability(home, away, game.neutral)
-        change = self.settings.k * (home_won - expected)
+        edge = self._home_edge(home, away, game.neutral)
+        edge += self.settings.lineup_learning_weight * game.lineup_edge_played
+        change = self.settings.k * (home_won - _chance(edge))
         if self.settings.use_margin:
-            edge = self._home_edge(home, away, game.neutral)
             change *= _margin_multiplier(
                 abs(game.home_score - game.away_score), edge if home_won else -edge
             )
@@ -82,6 +93,11 @@ class EloModel:
     def _home_edge(self, home_id: int, away_id: int, neutral: bool) -> float:
         advantage = 0 if neutral else self.settings.home_advantage
         return self.rating(home_id) + advantage - self.rating(away_id)
+
+
+def _chance(edge: float) -> float:
+    """Turn a lead in rating points into a chance of winning."""
+    return 1 / (1 + 10 ** (-edge / 400))
 
 
 def _margin_multiplier(margin: int, winner_edge: float) -> float:
@@ -106,7 +122,7 @@ def replay(
     for game in games:
         model.begin_season(game.season)
         probability = model.home_win_probability(
-            game.home_team_id, game.away_team_id, game.neutral
+            game.home_team_id, game.away_team_id, game.neutral, game.lineup_edge_before
         )
         predictions.append(
             Prediction(

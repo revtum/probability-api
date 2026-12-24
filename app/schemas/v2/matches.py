@@ -43,8 +43,27 @@ class MatchSummary(ApiModel):
     )
 
 
+class PlayerAbsence(ApiModel):
+    player_name: str
+    status: Literal["out", "questionable"] = Field(
+        description="The prediction expects questionable players to play."
+    )
+    reason: str | None = Field(description="Such as the injured body part.")
+    usual_minutes: float = Field(description="Average minutes when they play.")
+    report_date: dt.date = Field(description="The morning of the injury report.")
+
+
+class MatchAbsences(ApiModel):
+    """Injured and suspended players, most-used first. Only for matches in the next 14
+    days, and empty if nobody is listed or no report is loaded."""
+
+    home: list[PlayerAbsence]
+    away: list[PlayerAbsence]
+
+
 class PredictedMatch(MatchSummary):
     prediction: Prediction
+    absences: MatchAbsences
 
 
 class CheckedMatch(MatchSummary):
@@ -85,3 +104,4 @@ class MatchDetail(MatchSummary):
     head_to_head: HeadToHead
     prediction: Prediction | None = Field(description="Only for scheduled matches.")
     prediction_basis: Basis | None
+    absences: MatchAbsences | None = Field(description="Only for scheduled matches.")

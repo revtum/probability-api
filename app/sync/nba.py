@@ -143,7 +143,11 @@ def main() -> int:
     seasons = parser.parse_args().seasons
     if not all(FIRST_NBA_SEASON <= season <= today.year for season in seasons):
         parser.error(f"seasons must be between {FIRST_NBA_SEASON} and {today.year}")
+    return run(seasons)
 
+
+def run(seasons: list[int]) -> int:
+    last_finished = last_finished_seasons(dt.date.today(), 1)[0]
     api_key = get_settings().balldontlie_api_key.get_secret_value()
     if not api_key:
         print("BALLDONTLIE_API_KEY is empty. Add your key to the .env file.")
@@ -162,7 +166,7 @@ def main() -> int:
                 print(f"  {result.added} games added, {result.updated} updated")
                 if result.skipped_ids:
                     print(f"  Skipped, impossible score: {', '.join(result.skipped_ids)}")
-                if season <= finished[-1]:
+                if season <= last_finished:
                     _print_completeness(session, season)
                 session.rollback()
     except ProviderError as error:

@@ -24,10 +24,12 @@ from app.schemas.v2.matches import (
     CheckedMatch,
     FormGame,
     HeadToHead,
+    MatchAbsences,
     MatchDetail,
     MatchForm,
     MatchSummary,
     MatchTeam,
+    PlayerAbsence,
     PredictedMatch,
 )
 
@@ -37,7 +39,11 @@ def present_match(game: Game) -> MatchSummary:
 
 
 def present_predicted_match(game: Game, current: CurrentModel) -> PredictedMatch:
-    return PredictedMatch(**_summary_values(game), prediction=_prediction(game, current))
+    return PredictedMatch(
+        **_summary_values(game),
+        prediction=_prediction(game, current),
+        absences=_absences(game, current),
+    )
 
 
 def present_checked_match(game: Game, prediction: elo.Prediction) -> CheckedMatch:
@@ -70,6 +76,7 @@ def present_match_detail(
         ),
         prediction=_prediction(game, current) if current else None,
         prediction_basis=present_basis(report, current) if current else None,
+        absences=_absences(game, current) if current else None,
     )
 
 
@@ -115,8 +122,29 @@ def _prediction(game: Game, current: CurrentModel):
     # Ratings move toward average when a new season starts.
     current.model.begin_season(game.season)
     return present_prediction(
-        current, game.home_team_id, game.away_team_id, game.season_type == SeasonType.CUP
+        current,
+        game.home_team_id,
+        game.away_team_id,
+        game.season_type == SeasonType.CUP,
+        current.lineup_edges.get(game.id, 0),
     )
+
+
+def _absences(game: Game, current: CurrentModel) -> MatchAbsences:
+    def side(team_id: int) -> list[PlayerAbsence]:
+        return [
+            PlayerAbsence(
+                player_name=name,
+                status=absence.status,
+                reason=absence.reason,
+                usual_minutes=absence.usual_minutes,
+                report_date=absence.report_date,
+            )
+            for absence, name in current.absences.get(game.id, [])
+            if absence.team_id == team_id
+        ]
+
+    return MatchAbsences(home=side(game.home_team_id), away=side(game.away_team_id))
 
 
 def _winner_id(game: Game) -> int:

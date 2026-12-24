@@ -91,6 +91,13 @@ class ModelSettings(ApiModel):
         description="Share of the gap from average kept between seasons."
     )
     uses_margin_of_victory: bool
+    lineup_weight: float = Field(
+        description="Rating points for each point of lineup quality above a team's usual, "
+        "using only what is known before a match. 0 means players are ignored."
+    )
+    lineup_learning_weight: float = Field(
+        description="The same, when learning from a result, using who really played."
+    )
 
 
 class ModelScores(ApiModel):

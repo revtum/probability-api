@@ -56,3 +56,85 @@ class Game(Base):
 
     home_team: Mapped[Team] = relationship(foreign_keys=[home_team_id])
     away_team: Mapped[Team] = relationship(foreign_keys=[away_team_id])
+
+
+class Player(Base):
+    __tablename__ = "players"
+    __table_args__ = (UniqueConstraint("provider", "provider_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    provider: Mapped[str] = mapped_column(String(50))
+    provider_id: Mapped[str] = mapped_column(String(50))
+    name: Mapped[str] = mapped_column(String(100))
+
+
+class PlayerGame(Base):
+    """One player's stats in one game. Players who didn't play have no row."""
+
+    __tablename__ = "player_games"
+    __table_args__ = (UniqueConstraint("game_id", "player_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    game_id: Mapped[int] = mapped_column(ForeignKey("games.id"))
+    team_id: Mapped[int] = mapped_column(ForeignKey("teams.id"))
+    player_id: Mapped[int] = mapped_column(ForeignKey("players.id"), index=True)
+    minutes: Mapped[int]
+    points: Mapped[int]
+    field_goals_made: Mapped[int]
+    field_goals_attempted: Mapped[int]
+    free_throws_made: Mapped[int]
+    free_throws_attempted: Mapped[int]
+    offensive_rebounds: Mapped[int]
+    defensive_rebounds: Mapped[int]
+    assists: Mapped[int]
+    steals: Mapped[int]
+    blocks: Mapped[int]
+    turnovers: Mapped[int]
+    fouls: Mapped[int]
+    plus_minus: Mapped[int]
+
+
+class InjuryReport(Base):
+    """One player on one morning's injury report."""
+
+    __tablename__ = "injury_reports"
+    __table_args__ = (UniqueConstraint("date", "player_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    date: Mapped[dt.date]
+    player_id: Mapped[int] = mapped_column(ForeignKey("players.id"), index=True)
+    # "out" or "questionable".
+    status: Mapped[str] = mapped_column(String(20))
+    reason: Mapped[str | None] = mapped_column(String(100))
+    return_date: Mapped[dt.date | None]
+
+
+class Lineup(Base):
+    """How a team's lineup compares with its usual one. Worked out after each load, so
+    requests stay fast."""
+
+    __tablename__ = "lineups"
+    __table_args__ = (UniqueConstraint("game_id", "team_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    game_id: Mapped[int] = mapped_column(ForeignKey("games.id"))
+    team_id: Mapped[int] = mapped_column(ForeignKey("teams.id"))
+    # Empty if not known. See LineupChange in app/calculations/lineups.py.
+    change_before: Mapped[float | None]
+    change_played: Mapped[float | None]
+
+
+class Absence(Base):
+    """A player who is out or questionable for a scheduled game."""
+
+    __tablename__ = "absences"
+    __table_args__ = (UniqueConstraint("game_id", "player_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    game_id: Mapped[int] = mapped_column(ForeignKey("games.id"))
+    team_id: Mapped[int] = mapped_column(ForeignKey("teams.id"))
+    player_id: Mapped[int] = mapped_column(ForeignKey("players.id"))
+    status: Mapped[str] = mapped_column(String(20))
+    reason: Mapped[str | None] = mapped_column(String(100))
+    usual_minutes: Mapped[float]
+    report_date: Mapped[dt.date]
