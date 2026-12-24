@@ -1,0 +1,21 @@
+services:
+  database:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: probability
+      POSTGRES_DB: probability
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      # 127.0.0.1 means only this computer can connect.
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # Keeps the data when the container is stopped or replaced.
+      - database-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U probability -d probability"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  database-data:

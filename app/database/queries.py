@@ -1,0 +1,68 @@
+"""Every database read the API needs."""
+
+import datetime as dt
+
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session, joinedload
+
+from app.database.models import Game, Team
+from app.providers.base import FINAL, SeasonType
+
+
+def list_teams(session: Session) -> list[Team]:
+    return list(session.scalars(select(Team).order_by(Team.full_name)))
+
+
+def get_team(session: Session, team_id: int) -> Team | None:
+    return session.get(Team, team_id)
+
+
+def list_games(
+    session: Session,
+    *,
+    season: int | None,
+    season_type: SeasonType | None,
+    date: dt.date | None,
+    team_id: int | None,
+    limit: int,
+    offset: int,
+) -> tuple[int, list[Game]]:
+    """Return how many games match, and one page of them in date order."""
+    filters = []
+    if season is not None:
+        filters.append(Game.season == season)
+    if season_type is not None:
+        filters.append(Game.season_type == season_type)
+    if date is not None:
+        filters.append(Game.date == date)
+    if team_id is not None:
+        filters.append(or_(Game.home_team_id == team_id, Game.away_team_id == team_id))
+
+    total = session.scalar(select(func.count()).select_from(Game).where(*filters)) or 0
+    games = session.scalars(
+        select(Game)
+        .where(*filters)
+        .options(joinedload(Game.home_team), joinedload(Game.away_team))
+        .order_by(Game.date, Game.id)
+        .limit(limit)
+        .offset(offset)
+    )
+    return total, list(games)
+
+
+def list_team_scores(
+    session: Session, team_id: int, season: int, season_type: SeasonType
+) -> list[tuple[int, int]]:
+    """Return (team's points, opponent's points) for each finished game."""
+    rows = session.execute(
+        select(Game.home_team_id, Game.home_score, Game.away_score).where(
+            Game.season == season,
+            Game.season_type == season_type,
+            Game.status == FINAL,
+            or_(Game.home_team_id == team_id, Game.away_team_id == team_id),
+        )
+    )
+    return [
+        (home_score, away_score) if home_id == team_id else (away_score, home_score)
+        for home_id, home_score, away_score in rows
+    ]

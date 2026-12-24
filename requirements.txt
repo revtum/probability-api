@@ -1,5 +1,10 @@
-# What the API needs to run (phase 1).
-# Database libraries join in phase 2, prediction libraries in phase 3.
+# What the API needs to run (phases 1 and 2).
+# Prediction libraries join in phase 3.
+alembic==1.20.1
 fastapi==0.168.4
+httpx==0.29.0
+psycopg[binary]==3.3.11
 pydantic==2.14.4
+pydantic-settings==2.16.4
+SQLAlchemy==2.1.10
 uvicorn==0.58.0
