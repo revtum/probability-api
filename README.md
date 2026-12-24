@@ -75,8 +75,8 @@ Ctrl+C in the terminal to stop the server.
 
 ## Website
 
-The website in `frontend` shows upcoming picks, checks past predictions against real
-results, and predicts any matchup. It needs Node.js. Build it once, and again after
+The website in `frontend` shows upcoming picks and player points, checks past
+predictions against real results, and predicts any matchup. It needs Node.js. Build it once, and again after
 changing it:
 
 ```powershell
@@ -200,6 +200,32 @@ Tried and left out:
   instead of 1,188). The code is on the `experiment/rest-days` branch.
 - **Travel, altitude, time zones and recent form.** These made little or no difference
   within the tuning seasons, so they were not tried on later games.
+
+## How player points work
+
+The Players page and `/v2/predictions/player-points` estimate how many points each player
+will score, and the chance of going over or under a line. A projection is the player's
+points per minute times their expected minutes, both leaning toward recent games. It is
+then adjusted for the opponent's defense, home court and missing teammates.
+
+The settings were chosen on 2022-23 to 2024-25. Later seasons were only used for testing:
+
+| Unseen season | Player games | Right over/under | Average miss | Miss using the season average |
+|---|---|---|---|---|
+| 2025-26 | 22,402 | 58.6% | 4.79 points | 4.94 points |
+| 2026-27, to 23 December 2026 | 6,716 | 55.8% | 4.79 points | 4.78 points |
+
+Limits:
+
+- The lines are each player's season average, because no bookmakers' lines are loaded.
+  Bookmakers' lines already use recent form and injuries, so expect fewer right picks
+  against them. There is no evidence that these picks could beat them.
+- This season, projections have missed by as much as the plain season average.
+- Confident picks are overconfident: picks given 70% or more averaged 75%, and were right
+  71% of the time. This season it was 62%, over 289 picks.
+- Chances assume the player plays. Players need 10 past games, including 5 this season,
+  and about 12 minutes a game.
+- Projections change only when you update the data.
 
 ## Good to know
 

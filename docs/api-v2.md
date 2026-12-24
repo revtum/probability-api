@@ -71,9 +71,9 @@ const { latestResults, upcomingMatches, standings } = body.data;
 
 ## What isn't available
 
-Player stats are used for predictions, and upcoming matches list injured players, but
-there are no endpoints for player stats, match events or box scores yet. Only the NBA is
-loaded.
+Bookmakers' points lines aren't loaded, so player points start from the player's own
+average. There are no endpoints for other player stats, match events or box scores yet.
+Only the NBA is loaded.
 
 ## Endpoints
 
@@ -1468,6 +1468,249 @@ Covers the same matches as the history endpoint.
 
 </details>
 
+### Predict player points
+
+`GET /v2/predictions/player-points`
+
+Projected points for the next 14 days, with the chance of going over or under the
+player's own average. Chances assume the player plays.
+
+Players who are out, or have played too little this season, aren't listed. Use the line
+endpoint for a line from a sportsbook.
+
+| Parameter | Type | Default | Notes |
+|---|---|---|---|
+| `page` | whole number | `1` | (min 1, max 100000) |
+| `pageSize` | whole number | `20` | (min 1, max 100) |
+| `dateFrom` | date |  | Defaults to today in New York. |
+| `dateTo` | date |  | Last gameDate to include. |
+| `teamId` | whole number |  | (min 1, max 2147483647) |
+| `matchId` | whole number |  | (min 1, max 2147483647) |
+| `player` | text |  | Part of a player's name. |
+| `sort` | `startsAt`, `-confidence`, `-projectedPoints` | `-confidence` | "-confidence" puts the strongest picks first. |
+
+**`data`:** list of [UpcomingPlayerPoints](#upcomingplayerpoints)
+
+<details><summary>Example response (long lists shortened)</summary>
+
+```json
+{
+  "data": [
+    {
+      "player": {
+        "id": 44,
+        "name": "Luka Doncic"
+      },
+      "match": {
+        "id": 7122,
+        "gameDate": "2027-01-02",
+        "startsAt": "2027-01-03T01:00:00Z"
+      },
+      "team": {
+        "id": 1,
+        "name": "Los Angeles Lakers",
+        "shortName": "Lakers",
+        "abbreviation": "LAL"
+      },
+      "opponent": {
+        "id": 8,
+        "name": "Chicago Bulls",
+        "shortName": "Bulls",
+        "abbreviation": "CHI"
+      },
+      "isHome": false,
+      "projectedPoints": 33.3,
+      "seasonAverage": 36.0,
+      "seasonGames": 25,
+      "line": 36.5,
+      "pick": "under",
+      "confidence": 0.6447,
+      "overProbability": 0.3553,
+      "underProbability": 0.6447,
+      "isQuestionable": true,
+      "likelyRange": {
+        "low": 19,
+        "high": 49
+      },
+      "recentPoints": [
+        24,
+        39
+      ]
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "pageSize": 1,
+    "totalItems": 2681,
+    "totalPages": 2681
+  }
+}
+```
+
+</details>
+
+### Check any points line
+
+`GET /v2/predictions/player-points/line`
+
+The chance of a player going over, under or exactly a line you choose.
+
+| Parameter | Type | Default | Notes |
+|---|---|---|---|
+| `matchId` | whole number | required | (min 1, max 2147483647) |
+| `playerId` | whole number | required | (min 1, max 2147483647) |
+| `line` | number | required | Such as 24.5. Whole numbers can tie. (min 0.5, max 100) |
+
+**`data`:** [PointsLine](#pointsline)
+
+<details><summary>Example response (long lists shortened)</summary>
+
+```json
+{
+  "data": {
+    "line": 25.0,
+    "pick": "over",
+    "overProbability": 0.7339,
+    "underProbability": 0.2337,
+    "tieProbability": 0.0324,
+    "projectedPoints": 33.3
+  }
+}
+```
+
+</details>
+
+### Check past player points
+
+`GET /v2/predictions/player-points/history`
+
+Past projections next to the points really scored.
+
+Each used only earlier games. Seasons used to choose the settings are left out.
+
+| Parameter | Type | Default | Notes |
+|---|---|---|---|
+| `season` | whole number |  | Defaults to every season not used for tuning. (min 1946, max 2100) |
+| `page` | whole number | `1` | (min 1, max 100000) |
+| `pageSize` | whole number | `20` | (min 1, max 100) |
+| `teamId` | whole number |  | (min 1, max 2147483647) |
+| `player` | text |  | Part of a player's name. |
+| `result` | `correct`, `wrong` |  |  |
+| `minConfidence` | number | `0.5` | (min 0.5, max 1) |
+| `sort` | `startsAt`, `-startsAt`, `-confidence` | `-startsAt` |  |
+
+**`data`:** list of [CheckedPlayerPoints](#checkedplayerpoints)
+
+<details><summary>Example response (long lists shortened)</summary>
+
+```json
+{
+  "data": [
+    {
+      "player": {
+        "id": 4,
+        "name": "Stephen Curry"
+      },
+      "match": {
+        "id": 7057,
+        "gameDate": "2026-12-23",
+        "startsAt": "2026-12-24T03:30:00Z"
+      },
+      "team": {
+        "id": 2,
+        "name": "Golden State Warriors",
+        "shortName": "Warriors",
+        "abbreviation": "GSW"
+      },
+      "opponent": {
+        "id": 27,
+        "name": "LA Clippers",
+        "shortName": "Clippers",
+        "abbreviation": "LAC"
+      },
+      "isHome": false,
+      "projectedPoints": 27.9,
+      "seasonAverage": 28.9,
+      "seasonGames": 16,
+      "line": 28.5,
+      "pick": "under",
+      "confidence": 0.5649,
+      "overProbability": 0.4351,
+      "underProbability": 0.5649,
+      "actualPoints": 32,
+      "wasCorrect": false
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "pageSize": 1,
+    "totalItems": 29118,
+    "totalPages": 29118
+  }
+}
+```
+
+</details>
+
+### Summarize past player points
+
+`GET /v2/predictions/player-points/performance`
+
+How often picks were right, overall and by confidence.
+
+The line is each player's season average, because bookmakers' lines aren't available.
+Real lines are harder to beat.
+
+| Parameter | Type | Default | Notes |
+|---|---|---|---|
+| `season` | whole number |  | Defaults to every season not used for tuning. (min 1946, max 2100) |
+
+**`data`:** [PointsPerformance](#pointsperformance)
+
+<details><summary>Example response (long lists shortened)</summary>
+
+```json
+{
+  "data": {
+    "availableSeasons": [
+      {
+        "year": 2025,
+        "label": "2025-26"
+      },
+      {
+        "year": 2026,
+        "label": "2026-27"
+      }
+    ],
+    "predictionsTested": 29118,
+    "correct": 16869,
+    "accuracy": 0.5793,
+    "averageMiss": 4.79,
+    "seasonAverageMiss": 4.9,
+    "byConfidence": [
+      {
+        "confidenceFrom": 0.5,
+        "confidenceTo": 0.6,
+        "games": 17191,
+        "correct": 9270,
+        "accuracy": 0.5392,
+        "averageConfidence": 0.5485
+      },
+      {
+        "confidenceFrom": 0.6,
+        "confidenceTo": 0.7,
+        "games": 9566,
+        "correct": 5924,
+        "accuracy": 0.6193,
+        "averageConfidence": 0.6412
+      }
+    ]
+  }
+}
+```
+
+</details>
+
 ## Objects
 
 ### AnalyticsReport
@@ -1516,6 +1759,26 @@ Games given similar chances. A good model has predicted close to actual.
 | `away` | [MatchTeam](#matchteam) |  |
 | `winner` | `home`, `away` or null | Null until the match is finished. |
 | `prediction` | [CheckedPrediction](#checkedprediction) |  |
+
+### CheckedPlayerPoints
+
+| Field | Type | Meaning |
+|---|---|---|
+| `player` | [PlayerRef](#playerref) |  |
+| `match` | [MatchRef](#matchref) |  |
+| `team` | [TeamRef](#teamref) |  |
+| `opponent` | [TeamRef](#teamref) |  |
+| `isHome` | true/false |  |
+| `projectedPoints` | number |  |
+| `seasonAverage` | number |  |
+| `seasonGames` | whole number | Sample size: the player's games this season. |
+| `line` | number | Just above the player's season average. It isn't a bookmaker's line. |
+| `pick` | `over`, `under` | The more likely side of the line. |
+| `confidence` | number | The picked side's chance, 0.5 to 1. |
+| `overProbability` | number |  |
+| `underProbability` | number |  |
+| `actualPoints` | whole number |  |
+| `wasCorrect` | true/false |  |
 
 ### CheckedPrediction
 
@@ -1637,6 +1900,14 @@ Injured and suspended players, most-used first. Only for matches in the next 14 
 | `home` | list of [FormGame](#formgame) |  |
 | `away` | list of [FormGame](#formgame) |  |
 
+### MatchRef
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | whole number |  |
+| `gameDate` | date |  |
+| `startsAt` | UTC time or null |  |
+
 ### MatchSummary
 
 | Field | Type | Meaning |
@@ -1741,6 +2012,45 @@ Injured and suspended players, most-used first. Only for matches in the next 14 
 | `reason` | text or null | Such as the injured body part. |
 | `usualMinutes` | number | Average minutes when they play. |
 | `reportDate` | date | The morning of the injury report. |
+
+### PlayerRef
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | whole number |  |
+| `name` | text |  |
+
+### PointsLine
+
+The chances for a line you choose.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `line` | number |  |
+| `pick` | `over`, `under` |  |
+| `overProbability` | number |  |
+| `underProbability` | number |  |
+| `tieProbability` | number | Exactly the line. 0 for lines ending in .5, which can't tie. |
+| `projectedPoints` | number |  |
+
+### PointsPerformance
+
+| Field | Type | Meaning |
+|---|---|---|
+| `availableSeasons` | list of [Season](#season) | Seasons that weren't used to choose the settings. |
+| `predictionsTested` | whole number | Sample size: one per player per game. |
+| `correct` | whole number |  |
+| `accuracy` | number or null | How often the pick was right, using a line at the season average. |
+| `averageMiss` | number or null | How many points projections were off by, on average. |
+| `seasonAverageMiss` | number or null | The same if you just use the season average, for comparison. |
+| `byConfidence` | list of [ConfidenceGroup](#confidencegroup) |  |
+
+### PointsRange
+
+| Field | Type | Meaning |
+|---|---|---|
+| `low` | whole number |  |
+| `high` | whole number |  |
 
 ### PredictedMatch
 
@@ -1901,6 +2211,27 @@ The few details needed wherever a team is mentioned.
 | `name` | text |  |
 | `shortName` | text |  |
 | `abbreviation` | text |  |
+
+### UpcomingPlayerPoints
+
+| Field | Type | Meaning |
+|---|---|---|
+| `player` | [PlayerRef](#playerref) |  |
+| `match` | [MatchRef](#matchref) |  |
+| `team` | [TeamRef](#teamref) |  |
+| `opponent` | [TeamRef](#teamref) |  |
+| `isHome` | true/false |  |
+| `projectedPoints` | number |  |
+| `seasonAverage` | number |  |
+| `seasonGames` | whole number | Sample size: the player's games this season. |
+| `line` | number | Just above the player's season average. It isn't a bookmaker's line. |
+| `pick` | `over`, `under` | The more likely side of the line. |
+| `confidence` | number | The picked side's chance, 0.5 to 1. |
+| `overProbability` | number |  |
+| `underProbability` | number |  |
+| `isQuestionable` | true/false | On the injury report, but may play. |
+| `likelyRange` | [PointsRange](#pointsrange) | Where the points land about 8 times out of 10. |
+| `recentPoints` | list of whole number | Last 5 games, newest first. |
 
 ### WinsLosses
 

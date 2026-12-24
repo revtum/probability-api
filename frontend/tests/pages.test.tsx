@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import MatchupPage from "@/app/matchup/page";
 import PicksPage from "@/app/page";
+import PlayersPage from "@/app/players/page";
 import ResultsPage from "@/app/results/page";
 // Real responses saved from the API, so these tests fail if the two sides stop matching.
 import examples from "../../app/routes/v2/examples.json";
@@ -19,6 +20,10 @@ const ANSWERS: Record<string, unknown> = {
   },
   "/v2/predictions/matchup": examples.matchup,
   "/v2/teams": examples.teams,
+  "/v2/predictions/player-points": examples.playerPoints,
+  "/v2/predictions/player-points/line": examples.pointsLine,
+  "/v2/predictions/player-points/history": examples.pointsHistory,
+  "/v2/predictions/player-points/performance": examples.pointsPerformance,
 };
 
 beforeEach(() => {
@@ -111,4 +116,39 @@ it("names important players who are out or questionable", async () => {
   expect(screen.getByText(/Maybe Playing questionable/)).toBeTruthy();
   expect(screen.queryByText(/Deep Bench/)).toBeNull();
   ANSWERS["/v2/predictions/upcoming"] = examples.upcoming;
+});
+
+it("shows a player's pick, then checks a line typed by the user", async () => {
+  render(<PlayersPage />);
+  const [item] = examples.playerPoints.data;
+  const input = await screen.findByLabelText(`Points line for ${item.player.name}`);
+  expect(screen.getByText(new RegExp(`${item.pick} ${item.line} points`))).toBeTruthy();
+  expect(lastRequest("/v2/predictions/player-points/line")).toBeUndefined();
+  expect(await screen.findByText(/Past picks like this/)).toBeTruthy();
+
+  await userEvent.clear(input);
+  expect(screen.getByText(/Use a line from/)).toBeTruthy();
+  expect(screen.queryByText(new RegExp(`${item.pick} ${item.line} points`))).toBeNull();
+
+  const { line, pick } = examples.pointsLine.data;
+  await userEvent.type(input, String(line));
+  expect(await screen.findByText(new RegExp(`${pick} ${line} points`))).toBeTruthy();
+  expect(screen.queryByText(/Past picks like this/)).toBeNull();
+  const query = lastRequest("/v2/predictions/player-points/line")?.searchParams;
+  expect([query?.get("playerId"), query?.get("line")]).toEqual([
+    String(item.player.id),
+    String(line),
+  ]);
+});
+
+it("searches for a player and shows past picks", async () => {
+  render(<PlayersPage />);
+  await userEvent.type(screen.getByLabelText("Player name"), "luka");
+  await userEvent.click(screen.getByRole("button", { name: "Past results" }));
+
+  const [item] = examples.pointsHistory.data;
+  expect(await screen.findByText(item.player.name)).toBeTruthy();
+  expect(lastRequest("/v2/predictions/player-points/history")?.searchParams.get("player")).toBe(
+    "luka",
+  );
 });

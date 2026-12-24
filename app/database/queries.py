@@ -1,13 +1,22 @@
 """Every database read the API needs."""
 
 import datetime as dt
+from dataclasses import dataclass
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, aliased, joinedload
 
 from app.calculations.elo import FinishedGame
 from app.calculations.team_stats import GameResult
-from app.database.models import Absence, Game, Lineup, Player, Team
+from app.database.models import (
+    Absence,
+    Game,
+    Lineup,
+    Player,
+    PlayerGame,
+    PointsProjection,
+    Team,
+)
 from app.providers.base import FINAL, SCHEDULED, SeasonType
 
 
@@ -255,3 +264,155 @@ def latest_season_with_results(session: Session) -> int | None:
 
 def last_updated(session: Session) -> dt.datetime | None:
     return session.scalar(select(func.max(Game.fetched_at)))
+
+
+@dataclass(frozen=True)
+class PointsRow:
+    projection: PointsProjection
+    player_name: str
+    game: Game
+    # None until the game is finished.
+    actual_points: int | None
+    is_questionable: bool
+
+
+def search_points(
+    session: Session,
+    *,
+    finished: bool,
+    limit: int,
+    offset: int = 0,
+    sort: str = "startsAt",
+    season: int | None = None,
+    date_from: dt.date | None = None,
+    date_to: dt.date | None = None,
+    team_id: int | None = None,
+    match_id: int | None = None,
+    player: str | None = None,
+    correct: bool | None = None,
+    min_confidence: float = 0.5,
+) -> tuple[int, list[PointsRow]]:
+    """Points projections that match every filter: how many, and one page of them."""
+    row = PointsProjection
+    confidence = func.abs(row.over_probability - 0.5)
+    query = (
+        select(row, Player.name, Game, PlayerGame.points, Absence.id)
+        .join(Player, Player.id == row.player_id)
+        .join(Game, Game.id == row.game_id)
+        .outerjoin(
+            PlayerGame,
+            (PlayerGame.game_id == row.game_id) & (PlayerGame.player_id == row.player_id),
+        )
+        .outerjoin(
+            Absence, (Absence.game_id == row.game_id) & (Absence.player_id == row.player_id)
+        )
+        .where(Game.status == (FINAL if finished else SCHEDULED))
+    )
+    if finished:
+        query = query.where(PlayerGame.id.is_not(None))
+    if season is not None:
+        query = query.where(Game.season == season)
+    if date_from is not None:
+        query = query.where(Game.date >= date_from)
+    if date_to is not None:
+        query = query.where(Game.date <= date_to)
+    if team_id is not None:
+        query = query.where(row.team_id == team_id)
+    if match_id is not None:
+        query = query.where(row.game_id == match_id)
+    if player:
+        query = query.where(Player.name.icontains(player, autoescape=True))
+    if correct is not None:
+        picked_over = row.over_probability >= 0.5
+        went_over = PlayerGame.points > row.line
+        query = query.where(picked_over == went_over if correct else picked_over != went_over)
+    if min_confidence > 0.5:
+        query = query.where(confidence >= min_confidence - 0.5)
+
+    order = {
+        "startsAt": (Game.date, Game.start_time, row.game_id, row.projected_points.desc()),
+        "-startsAt": (Game.date.desc(), row.game_id.desc(), row.projected_points.desc()),
+        "-confidence": (confidence.desc(),),
+        "-projectedPoints": (row.projected_points.desc(),),
+    }[sort]
+    total = session.scalar(select(func.count()).select_from(query.subquery()))
+    found = session.execute(
+        query.options(joinedload(Game.home_team), joinedload(Game.away_team))
+        .order_by(*order, row.id)
+        .limit(limit)
+        .offset(offset)
+    )
+    return total, [
+        PointsRow(projection, name, game, points, absence is not None)
+        for projection, name, game, points, absence in found
+    ]
+
+
+def recent_points(session: Session, player_ids: set[int]) -> dict[int, list[int]]:
+    """Each player's points in their last 5 games, newest first."""
+    position = (
+        func.row_number()
+        .over(partition_by=PlayerGame.player_id, order_by=(Game.date.desc(), Game.id.desc()))
+        .label("position")
+    )
+    ranked = (
+        select(PlayerGame.player_id, PlayerGame.points, position)
+        .join(Game, Game.id == PlayerGame.game_id)
+        .where(PlayerGame.player_id.in_(player_ids))
+        .subquery()
+    )
+    rows = session.execute(
+        select(ranked.c.player_id, ranked.c.points)
+        .where(ranked.c.position <= 5)
+        .order_by(ranked.c.player_id, ranked.c.position)
+    )
+    result: dict[int, list[int]] = {}
+    for player_id, points in rows:
+        result.setdefault(player_id, []).append(points)
+    return result
+
+
+def get_projection(session: Session, game_id: int, player_id: int) -> PointsProjection | None:
+    return session.scalar(
+        select(PointsProjection).where(
+            PointsProjection.game_id == game_id, PointsProjection.player_id == player_id
+        )
+    )
+
+
+def points_seasons(session: Session) -> list[int]:
+    """Seasons with finished games that have projections."""
+    return list(
+        session.scalars(
+            select(Game.season)
+            .where(
+                Game.status == FINAL,
+                Game.id.in_(select(PointsProjection.game_id)),
+            )
+            .distinct()
+            .order_by(Game.season)
+        )
+    )
+
+
+def list_points_results(
+    session: Session, season: int | None
+) -> list[tuple[float, float, int, float, float]]:
+    """(chance of over, line, points scored, projection, season average) for past games."""
+    row = PointsProjection
+    query = (
+        select(
+            row.over_probability,
+            row.line,
+            PlayerGame.points,
+            row.projected_points,
+            row.season_average,
+        )
+        .join(
+            PlayerGame,
+            (PlayerGame.game_id == row.game_id) & (PlayerGame.player_id == row.player_id),
+        )
+    )
+    if season is not None:
+        query = query.join(Game, Game.id == row.game_id).where(Game.season == season)
+    return [tuple(result) for result in session.execute(query)]

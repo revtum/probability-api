@@ -9,7 +9,8 @@ const label = (group: ConfidenceGroup) =>
   `${percent(group.confidenceFrom)}–${percent(group.confidenceTo)}`;
 
 /** Bars show how often picks were right. The dark line is what the model expected. */
-export function ConfidenceChart({ groups }: { groups: ConfidenceGroup[] }) {
+export function ConfidenceChart(props: { groups: ConfidenceGroup[]; countName?: "Games" | "Picks" }) {
+  const { groups, countName = "Games" } = props;
   const [active, setActive] = useState<number | null>(null);
   return (
     <figure>
@@ -75,7 +76,7 @@ export function ConfidenceChart({ groups }: { groups: ConfidenceGroup[] }) {
                     <p className="font-semibold">{label(group)} confident</p>
                     <p>Right {percent(group.accuracy, 1)}</p>
                     <p>Expected {percent(group.averageConfidence, 1)}</p>
-                    <p className="text-muted">{plural(group.games, "game")}</p>
+                    <p className="text-muted">{plural(group.games, countName === "Games" ? "game" : "pick")}</p>
                   </div>
                 )}
               </div>
@@ -87,7 +88,7 @@ export function ConfidenceChart({ groups }: { groups: ConfidenceGroup[] }) {
       <table className="mt-6 w-full text-sm tabular-nums">
         <thead>
           <tr className="text-left text-muted">
-            {["Confidence", "Right", "Expected", "Games"].map((name, index) => (
+            {["Confidence", "Right", "Expected", countName].map((name, index) => (
               <th key={name} className={`pb-2 font-normal ${index ? "text-right" : ""}`}>
                 {name}
               </th>

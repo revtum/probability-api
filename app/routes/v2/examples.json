@@ -1123,5 +1123,147 @@
         }
       ]
     }
+  },
+  "playerPoints": {
+    "data": [
+      {
+        "player": {
+          "id": 44,
+          "name": "Luka Doncic"
+        },
+        "match": {
+          "id": 7122,
+          "gameDate": "2027-01-02",
+          "startsAt": "2027-01-03T01:00:00Z"
+        },
+        "team": {
+          "id": 1,
+          "name": "Los Angeles Lakers",
+          "shortName": "Lakers",
+          "abbreviation": "LAL"
+        },
+        "opponent": {
+          "id": 8,
+          "name": "Chicago Bulls",
+          "shortName": "Bulls",
+          "abbreviation": "CHI"
+        },
+        "isHome": false,
+        "projectedPoints": 33.3,
+        "seasonAverage": 36.0,
+        "seasonGames": 25,
+        "line": 36.5,
+        "pick": "under",
+        "confidence": 0.6447,
+        "overProbability": 0.3553,
+        "underProbability": 0.6447,
+        "isQuestionable": true,
+        "likelyRange": {
+          "low": 19,
+          "high": 49
+        },
+        "recentPoints": [
+          24,
+          39
+        ]
+      }
+    ],
+    "meta": {
+      "page": 1,
+      "pageSize": 1,
+      "totalItems": 2681,
+      "totalPages": 2681
+    }
+  },
+  "pointsLine": {
+    "data": {
+      "line": 25.0,
+      "pick": "over",
+      "overProbability": 0.7339,
+      "underProbability": 0.2337,
+      "tieProbability": 0.0324,
+      "projectedPoints": 33.3
+    }
+  },
+  "pointsHistory": {
+    "data": [
+      {
+        "player": {
+          "id": 4,
+          "name": "Stephen Curry"
+        },
+        "match": {
+          "id": 7057,
+          "gameDate": "2026-12-23",
+          "startsAt": "2026-12-24T03:30:00Z"
+        },
+        "team": {
+          "id": 2,
+          "name": "Golden State Warriors",
+          "shortName": "Warriors",
+          "abbreviation": "GSW"
+        },
+        "opponent": {
+          "id": 27,
+          "name": "LA Clippers",
+          "shortName": "Clippers",
+          "abbreviation": "LAC"
+        },
+        "isHome": false,
+        "projectedPoints": 27.9,
+        "seasonAverage": 28.9,
+        "seasonGames": 16,
+        "line": 28.5,
+        "pick": "under",
+        "confidence": 0.5649,
+        "overProbability": 0.4351,
+        "underProbability": 0.5649,
+        "actualPoints": 32,
+        "wasCorrect": false
+      }
+    ],
+    "meta": {
+      "page": 1,
+      "pageSize": 1,
+      "totalItems": 29118,
+      "totalPages": 29118
+    }
+  },
+  "pointsPerformance": {
+    "data": {
+      "availableSeasons": [
+        {
+          "year": 2025,
+          "label": "2025-26"
+        },
+        {
+          "year": 2026,
+          "label": "2026-27"
+        }
+      ],
+      "predictionsTested": 29118,
+      "correct": 16869,
+      "accuracy": 0.5793,
+      "averageMiss": 4.79,
+      "seasonAverageMiss": 4.9,
+      "byConfidence": [
+        {
+          "confidenceFrom": 0.5,
+          "confidenceTo": 0.6,
+          "games": 17191,
+          "correct": 9270,
+          "accuracy": 0.5392,
+          "averageConfidence": 0.5485
+        },
+        {
+          "confidenceFrom": 0.6,
+          "confidenceTo": 0.7,
+          "games": 9566,
+          "correct": 5924,
+          "accuracy": 0.6193,
+          "averageConfidence": 0.6412
+        }
+      ]
+    }
   }
 }

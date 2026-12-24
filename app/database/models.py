@@ -138,3 +138,22 @@ class Absence(Base):
     reason: Mapped[str | None] = mapped_column(String(100))
     usual_minutes: Mapped[float]
     report_date: Mapped[dt.date]
+
+
+class PointsProjection(Base):
+    """How many points a player was expected to score, using only earlier games. Kept for
+    upcoming games and for past games in seasons not used to choose the settings."""
+
+    __tablename__ = "points_projections"
+    __table_args__ = (UniqueConstraint("game_id", "player_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    game_id: Mapped[int] = mapped_column(ForeignKey("games.id"))
+    team_id: Mapped[int] = mapped_column(ForeignKey("teams.id"))
+    player_id: Mapped[int] = mapped_column(ForeignKey("players.id"), index=True)
+    projected_points: Mapped[float]
+    season_average: Mapped[float]
+    season_games: Mapped[int]
+    # The line shown first, just above the season average, and the chance of beating it.
+    line: Mapped[float]
+    over_probability: Mapped[float]

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ConfidenceChart } from "@/components/ConfidenceChart";
 import { HistoryTable } from "@/components/HistoryTable";
-import { Choices, Empty, Loading, PageHeading, Problem, Select } from "@/components/ui";
+import { Choices, Empty, Loading, PageHeading, Pager, Problem, Select } from "@/components/ui";
 import { buildUrl, useApi } from "@/lib/api";
 import { percent, plural } from "@/lib/format";
 import type { CheckedMatch, Item, ItemList, Performance, TeamRef } from "@/lib/types";
@@ -132,39 +132,10 @@ export default function ResultsPage() {
         {history.body && history.body.data.length > 0 && (
           <div className={history.loading ? "opacity-60" : ""}>
             <HistoryTable matches={history.body.data} />
-            <div className="mt-4 flex items-center justify-between gap-4 text-sm">
-              <p className="text-muted">
-                {plural(history.body.meta.totalItems, "prediction")}, page {history.body.meta.page}{" "}
-                of {history.body.meta.totalPages}
-              </p>
-              <div className="flex gap-2">
-                <PageButton disabled={page <= 1} onClick={() => setPage(page - 1)}>
-                  Previous
-                </PageButton>
-                <PageButton
-                  disabled={page >= history.body.meta.totalPages}
-                  onClick={() => setPage(page + 1)}
-                >
-                  Next
-                </PageButton>
-              </div>
-            </div>
+            <Pager meta={history.body.meta} word="prediction" onChange={setPage} />
           </div>
         )}
       </section>
     </>
-  );
-}
-
-function PageButton(props: { disabled: boolean; onClick: () => void; children: string }) {
-  return (
-    <button
-      type="button"
-      disabled={props.disabled}
-      onClick={props.onClick}
-      className="rounded-md border border-line bg-surface px-4 py-2 font-medium disabled:opacity-40"
-    >
-      {props.children}
-    </button>
   );
 }

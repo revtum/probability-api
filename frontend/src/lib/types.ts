@@ -87,11 +87,63 @@ export interface Matchup {
   predictionBasis: { dataThrough: string; gamesUsed: number };
 }
 
+export interface PlayerPoints {
+  player: { id: number; name: string };
+  match: { id: number; gameDate: string; startsAt: string | null };
+  team: TeamRef;
+  opponent: TeamRef;
+  isHome: boolean;
+  projectedPoints: number;
+  seasonAverage: number;
+  seasonGames: number;
+  line: number;
+  pick: "over" | "under";
+  confidence: number;
+  overProbability: number;
+  underProbability: number;
+}
+
+export interface UpcomingPlayerPoints extends PlayerPoints {
+  isQuestionable: boolean;
+  likelyRange: { low: number; high: number };
+  recentPoints: number[];
+}
+
+export interface CheckedPlayerPoints extends PlayerPoints {
+  actualPoints: number;
+  wasCorrect: boolean;
+}
+
+export interface PointsLine {
+  line: number;
+  pick: "over" | "under";
+  overProbability: number;
+  underProbability: number;
+  tieProbability: number;
+  projectedPoints: number;
+}
+
+export interface PointsPerformance {
+  predictionsTested: number;
+  correct: number;
+  accuracy: number | null;
+  averageMiss: number | null;
+  seasonAverageMiss: number | null;
+  byConfidence: ConfidenceGroup[];
+}
+
+export interface PageMeta {
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
+}
+
 export interface Item<T> {
   data: T;
 }
 
 export interface ItemList<T> {
   data: T[];
-  meta: { page: number; pageSize: number; totalItems: number; totalPages: number };
+  meta: PageMeta;
 }

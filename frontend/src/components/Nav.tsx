@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 const PAGES = [
   { href: "/", label: "Picks" },
+  { href: "/players/", label: "Players" },
   { href: "/results/", label: "Results" },
   { href: "/matchup/", label: "Matchup" },
 ];
@@ -15,7 +16,7 @@ export function Nav() {
     <nav className="border-b border-line bg-surface">
       <div className="mx-auto flex max-w-5xl flex-wrap items-baseline gap-x-8 gap-y-1 px-4 py-3">
         <span className="font-display text-xl font-semibold">Probability</span>
-        <ul className="flex gap-6">
+        <ul className="flex flex-wrap gap-x-6">
           {PAGES.map((page) => {
             const isCurrent = path.replace(/\/$/, "") === page.href.replace(/\/$/, "");
             return (

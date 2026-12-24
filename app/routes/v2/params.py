@@ -104,6 +104,39 @@ class HistoryParams(PageParams, CheckedParams):
     sort: Literal["startsAt", "-startsAt", "confidence", "-confidence"] = "-startsAt"
 
 
+class UpcomingPointsParams(PageParams):
+    date_from: dt.date | None = Field(None, description="Defaults to today in New York.")
+    date_to: dt.date | None = Field(None, description="Last gameDate to include.")
+    team_id: int | None = Field(None, ge=1, le=MAX_ID)
+    match_id: int | None = Field(None, ge=1, le=MAX_ID)
+    player: str | None = Field(None, max_length=50, description="Part of a player's name.")
+    sort: Literal["startsAt", "-confidence", "-projectedPoints"] = Field(
+        "-confidence", description='"-confidence" puts the strongest picks first.'
+    )
+
+
+class PointsPerformanceParams(NoParams):
+    season: SeasonYear | None = Field(
+        None, description="Defaults to every season not used for tuning."
+    )
+
+
+class PointsHistoryParams(PageParams, PointsPerformanceParams):
+    team_id: int | None = Field(None, ge=1, le=MAX_ID)
+    player: str | None = Field(None, max_length=50, description="Part of a player's name.")
+    result: Literal["correct", "wrong"] | None = None
+    min_confidence: float = Field(0.5, ge=0.5, le=1)
+    sort: Literal["startsAt", "-startsAt", "-confidence"] = "-startsAt"
+
+
+class PointsLineParams(NoParams):
+    match_id: int = Field(ge=1, le=MAX_ID)
+    player_id: int = Field(ge=1, le=MAX_ID)
+    line: float = Field(
+        ge=0.5, le=100, multiple_of=0.5, description="Such as 24.5. Whole numbers can tie."
+    )
+
+
 class MatchupParams(NoParams):
     home_team_id: int = Field(ge=1, le=MAX_ID)
     away_team_id: int = Field(ge=1, le=MAX_ID)

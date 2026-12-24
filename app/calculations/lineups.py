@@ -38,6 +38,7 @@ class PlayerLine:
     player_id: int
     minutes: float
     impact: float
+    points: int = 0
 
 
 @dataclass(frozen=True)
@@ -174,8 +175,11 @@ class LineupTracker:
 
     def expected_change(self, team_id: int, out: set[int] | None) -> float | None:
         """Judge the lineup before a game. out is the injury report, if there is one."""
+        return self._change(team_id, self.expected_players(team_id, out))
+
+    def expected_players(self, team_id: int, out: set[int] | None) -> list[int]:
         if out is None:
-            return self._change(team_id, self._last_players.get(team_id, []))
+            return self._last_players.get(team_id, [])
         roster = [player for player, team in self.team_of.items() if team == team_id]
         expected = [
             player
@@ -187,7 +191,7 @@ class LineupTracker:
             )
         ]
         self._were_out.update(player for player in roster if player in out)
-        return self._change(team_id, expected)
+        return expected
 
     def played_change(self, team_id: int, players: list[PlayerLine]) -> float | None:
         return self._change(team_id, [line.player_id for line in players])

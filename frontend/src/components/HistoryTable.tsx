@@ -46,7 +46,7 @@ export function HistoryTable({ matches }: { matches: CheckedMatch[] }) {
   );
 }
 
-function Outcome({ correct }: { correct: boolean }) {
+export function Outcome({ correct }: { correct: boolean }) {
   return (
     <span className="inline-flex items-center gap-2 font-medium">
       <svg viewBox="0 0 16 16" className={`size-4 ${correct ? "text-good" : "text-bad"}`} aria-hidden>
