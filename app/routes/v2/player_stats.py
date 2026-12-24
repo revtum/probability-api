@@ -1,4 +1,4 @@
-"""v2 endpoints for player points, over or under a line."""
+"""v2 endpoints for player stats, over or under a line."""
 
 from typing import Annotated
 
@@ -7,38 +7,38 @@ from fastapi import APIRouter, HTTPException, Query
 from app.database import queries
 from app.errors import InvalidParameterError
 from app.presentation.common import present_season
-from app.presentation.points import (
-    present_checked_points,
+from app.presentation.player_stats import (
+    present_checked_stat,
     present_line,
-    present_points_performance,
-    present_upcoming_points,
+    present_stats_performance,
+    present_upcoming_stat,
 )
 from app.routes.dependencies import DatabaseSession, Today
 from app.routes.v2.params import (
-    PointsHistoryParams,
-    PointsLineParams,
-    PointsPerformanceParams,
-    UpcomingPointsParams,
+    StatLineParams,
+    StatsHistoryParams,
+    StatsPerformanceParams,
+    UpcomingStatsParams,
 )
 from app.schemas.v2.common import Item, ItemList
-from app.schemas.v2.points import (
-    CheckedPlayerPoints,
-    PointsLine,
-    PointsPerformance,
-    UpcomingPlayerPoints,
+from app.schemas.v2.player_stats import (
+    CheckedPlayerStat,
+    StatLine,
+    StatsPerformance,
+    UpcomingPlayerStat,
 )
 
-router = APIRouter(prefix="/predictions/player-points", tags=["v2 player points"])
+router = APIRouter(prefix="/predictions/player-stats", tags=["v2 player stats"])
 
 
 @router.get(
     "",
-    summary="Predict player points",
+    summary="Predict player stats",
 )
-def list_player_points(
-    session: DatabaseSession, today: Today, params: Annotated[UpcomingPointsParams, Query()]
-) -> ItemList[UpcomingPlayerPoints]:
-    """Projected points for the next 14 days, with the chance of going over or under the
+def list_player_stats(
+    session: DatabaseSession, today: Today, params: Annotated[UpcomingStatsParams, Query()]
+) -> ItemList[UpcomingPlayerStat]:
+    """Projections for the next 14 days, with the chance of going over or under the
     player's own average. Chances assume the player plays.
 
     Players who are out, or have played too little this season, aren't listed. Use the line
@@ -47,9 +47,10 @@ def list_player_points(
     date_from = params.date_from or today
     if params.date_to and date_from > params.date_to:
         raise InvalidParameterError("dateTo", "dateTo must not be before dateFrom")
-    total, rows = queries.search_points(
+    total, rows = queries.search_stats(
         session,
         finished=False,
+        stat=params.stat,
         date_from=date_from,
         date_to=params.date_to,
         team_id=params.team_id,
@@ -59,10 +60,10 @@ def list_player_points(
         limit=params.page_size,
         offset=params.offset,
     )
-    recent = queries.recent_points(session, {row.projection.player_id for row in rows})
+    recent = queries.recent_box_scores(session, {row.projection.player_id for row in rows})
     return ItemList(
         data=[
-            present_upcoming_points(row, recent.get(row.projection.player_id, []))
+            present_upcoming_stat(row, recent.get(row.projection.player_id, []))
             for row in rows
         ],
         meta=params.meta(total),
@@ -71,35 +72,36 @@ def list_player_points(
 
 @router.get(
     "/line",
-    summary="Check any points line",
+    summary="Check any line",
 )
 def check_line(
-    session: DatabaseSession, params: Annotated[PointsLineParams, Query()]
-) -> Item[PointsLine]:
+    session: DatabaseSession, params: Annotated[StatLineParams, Query()]
+) -> Item[StatLine]:
     """The chance of a player going over, under or exactly a line you choose."""
-    projection = queries.get_projection(session, params.match_id, params.player_id)
+    projection = queries.get_projection(session, params.match_id, params.player_id, params.stat)
     if projection is None:
         raise HTTPException(
-            status_code=404, detail="There is no projection for this player in this match"
+            status_code=404, detail="There is no projection for this player and stat in this match"
         )
-    return Item(data=present_line(projection.projected_points, params.line))
+    return Item(data=present_line(params.stat, projection.projection, params.line))
 
 
 @router.get(
     "/history",
-    summary="Check past player points",
+    summary="Check past player stats",
 )
-def list_points_history(
-    session: DatabaseSession, params: Annotated[PointsHistoryParams, Query()]
-) -> ItemList[CheckedPlayerPoints]:
-    """Past projections next to the points really scored.
+def list_stats_history(
+    session: DatabaseSession, params: Annotated[StatsHistoryParams, Query()]
+) -> ItemList[CheckedPlayerStat]:
+    """Past projections next to what really happened.
 
     Each used only earlier games. Seasons used to choose the settings are left out.
     """
     _check_season(session, params.season)
-    total, rows = queries.search_points(
+    total, rows = queries.search_stats(
         session,
         finished=True,
+        stat=params.stat,
         season=params.season,
         team_id=params.team_id,
         player=params.player,
@@ -109,31 +111,31 @@ def list_points_history(
         limit=params.page_size,
         offset=params.offset,
     )
-    return ItemList(data=[present_checked_points(row) for row in rows], meta=params.meta(total))
+    return ItemList(data=[present_checked_stat(row) for row in rows], meta=params.meta(total))
 
 
 @router.get(
     "/performance",
-    summary="Summarize past player points",
+    summary="Summarize past player stats",
 )
-def get_points_performance(
-    session: DatabaseSession, params: Annotated[PointsPerformanceParams, Query()]
-) -> Item[PointsPerformance]:
-    """How often picks were right, overall and by confidence.
+def get_stats_performance(
+    session: DatabaseSession, params: Annotated[StatsPerformanceParams, Query()]
+) -> Item[StatsPerformance]:
+    """How often picks were right for each stat, overall and by confidence.
 
     The line is each player's season average, because bookmakers' lines aren't available.
     Real lines are harder to beat.
     """
     seasons = _check_season(session, params.season)
-    results = queries.list_points_results(session, params.season)
-    return Item(data=present_points_performance(results, seasons))
+    results = queries.list_stat_results(session, params.season)
+    return Item(data=present_stats_performance(results, seasons))
 
 
 def _check_season(session: DatabaseSession, season: int | None) -> list[int]:
-    seasons = queries.points_seasons(session)
+    seasons = queries.stat_seasons(session)
     if season is not None and season not in seasons:
         labels = ", ".join(present_season(year).label for year in seasons) or "none yet"
         raise InvalidParameterError(
-            "season", f"Player points can only be checked fairly for: {labels}"
+            "season", f"Player stats can only be checked fairly for: {labels}"
         )
     return seasons

@@ -87,13 +87,30 @@ export interface Matchup {
   predictionBasis: { dataThrough: string; gamesUsed: number };
 }
 
-export interface PlayerPoints {
+export type Stat =
+  | "points"
+  | "rebounds"
+  | "assists"
+  | "threes"
+  | "steals"
+  | "blocks"
+  | "turnovers"
+  | "fieldGoals"
+  | "freeThrows"
+  | "pointsReboundsAssists"
+  | "pointsRebounds"
+  | "pointsAssists"
+  | "reboundsAssists"
+  | "stealsBlocks";
+
+export interface PlayerStat {
+  stat: Stat;
   player: { id: number; name: string };
   match: { id: number; gameDate: string; startsAt: string | null };
   team: TeamRef;
   opponent: TeamRef;
   isHome: boolean;
-  projectedPoints: number;
+  projection: number;
   seasonAverage: number;
   seasonGames: number;
   line: number;
@@ -103,33 +120,40 @@ export interface PlayerPoints {
   underProbability: number;
 }
 
-export interface UpcomingPlayerPoints extends PlayerPoints {
+export interface UpcomingPlayerStat extends PlayerStat {
   isQuestionable: boolean;
   likelyRange: { low: number; high: number };
-  recentPoints: number[];
+  recentGames: number[];
 }
 
-export interface CheckedPlayerPoints extends PlayerPoints {
-  actualPoints: number;
+export interface CheckedPlayerStat extends PlayerStat {
+  actual: number;
   wasCorrect: boolean;
 }
 
-export interface PointsLine {
+export interface StatLine {
+  stat: Stat;
   line: number;
   pick: "over" | "under";
   overProbability: number;
   underProbability: number;
   tieProbability: number;
-  projectedPoints: number;
+  projection: number;
 }
 
-export interface PointsPerformance {
+export interface StatPerformance {
+  stat: Stat;
   predictionsTested: number;
   correct: number;
-  accuracy: number | null;
-  averageMiss: number | null;
-  seasonAverageMiss: number | null;
+  accuracy: number;
+  simpleAccuracy: number;
+  averageMiss: number;
+  seasonAverageMiss: number;
   byConfidence: ConfidenceGroup[];
+}
+
+export interface StatsPerformance {
+  stats: StatPerformance[];
 }
 
 export interface PageMeta {

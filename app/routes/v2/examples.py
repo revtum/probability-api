@@ -26,10 +26,10 @@ EXAMPLE_NAMES = {
     "/v2/predictions/upcoming": "upcoming",
     "/v2/predictions/history": "history",
     "/v2/predictions/performance": "performance",
-    "/v2/predictions/player-points": "playerPoints",
-    "/v2/predictions/player-points/line": "pointsLine",
-    "/v2/predictions/player-points/history": "pointsHistory",
-    "/v2/predictions/player-points/performance": "pointsPerformance",
+    "/v2/predictions/player-stats": "playerStats",
+    "/v2/predictions/player-stats/line": "statLine",
+    "/v2/predictions/player-stats/history": "statsHistory",
+    "/v2/predictions/player-stats/performance": "statsPerformance",
 }
 
 

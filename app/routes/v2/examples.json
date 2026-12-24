@@ -1124,9 +1124,10 @@
       ]
     }
   },
-  "playerPoints": {
+  "playerStats": {
     "data": [
       {
+        "stat": "points",
         "player": {
           "id": 44,
           "name": "Luka Doncic"
@@ -1149,20 +1150,20 @@
           "abbreviation": "CHI"
         },
         "isHome": false,
-        "projectedPoints": 33.3,
+        "projection": 33.3,
         "seasonAverage": 36.0,
         "seasonGames": 25,
         "line": 36.5,
         "pick": "under",
-        "confidence": 0.6447,
-        "overProbability": 0.3553,
-        "underProbability": 0.6447,
+        "confidence": 0.6446,
+        "overProbability": 0.3554,
+        "underProbability": 0.6446,
         "isQuestionable": true,
         "likelyRange": {
           "low": 19,
           "high": 49
         },
-        "recentPoints": [
+        "recentGames": [
           24,
           39
         ]
@@ -1175,22 +1176,24 @@
       "totalPages": 2681
     }
   },
-  "pointsLine": {
+  "statLine": {
     "data": {
+      "stat": "points",
       "line": 25.0,
       "pick": "over",
       "overProbability": 0.7339,
       "underProbability": 0.2337,
       "tieProbability": 0.0324,
-      "projectedPoints": 33.3
+      "projection": 33.3
     }
   },
-  "pointsHistory": {
+  "statsHistory": {
     "data": [
       {
+        "stat": "rebounds",
         "player": {
-          "id": 4,
-          "name": "Stephen Curry"
+          "id": 108,
+          "name": "Charles Bassey"
         },
         "match": {
           "id": 7057,
@@ -1210,15 +1213,15 @@
           "abbreviation": "LAC"
         },
         "isHome": false,
-        "projectedPoints": 27.9,
-        "seasonAverage": 28.9,
-        "seasonGames": 16,
-        "line": 28.5,
-        "pick": "under",
-        "confidence": 0.5649,
-        "overProbability": 0.4351,
-        "underProbability": 0.5649,
-        "actualPoints": 32,
+        "projection": 9.0,
+        "seasonAverage": 7.0,
+        "seasonGames": 27,
+        "line": 6.5,
+        "pick": "over",
+        "confidence": 0.7424,
+        "overProbability": 0.7424,
+        "underProbability": 0.2576,
+        "actual": 5,
         "wasCorrect": false
       }
     ],
@@ -1229,7 +1232,7 @@
       "totalPages": 29118
     }
   },
-  "pointsPerformance": {
+  "statsPerformance": {
     "data": {
       "availableSeasons": [
         {
@@ -1241,27 +1244,60 @@
           "label": "2026-27"
         }
       ],
-      "predictionsTested": 29118,
-      "correct": 16869,
-      "accuracy": 0.5793,
-      "averageMiss": 4.79,
-      "seasonAverageMiss": 4.9,
-      "byConfidence": [
+      "stats": [
         {
-          "confidenceFrom": 0.5,
-          "confidenceTo": 0.6,
-          "games": 17191,
-          "correct": 9270,
-          "accuracy": 0.5392,
-          "averageConfidence": 0.5485
+          "stat": "points",
+          "predictionsTested": 29118,
+          "correct": 16869,
+          "accuracy": 0.5793,
+          "simpleAccuracy": 0.531,
+          "averageMiss": 4.79,
+          "seasonAverageMiss": 4.9,
+          "byConfidence": [
+            {
+              "confidenceFrom": 0.5,
+              "confidenceTo": 0.6,
+              "games": 17192,
+              "correct": 9270,
+              "accuracy": 0.5392,
+              "averageConfidence": 0.5485
+            },
+            {
+              "confidenceFrom": 0.6,
+              "confidenceTo": 0.7,
+              "games": 9565,
+              "correct": 5924,
+              "accuracy": 0.6193,
+              "averageConfidence": 0.6412
+            }
+          ]
         },
         {
-          "confidenceFrom": 0.6,
-          "confidenceTo": 0.7,
-          "games": 9566,
-          "correct": 5924,
-          "accuracy": 0.6193,
-          "averageConfidence": 0.6412
+          "stat": "rebounds",
+          "predictionsTested": 29118,
+          "correct": 17039,
+          "accuracy": 0.5852,
+          "simpleAccuracy": 0.5381,
+          "averageMiss": 1.93,
+          "seasonAverageMiss": 1.97,
+          "byConfidence": [
+            {
+              "confidenceFrom": 0.5,
+              "confidenceTo": 0.6,
+              "games": 17819,
+              "correct": 9695,
+              "accuracy": 0.5441,
+              "averageConfidence": 0.5471
+            },
+            {
+              "confidenceFrom": 0.6,
+              "confidenceTo": 0.7,
+              "games": 8685,
+              "correct": 5438,
+              "accuracy": 0.6261,
+              "averageConfidence": 0.6412
+            }
+          ]
         }
       ]
     }

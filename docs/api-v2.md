@@ -71,8 +71,8 @@ const { latestResults, upcomingMatches, standings } = body.data;
 
 ## What isn't available
 
-Bookmakers' points lines aren't loaded, so player points start from the player's own
-average. There are no endpoints for other player stats, match events or box scores yet.
+Bookmakers' lines for players aren't loaded, so player stats start from the player's own
+average. There are no endpoints for match events or full box scores yet.
 Only the NBA is loaded.
 
 ## Endpoints
@@ -1468,11 +1468,11 @@ Covers the same matches as the history endpoint.
 
 </details>
 
-### Predict player points
+### Predict player stats
 
-`GET /v2/predictions/player-points`
+`GET /v2/predictions/player-stats`
 
-Projected points for the next 14 days, with the chance of going over or under the
+Projections for the next 14 days, with the chance of going over or under the
 player's own average. Chances assume the player plays.
 
 Players who are out, or have played too little this season, aren't listed. Use the line
@@ -1482,14 +1482,15 @@ endpoint for a line from a sportsbook.
 |---|---|---|---|
 | `page` | whole number | `1` | (min 1, max 100000) |
 | `pageSize` | whole number | `20` | (min 1, max 100) |
+| `stat` | `points`, `rebounds`, `assists`, `threes`, `steals`, `blocks`, `turnovers`, `fieldGoals`, `freeThrows`, `pointsReboundsAssists`, `pointsRebounds`, `pointsAssists`, `reboundsAssists`, `stealsBlocks` |  | Defaults to every stat. |
 | `dateFrom` | date |  | Defaults to today in New York. |
 | `dateTo` | date |  | Last gameDate to include. |
 | `teamId` | whole number |  | (min 1, max 2147483647) |
 | `matchId` | whole number |  | (min 1, max 2147483647) |
 | `player` | text |  | Part of a player's name. |
-| `sort` | `startsAt`, `-confidence`, `-projectedPoints` | `-confidence` | "-confidence" puts the strongest picks first. |
+| `sort` | `startsAt`, `-confidence`, `-projection` | `-confidence` | "-confidence" puts the strongest picks first. |
 
-**`data`:** list of [UpcomingPlayerPoints](#upcomingplayerpoints)
+**`data`:** list of [UpcomingPlayerStat](#upcomingplayerstat)
 
 <details><summary>Example response (long lists shortened)</summary>
 
@@ -1497,6 +1498,7 @@ endpoint for a line from a sportsbook.
 {
   "data": [
     {
+      "stat": "points",
       "player": {
         "id": 44,
         "name": "Luka Doncic"
@@ -1519,20 +1521,20 @@ endpoint for a line from a sportsbook.
         "abbreviation": "CHI"
       },
       "isHome": false,
-      "projectedPoints": 33.3,
+      "projection": 33.3,
       "seasonAverage": 36.0,
       "seasonGames": 25,
       "line": 36.5,
       "pick": "under",
-      "confidence": 0.6447,
-      "overProbability": 0.3553,
-      "underProbability": 0.6447,
+      "confidence": 0.6446,
+      "overProbability": 0.3554,
+      "underProbability": 0.6446,
       "isQuestionable": true,
       "likelyRange": {
         "low": 19,
         "high": 49
       },
-      "recentPoints": [
+      "recentGames": [
         24,
         39
       ]
@@ -1549,42 +1551,44 @@ endpoint for a line from a sportsbook.
 
 </details>
 
-### Check any points line
+### Check any line
 
-`GET /v2/predictions/player-points/line`
+`GET /v2/predictions/player-stats/line`
 
 The chance of a player going over, under or exactly a line you choose.
 
 | Parameter | Type | Default | Notes |
 |---|---|---|---|
+| `stat` | `points`, `rebounds`, `assists`, `threes`, `steals`, `blocks`, `turnovers`, `fieldGoals`, `freeThrows`, `pointsReboundsAssists`, `pointsRebounds`, `pointsAssists`, `reboundsAssists`, `stealsBlocks` | required |  |
 | `matchId` | whole number | required | (min 1, max 2147483647) |
 | `playerId` | whole number | required | (min 1, max 2147483647) |
 | `line` | number | required | Such as 24.5. Whole numbers can tie. (min 0.5, max 100) |
 
-**`data`:** [PointsLine](#pointsline)
+**`data`:** [StatLine](#statline)
 
 <details><summary>Example response (long lists shortened)</summary>
 
 ```json
 {
   "data": {
+    "stat": "points",
     "line": 25.0,
     "pick": "over",
     "overProbability": 0.7339,
     "underProbability": 0.2337,
     "tieProbability": 0.0324,
-    "projectedPoints": 33.3
+    "projection": 33.3
   }
 }
 ```
 
 </details>
 
-### Check past player points
+### Check past player stats
 
-`GET /v2/predictions/player-points/history`
+`GET /v2/predictions/player-stats/history`
 
-Past projections next to the points really scored.
+Past projections next to what really happened.
 
 Each used only earlier games. Seasons used to choose the settings are left out.
 
@@ -1593,13 +1597,14 @@ Each used only earlier games. Seasons used to choose the settings are left out.
 | `season` | whole number |  | Defaults to every season not used for tuning. (min 1946, max 2100) |
 | `page` | whole number | `1` | (min 1, max 100000) |
 | `pageSize` | whole number | `20` | (min 1, max 100) |
+| `stat` | `points`, `rebounds`, `assists`, `threes`, `steals`, `blocks`, `turnovers`, `fieldGoals`, `freeThrows`, `pointsReboundsAssists`, `pointsRebounds`, `pointsAssists`, `reboundsAssists`, `stealsBlocks` |  | Defaults to every stat. |
 | `teamId` | whole number |  | (min 1, max 2147483647) |
 | `player` | text |  | Part of a player's name. |
 | `result` | `correct`, `wrong` |  |  |
 | `minConfidence` | number | `0.5` | (min 0.5, max 1) |
 | `sort` | `startsAt`, `-startsAt`, `-confidence` | `-startsAt` |  |
 
-**`data`:** list of [CheckedPlayerPoints](#checkedplayerpoints)
+**`data`:** list of [CheckedPlayerStat](#checkedplayerstat)
 
 <details><summary>Example response (long lists shortened)</summary>
 
@@ -1607,9 +1612,10 @@ Each used only earlier games. Seasons used to choose the settings are left out.
 {
   "data": [
     {
+      "stat": "rebounds",
       "player": {
-        "id": 4,
-        "name": "Stephen Curry"
+        "id": 108,
+        "name": "Charles Bassey"
       },
       "match": {
         "id": 7057,
@@ -1629,15 +1635,15 @@ Each used only earlier games. Seasons used to choose the settings are left out.
         "abbreviation": "LAC"
       },
       "isHome": false,
-      "projectedPoints": 27.9,
-      "seasonAverage": 28.9,
-      "seasonGames": 16,
-      "line": 28.5,
-      "pick": "under",
-      "confidence": 0.5649,
-      "overProbability": 0.4351,
-      "underProbability": 0.5649,
-      "actualPoints": 32,
+      "projection": 9.0,
+      "seasonAverage": 7.0,
+      "seasonGames": 27,
+      "line": 6.5,
+      "pick": "over",
+      "confidence": 0.7424,
+      "overProbability": 0.7424,
+      "underProbability": 0.2576,
+      "actual": 5,
       "wasCorrect": false
     }
   ],
@@ -1652,11 +1658,11 @@ Each used only earlier games. Seasons used to choose the settings are left out.
 
 </details>
 
-### Summarize past player points
+### Summarize past player stats
 
-`GET /v2/predictions/player-points/performance`
+`GET /v2/predictions/player-stats/performance`
 
-How often picks were right, overall and by confidence.
+How often picks were right for each stat, overall and by confidence.
 
 The line is each player's season average, because bookmakers' lines aren't available.
 Real lines are harder to beat.
@@ -1665,7 +1671,7 @@ Real lines are harder to beat.
 |---|---|---|---|
 | `season` | whole number |  | Defaults to every season not used for tuning. (min 1946, max 2100) |
 
-**`data`:** [PointsPerformance](#pointsperformance)
+**`data`:** [StatsPerformance](#statsperformance)
 
 <details><summary>Example response (long lists shortened)</summary>
 
@@ -1682,27 +1688,60 @@ Real lines are harder to beat.
         "label": "2026-27"
       }
     ],
-    "predictionsTested": 29118,
-    "correct": 16869,
-    "accuracy": 0.5793,
-    "averageMiss": 4.79,
-    "seasonAverageMiss": 4.9,
-    "byConfidence": [
+    "stats": [
       {
-        "confidenceFrom": 0.5,
-        "confidenceTo": 0.6,
-        "games": 17191,
-        "correct": 9270,
-        "accuracy": 0.5392,
-        "averageConfidence": 0.5485
+        "stat": "points",
+        "predictionsTested": 29118,
+        "correct": 16869,
+        "accuracy": 0.5793,
+        "simpleAccuracy": 0.531,
+        "averageMiss": 4.79,
+        "seasonAverageMiss": 4.9,
+        "byConfidence": [
+          {
+            "confidenceFrom": 0.5,
+            "confidenceTo": 0.6,
+            "games": 17192,
+            "correct": 9270,
+            "accuracy": 0.5392,
+            "averageConfidence": 0.5485
+          },
+          {
+            "confidenceFrom": 0.6,
+            "confidenceTo": 0.7,
+            "games": 9565,
+            "correct": 5924,
+            "accuracy": 0.6193,
+            "averageConfidence": 0.6412
+          }
+        ]
       },
       {
-        "confidenceFrom": 0.6,
-        "confidenceTo": 0.7,
-        "games": 9566,
-        "correct": 5924,
-        "accuracy": 0.6193,
-        "averageConfidence": 0.6412
+        "stat": "rebounds",
+        "predictionsTested": 29118,
+        "correct": 17039,
+        "accuracy": 0.5852,
+        "simpleAccuracy": 0.5381,
+        "averageMiss": 1.93,
+        "seasonAverageMiss": 1.97,
+        "byConfidence": [
+          {
+            "confidenceFrom": 0.5,
+            "confidenceTo": 0.6,
+            "games": 17819,
+            "correct": 9695,
+            "accuracy": 0.5441,
+            "averageConfidence": 0.5471
+          },
+          {
+            "confidenceFrom": 0.6,
+            "confidenceTo": 0.7,
+            "games": 8685,
+            "correct": 5438,
+            "accuracy": 0.6261,
+            "averageConfidence": 0.6412
+          }
+        ]
       }
     ]
   }
@@ -1760,16 +1799,17 @@ Games given similar chances. A good model has predicted close to actual.
 | `winner` | `home`, `away` or null | Null until the match is finished. |
 | `prediction` | [CheckedPrediction](#checkedprediction) |  |
 
-### CheckedPlayerPoints
+### CheckedPlayerStat
 
 | Field | Type | Meaning |
 |---|---|---|
+| `stat` | `points`, `rebounds`, `assists`, `threes`, `steals`, `blocks`, `turnovers`, `fieldGoals`, `freeThrows`, `pointsReboundsAssists`, `pointsRebounds`, `pointsAssists`, `reboundsAssists`, `stealsBlocks` |  |
 | `player` | [PlayerRef](#playerref) |  |
 | `match` | [MatchRef](#matchref) |  |
 | `team` | [TeamRef](#teamref) |  |
 | `opponent` | [TeamRef](#teamref) |  |
 | `isHome` | true/false |  |
-| `projectedPoints` | number |  |
+| `projection` | number | The expected average. |
 | `seasonAverage` | number |  |
 | `seasonGames` | whole number | Sample size: the player's games this season. |
 | `line` | number | Just above the player's season average. It isn't a bookmaker's line. |
@@ -1777,7 +1817,7 @@ Games given similar chances. A good model has predicted close to actual.
 | `confidence` | number | The picked side's chance, 0.5 to 1. |
 | `overProbability` | number |  |
 | `underProbability` | number |  |
-| `actualPoints` | whole number |  |
+| `actual` | whole number |  |
 | `wasCorrect` | true/false |  |
 
 ### CheckedPrediction
@@ -2020,38 +2060,6 @@ Injured and suspended players, most-used first. Only for matches in the next 14 
 | `id` | whole number |  |
 | `name` | text |  |
 
-### PointsLine
-
-The chances for a line you choose.
-
-| Field | Type | Meaning |
-|---|---|---|
-| `line` | number |  |
-| `pick` | `over`, `under` |  |
-| `overProbability` | number |  |
-| `underProbability` | number |  |
-| `tieProbability` | number | Exactly the line. 0 for lines ending in .5, which can't tie. |
-| `projectedPoints` | number |  |
-
-### PointsPerformance
-
-| Field | Type | Meaning |
-|---|---|---|
-| `availableSeasons` | list of [Season](#season) | Seasons that weren't used to choose the settings. |
-| `predictionsTested` | whole number | Sample size: one per player per game. |
-| `correct` | whole number |  |
-| `accuracy` | number or null | How often the pick was right, using a line at the season average. |
-| `averageMiss` | number or null | How many points projections were off by, on average. |
-| `seasonAverageMiss` | number or null | The same if you just use the season average, for comparison. |
-| `byConfidence` | list of [ConfidenceGroup](#confidencegroup) |  |
-
-### PointsRange
-
-| Field | Type | Meaning |
-|---|---|---|
-| `low` | whole number |  |
-| `high` | whole number |  |
-
 ### PredictedMatch
 
 | Field | Type | Meaning |
@@ -2143,6 +2151,47 @@ An estimate for one match. Show predictionBasis near it.
 | `season` | [Season](#season) |  |
 | `conferences` | list of [ConferenceStandings](#conferencestandings) |  |
 
+### StatLine
+
+The chances for a line you choose.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `stat` | `points`, `rebounds`, `assists`, `threes`, `steals`, `blocks`, `turnovers`, `fieldGoals`, `freeThrows`, `pointsReboundsAssists`, `pointsRebounds`, `pointsAssists`, `reboundsAssists`, `stealsBlocks` |  |
+| `line` | number |  |
+| `pick` | `over`, `under` |  |
+| `overProbability` | number |  |
+| `underProbability` | number |  |
+| `tieProbability` | number | Exactly the line. 0 for lines ending in .5, which can't tie. |
+| `projection` | number |  |
+
+### StatPerformance
+
+| Field | Type | Meaning |
+|---|---|---|
+| `stat` | `points`, `rebounds`, `assists`, `threes`, `steals`, `blocks`, `turnovers`, `fieldGoals`, `freeThrows`, `pointsReboundsAssists`, `pointsRebounds`, `pointsAssists`, `reboundsAssists`, `stealsBlocks` |  |
+| `predictionsTested` | whole number | Sample size: one per player per game. |
+| `correct` | whole number |  |
+| `accuracy` | number | How often the pick was right, using a line at the season average. |
+| `simpleAccuracy` | number | How often you'd be right by always choosing the same side, whichever was right more often. Compare accuracy with this. |
+| `averageMiss` | number | How far off projections were, on average. |
+| `seasonAverageMiss` | number | The same if you just use the season average, for comparison. |
+| `byConfidence` | list of [ConfidenceGroup](#confidencegroup) |  |
+
+### StatRange
+
+| Field | Type | Meaning |
+|---|---|---|
+| `low` | whole number |  |
+| `high` | whole number |  |
+
+### StatsPerformance
+
+| Field | Type | Meaning |
+|---|---|---|
+| `availableSeasons` | list of [Season](#season) | Seasons that weren't used to choose the settings. |
+| `stats` | list of [StatPerformance](#statperformance) |  |
+
 ### Streak
 
 | Field | Type | Meaning |
@@ -2212,16 +2261,17 @@ The few details needed wherever a team is mentioned.
 | `shortName` | text |  |
 | `abbreviation` | text |  |
 
-### UpcomingPlayerPoints
+### UpcomingPlayerStat
 
 | Field | Type | Meaning |
 |---|---|---|
+| `stat` | `points`, `rebounds`, `assists`, `threes`, `steals`, `blocks`, `turnovers`, `fieldGoals`, `freeThrows`, `pointsReboundsAssists`, `pointsRebounds`, `pointsAssists`, `reboundsAssists`, `stealsBlocks` |  |
 | `player` | [PlayerRef](#playerref) |  |
 | `match` | [MatchRef](#matchref) |  |
 | `team` | [TeamRef](#teamref) |  |
 | `opponent` | [TeamRef](#teamref) |  |
 | `isHome` | true/false |  |
-| `projectedPoints` | number |  |
+| `projection` | number | The expected average. |
 | `seasonAverage` | number |  |
 | `seasonGames` | whole number | Sample size: the player's games this season. |
 | `line` | number | Just above the player's season average. It isn't a bookmaker's line. |
@@ -2230,8 +2280,8 @@ The few details needed wherever a team is mentioned.
 | `overProbability` | number |  |
 | `underProbability` | number |  |
 | `isQuestionable` | true/false | On the injury report, but may play. |
-| `likelyRange` | [PointsRange](#pointsrange) | Where the points land about 8 times out of 10. |
-| `recentPoints` | list of whole number | Last 5 games, newest first. |
+| `likelyRange` | [StatRange](#statrange) | Where the player lands at least 8 times out of 10. |
+| `recentGames` | list of whole number | The stat in the last 5 games, newest first. |
 
 ### WinsLosses
 

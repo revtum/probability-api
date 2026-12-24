@@ -1,27 +1,29 @@
 "use client";
 
 import { useState } from "react";
-import { PastPoints } from "@/components/PastPoints";
+import { PastStats } from "@/components/PastStats";
 import { PlayerRow } from "@/components/PlayerRow";
-import { Choices, Empty, Loading, PageHeading, Pager, Problem, Search } from "@/components/ui";
+import { Choices, Empty, Loading, PageHeading, Pager, Problem, Search, Select } from "@/components/ui";
 import { buildUrl, useApi } from "@/lib/api";
 import { easternDate } from "@/lib/format";
-import type { Item, ItemList, PointsPerformance, UpcomingPlayerPoints } from "@/lib/types";
+import { STATS } from "@/lib/stats";
+import type { Item, ItemList, Stat, StatsPerformance, UpcomingPlayerStat } from "@/lib/types";
 
 type View = "upcoming" | "past";
-type Sort = "-projectedPoints" | "-confidence";
+type Sort = "-projection" | "-confidence";
 type Range = "0" | "2" | "6";
 
 export default function PlayersPage() {
   const [view, setView] = useState<View>("upcoming");
+  const [stat, setStat] = useState<Stat | "">("points");
   const [player, setPlayer] = useState("");
-  const performance = useApi<Item<PointsPerformance>>(
-    buildUrl("/v2/predictions/player-points/performance"),
+  const performance = useApi<Item<StatsPerformance>>(
+    buildUrl("/v2/predictions/player-stats/performance"),
   );
 
   return (
     <>
-      <PageHeading title="Player points">
+      <PageHeading title="Player stats">
         Will a player go over or under? Lines start at the player&apos;s own season average, because
         bookmakers&apos; lines aren&apos;t loaded. Type in the line you see to check it.
       </PageHeading>
@@ -35,24 +37,44 @@ export default function PlayersPage() {
             { value: "past", label: "Past results" },
           ]}
         />
+        <Select label="Stat" value={stat} onChange={(value) => setStat(value as Stat | "")}>
+          <option value="">All stats</option>
+          {Object.entries(STATS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </Select>
         <Search label="Player name" value={player} onChange={setPlayer} />
       </div>
       {/* The key starts a new search on page 1. */}
       {view === "upcoming" ? (
-        <Upcoming key={player} player={player} performance={performance.body?.data} />
+        <Upcoming
+          key={`${stat} ${player}`}
+          stat={stat}
+          player={player}
+          performance={performance.body?.data}
+        />
       ) : (
-        <PastPoints key={player} player={player} performance={performance} />
+        <PastStats
+          key={`${stat} ${player}`}
+          stat={stat}
+          player={player}
+          performance={performance}
+        />
       )}
     </>
   );
 }
 
-function Upcoming({ player, performance }: { player: string; performance?: PointsPerformance }) {
-  const [sort, setSort] = useState<Sort>("-projectedPoints");
+function Upcoming(props: { stat: Stat | ""; player: string; performance?: StatsPerformance }) {
+  const { stat, player, performance } = props;
+  const [sort, setSort] = useState<Sort>("-projection");
   const [range, setRange] = useState<Range>("2");
   const [page, setPage] = useState(1);
-  const list = useApi<ItemList<UpcomingPlayerPoints>>(
-    buildUrl("/v2/predictions/player-points", {
+  const list = useApi<ItemList<UpcomingPlayerStat>>(
+    buildUrl("/v2/predictions/player-stats", {
+      stat,
       sort,
       player,
       dateTo: easternDate(Number(range)),
@@ -71,7 +93,7 @@ function Upcoming({ player, performance }: { player: string; performance?: Point
             setPage(1);
           }}
           options={[
-            { value: "-projectedPoints", label: "Top scorers" },
+            { value: "-projection", label: "Highest first" },
             { value: "-confidence", label: "Strongest first" },
           ]}
         />
@@ -99,13 +121,15 @@ function Upcoming({ player, performance }: { player: string; performance?: Point
           <ul>
             {list.body.data.map((item) => (
               <PlayerRow
-                key={`${item.match.id}-${item.player.id}`}
+                key={`${item.match.id}-${item.player.id}-${item.stat}`}
                 item={item}
-                groups={performance?.byConfidence ?? []}
+                groups={
+                  performance?.stats.find((past) => past.stat === item.stat)?.byConfidence ?? []
+                }
               />
             ))}
           </ul>
-          <Pager meta={list.body.meta} word="player" onChange={setPage} />
+          <Pager meta={list.body.meta} word="prediction" onChange={setPage} />
         </div>
       )}
     </>

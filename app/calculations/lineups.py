@@ -11,8 +11,8 @@ the database.
 
 import datetime as dt
 from collections import defaultdict
-from collections.abc import Iterable
-from dataclasses import dataclass
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
 
 # A game this many games ago counts half as much toward a player's rating.
 HALF_LIFE_GAMES = 200
@@ -38,7 +38,8 @@ class PlayerLine:
     player_id: int
     minutes: float
     impact: float
-    points: int = 0
+    # Every stat for the game, if projections need them.
+    stats: Mapping[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

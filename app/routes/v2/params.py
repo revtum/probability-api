@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 from sqlalchemy.orm import Session
 
+from app.calculations.player_stats import Stat
 from app.database import queries
 from app.database.models import Team
 from app.predictions.service import NoGamesError
@@ -104,24 +105,26 @@ class HistoryParams(PageParams, CheckedParams):
     sort: Literal["startsAt", "-startsAt", "confidence", "-confidence"] = "-startsAt"
 
 
-class UpcomingPointsParams(PageParams):
+class UpcomingStatsParams(PageParams):
+    stat: Stat | None = Field(None, description="Defaults to every stat.")
     date_from: dt.date | None = Field(None, description="Defaults to today in New York.")
     date_to: dt.date | None = Field(None, description="Last gameDate to include.")
     team_id: int | None = Field(None, ge=1, le=MAX_ID)
     match_id: int | None = Field(None, ge=1, le=MAX_ID)
     player: str | None = Field(None, max_length=50, description="Part of a player's name.")
-    sort: Literal["startsAt", "-confidence", "-projectedPoints"] = Field(
+    sort: Literal["startsAt", "-confidence", "-projection"] = Field(
         "-confidence", description='"-confidence" puts the strongest picks first.'
     )
 
 
-class PointsPerformanceParams(NoParams):
+class StatsPerformanceParams(NoParams):
     season: SeasonYear | None = Field(
         None, description="Defaults to every season not used for tuning."
     )
 
 
-class PointsHistoryParams(PageParams, PointsPerformanceParams):
+class StatsHistoryParams(PageParams, StatsPerformanceParams):
+    stat: Stat | None = Field(None, description="Defaults to every stat.")
     team_id: int | None = Field(None, ge=1, le=MAX_ID)
     player: str | None = Field(None, max_length=50, description="Part of a player's name.")
     result: Literal["correct", "wrong"] | None = None
@@ -129,7 +132,8 @@ class PointsHistoryParams(PageParams, PointsPerformanceParams):
     sort: Literal["startsAt", "-startsAt", "-confidence"] = "-startsAt"
 
 
-class PointsLineParams(NoParams):
+class StatLineParams(NoParams):
+    stat: Stat
     match_id: int = Field(ge=1, le=MAX_ID)
     player_id: int = Field(ge=1, le=MAX_ID)
     line: float = Field(

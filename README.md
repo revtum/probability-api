@@ -75,7 +75,7 @@ Ctrl+C in the terminal to stop the server.
 
 ## Website
 
-The website in `frontend` shows upcoming picks and player points, checks past
+The website in `frontend` shows upcoming picks and player stats, checks past
 predictions against real results, and predicts any matchup. It needs Node.js. Build it once, and again after
 changing it:
 
@@ -201,28 +201,44 @@ Tried and left out:
 - **Travel, altitude, time zones and recent form.** These made little or no difference
   within the tuning seasons, so they were not tried on later games.
 
-## How player points work
+## How player stats work
 
-The Players page and `/v2/predictions/player-points` estimate how many points each player
-will score, and the chance of going over or under a line. A projection is the player's
-points per minute times their expected minutes, both leaning toward recent games. It is
-then adjusted for the opponent's defense, home court and missing teammates.
+The Players page and `/v2/predictions/player-stats` estimate 14 stats for each player, and
+the chance of going over or under a line. A projection is the stat per minute times the
+player's expected minutes, both leaning toward recent games. It is then adjusted for the
+opponent, home court and missing teammates.
 
-The settings were chosen on 2022-23 to 2024-25. Later seasons were only used for testing:
+Each stat's settings were chosen on 2022-23 to 2024-25. This is how they did on 29,118
+later player games, up to 23 December 2026. "Same side" means always choosing over or
+always choosing under, whichever was right more often:
 
-| Unseen season | Player games | Right over/under | Average miss | Miss using the season average |
+| Stat | Right | Same side | Average miss | Miss using the season average |
 |---|---|---|---|---|
-| 2025-26 | 22,402 | 58.6% | 4.79 points | 4.94 points |
-| 2026-27, to 23 December 2026 | 6,716 | 55.8% | 4.79 points | 4.78 points |
+| Points | 57.9% | 53.1% | 4.79 | 4.90 |
+| Rebounds | 58.5% | 53.8% | 1.93 | 1.97 |
+| Assists | 59.6% | 54.8% | 1.40 | 1.43 |
+| Threes made | 64.9% | 61.7% | 0.94 | 0.95 |
+| Steals | 62.3% | 58.6% | 0.75 | 0.77 |
+| Blocks | 71.5% | 70.2% | 0.54 | 0.54 |
+| Turnovers | 61.0% | 56.7% | 0.93 | 0.95 |
+| Shots made | 58.6% | 53.3% | 1.83 | 1.87 |
+| Free throws made | 62.9% | 62.2% | 1.43 | 1.45 |
+| Points + rebounds + assists | 58.1% | 51.8% | 6.19 | 6.39 |
+| Points + rebounds | 58.0% | 52.3% | 5.69 | 5.86 |
+| Points + assists | 58.2% | 52.3% | 5.25 | 5.40 |
+| Rebounds + assists | 58.5% | 52.7% | 2.66 | 2.73 |
+| Steals + blocks | 61.2% | 56.9% | 0.97 | 0.99 |
 
 Limits:
 
 - The lines are each player's season average, because no bookmakers' lines are loaded.
   Bookmakers' lines already use recent form and injuries, so expect fewer right picks
   against them. There is no evidence that these picks could beat them.
-- This season, projections have missed by as much as the plain season average.
-- Confident picks are overconfident: picks given 70% or more averaged 75%, and were right
-  71% of the time. This season it was 62%, over 289 picks.
+- Compare "Right" with "Same side". Blocks, threes and free throws look accurate mostly
+  because most players stay under.
+- This season, projections for points and its combinations missed by about as much as the
+  plain season average.
+- Confident picks are often slightly overconfident, most of all for points.
 - Chances assume the player plays. Players need 10 past games, including 5 this season,
   and about 12 minutes a game.
 - Projections change only when you update the data.

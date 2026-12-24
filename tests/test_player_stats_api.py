@@ -3,12 +3,13 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from app.calculations.player_stats import Stat
 from app.database.connection import get_session
 from app.main import app
 from app.routes.dependencies import get_today
 from tests.test_sync_players import TODAY, games, injury, load  # noqa: F401
 
-URL = "/v2/predictions/player-points"
+URL = "/v2/predictions/player-stats"
 
 
 @pytest.fixture
@@ -21,13 +22,16 @@ def client(session, games):  # noqa: F811
 
 
 def get(client, path="", **params):
+    """Asks about points, unless another stat is given."""
+    if path != "/performance":
+        params = {"stat": "points"} | params
     response = client.get(URL + path, params=params)
     assert response.status_code == 200, response.text
     return response.json()
 
 
 def test_upcoming_players(client):
-    body = get(client, sort="-projectedPoints")
+    body = get(client, sort="-projection")
     names = [item["player"]["name"] for item in body["data"]]
 
     # Six players a side over two games, without the injured star.
@@ -38,10 +42,10 @@ def test_upcoming_players(client):
     assert star["opponent"]["abbreviation"] == "AAA"
     assert (star["isHome"], star["isQuestionable"]) == (False, True)
     assert (star["seasonAverage"], star["line"], star["seasonGames"]) == (40.0, 40.5, 12)
-    assert star["recentPoints"] == [40] * 5
+    assert star["recentGames"] == [40] * 5
     assert star["pick"] == ("over" if star["overProbability"] >= 0.5 else "under")
     assert star["confidence"] == max(star["overProbability"], star["underProbability"])
-    assert star["likelyRange"]["low"] < star["projectedPoints"] < star["likelyRange"]["high"]
+    assert star["likelyRange"]["low"] < star["projection"] < star["likelyRange"]["high"]
 
 
 def test_filters_and_order(client):
@@ -73,14 +77,14 @@ def test_a_line_from_a_sportsbook(client):
 
 @pytest.mark.parametrize("line", [0, 20.3, 101, "abc"])
 def test_impossible_lines_are_refused(client, line):
-    response = client.get(f"{URL}/line", params={"matchId": 1, "playerId": 1, "line": line})
+    response = client.get(f"{URL}/line", params={"stat": "points", "matchId": 1, "playerId": 1, "line": line})
 
     assert response.status_code == 422
     assert response.json()["error"]["fields"][0]["name"] == "line"
 
 
 def test_unknown_player_is_not_found(client):
-    response = client.get(f"{URL}/line", params={"matchId": 1, "playerId": 9999, "line": 10.5})
+    response = client.get(f"{URL}/line", params={"stat": "points", "matchId": 1, "playerId": 9999, "line": 10.5})
 
     assert response.status_code == 404
 
@@ -91,7 +95,7 @@ def test_history_marks_each_pick(client):
     # Projections start after ten games, so games 11 and 12 have them.
     assert body["meta"]["totalItems"] == 24
     for item in body["data"]:
-        went_over = item["actualPoints"] > item["line"]
+        went_over = item["actual"] > item["line"]
         assert item["wasCorrect"] == ((item["pick"] == "over") == went_over)
     counts = [get(client, "/history", result=r)["meta"]["totalItems"] for r in ("correct", "wrong")]
     assert sum(counts) == 24
@@ -99,10 +103,35 @@ def test_history_marks_each_pick(client):
 
 def test_performance_matches_the_history(client):
     body = get(client, "/performance")["data"]
+    points = body["stats"][0]
     correct = get(client, "/history", result="correct")["meta"]["totalItems"]
 
-    assert (body["predictionsTested"], body["correct"]) == (24, correct)
     assert body["availableSeasons"] == [{"year": 2025, "label": "2025-26"}]
-    assert body["seasonAverageMiss"] == 0
-    assert sum(group["games"] for group in body["byConfidence"]) == 24
+    assert (points["stat"], points["predictionsTested"], points["correct"]) == (
+        "points", 24, correct,
+    )
+    # Everyone always hits their average, so always choosing under is always right.
+    assert (points["seasonAverageMiss"], points["simpleAccuracy"]) == (0, 1)
+    assert sum(group["games"] for group in points["byConfidence"]) == 24
     assert client.get(f"{URL}/performance", params={"season": 2024}).status_code == 422
+
+
+def test_every_stat_is_covered(client):
+    performance = get(client, "/performance")["data"]["stats"]
+    one_player = client.get(
+        URL, params={"player": "BBB 0", "dateTo": TODAY.isoformat()}
+    ).json()["data"]
+
+    assert [item["stat"] for item in performance] == list(Stat)
+    assert {item["stat"] for item in one_player} == set(Stat)
+
+
+def test_combined_stats_use_their_own_numbers(client):
+    item = get(client, stat="pointsReboundsAssists", player="BBB 0")["data"][0]
+
+    assert item["seasonAverage"] == 40.0
+    assert get(client, stat="rebounds", player="BBB 0")["data"][0]["recentGames"] == [0] * 5
+
+
+def test_unknown_stats_are_refused(client):
+    assert client.get(URL, params={"stat": "dunks"}).status_code == 422

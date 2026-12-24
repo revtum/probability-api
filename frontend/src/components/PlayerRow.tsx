@@ -3,20 +3,22 @@
 import { useState } from "react";
 import { buildUrl, useApi } from "@/lib/api";
 import { day, groupFor, localTime, percent, plural } from "@/lib/format";
-import type { ConfidenceGroup, Item, PointsLine, UpcomingPlayerPoints } from "@/lib/types";
+import { STATS, statName } from "@/lib/stats";
+import type { ConfidenceGroup, Item, StatLine, UpcomingPlayerStat } from "@/lib/types";
 
 const isValidLine = (line: number) => line >= 0.5 && line <= 100 && Number.isInteger(line * 2);
 
-/** One player's points in one game, with a box for trying another line. */
-export function PlayerRow(props: { item: UpcomingPlayerPoints; groups: ConfidenceGroup[] }) {
+/** One stat for one player in one game, with a box for trying another line. */
+export function PlayerRow(props: { item: UpcomingPlayerStat; groups: ConfidenceGroup[] }) {
   const { item } = props;
   const [text, setText] = useState(String(item.line));
   const line = Number(text);
   const isValid = isValidLine(line);
   const isOwnLine = line === item.line;
-  const custom = useApi<Item<PointsLine>>(
+  const custom = useApi<Item<StatLine>>(
     isValid && !isOwnLine
-      ? buildUrl("/v2/predictions/player-points/line", {
+      ? buildUrl("/v2/predictions/player-stats/line", {
+          stat: item.stat,
           matchId: item.match.id,
           playerId: item.player.id,
           line,
@@ -38,21 +40,21 @@ export function PlayerRow(props: { item: UpcomingPlayerPoints; groups: Confidenc
       <div>
         <p className="text-lg leading-snug">
           <strong className="font-semibold">{item.player.name}</strong>
-          {chances && ` ${chances.pick} ${line} points`}
+          {chances && ` ${chances.pick} ${line} ${statName(item.stat)}`}
         </p>
         <p className="mt-0.5 text-sm text-muted">
           {item.team.shortName} {item.isHome ? "vs" : "at"} {item.opponent.shortName} ·{" "}
           {day(item.match.gameDate)}, {localTime(item.match.startsAt)}
         </p>
         <p className="mt-0.5 text-sm">
-          Projected {item.projectedPoints.toFixed(1)}
+          Projected {item.projection.toFixed(1)}
           <span className="text-muted">
             , usually {item.likelyRange.low} to {item.likelyRange.high} · Averages{" "}
             {item.seasonAverage.toFixed(1)} in {plural(item.seasonGames, "game")}
           </span>
         </p>
         <p className="mt-0.5 text-sm text-muted">
-          Last {item.recentPoints.length}, newest first: {item.recentPoints.join(", ")}
+          Last {item.recentGames.length}, newest first: {item.recentGames.join(", ")}
         </p>
         {group && (
           <p className="mt-0.5 text-sm text-muted">
@@ -66,7 +68,7 @@ export function PlayerRow(props: { item: UpcomingPlayerPoints; groups: Confidenc
       </div>
       <div>
         <label className="flex items-center justify-between gap-3 text-sm text-muted">
-          Points line
+          Line
           <input
             type="number"
             inputMode="decimal"
@@ -75,7 +77,7 @@ export function PlayerRow(props: { item: UpcomingPlayerPoints; groups: Confidenc
             step={0.5}
             value={text}
             onChange={(event) => setText(event.target.value)}
-            aria-label={`Points line for ${item.player.name}`}
+            aria-label={`${STATS[item.stat]} line for ${item.player.name}`}
             aria-invalid={!isValid}
             className="h-[38px] w-24 rounded-md border border-line bg-surface px-3 text-right text-ink tabular-nums"
           />

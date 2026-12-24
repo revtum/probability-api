@@ -1,9 +1,10 @@
 """Every database read the API needs."""
 
 import datetime as dt
+from collections import defaultdict
 from dataclasses import dataclass
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, case, func, or_, select, text
 from sqlalchemy.orm import Session, aliased, joinedload
 
 from app.calculations.elo import FinishedGame
@@ -14,7 +15,7 @@ from app.database.models import (
     Lineup,
     Player,
     PlayerGame,
-    PointsProjection,
+    StatProjection,
     Team,
 )
 from app.providers.base import FINAL, SCHEDULED, SeasonType
@@ -267,22 +268,36 @@ def last_updated(session: Session) -> dt.datetime | None:
 
 
 @dataclass(frozen=True)
-class PointsRow:
-    projection: PointsProjection
+class StatRow:
+    projection: StatProjection
     player_name: str
     game: Game
-    # None until the game is finished.
-    actual_points: int | None
     is_questionable: bool
 
 
-def search_points(
+@dataclass(frozen=True)
+class StatResults:
+    """How one stat's past picks turned out, for one group of confidence."""
+
+    stat: str
+    # 0 for 50-60%, 1 for 60-70% and so on.
+    group: int
+    picks: int
+    correct: int
+    went_over: int
+    total_confidence: float
+    total_miss: float
+    total_average_miss: float
+
+
+def search_stats(
     session: Session,
     *,
     finished: bool,
     limit: int,
     offset: int = 0,
     sort: str = "startsAt",
+    stat: str | None = None,
     season: int | None = None,
     date_from: dt.date | None = None,
     date_to: dt.date | None = None,
@@ -291,25 +306,20 @@ def search_points(
     player: str | None = None,
     correct: bool | None = None,
     min_confidence: float = 0.5,
-) -> tuple[int, list[PointsRow]]:
-    """Points projections that match every filter: how many, and one page of them."""
-    row = PointsProjection
-    confidence = func.abs(row.over_probability - 0.5)
+) -> tuple[int, list[StatRow]]:
+    """Stat projections that match every filter: how many, and one page of them."""
+    row = StatProjection
     query = (
-        select(row, Player.name, Game, PlayerGame.points, Absence.id)
+        select(row, Player.name, Game, Absence.id)
         .join(Player, Player.id == row.player_id)
         .join(Game, Game.id == row.game_id)
         .outerjoin(
-            PlayerGame,
-            (PlayerGame.game_id == row.game_id) & (PlayerGame.player_id == row.player_id),
-        )
-        .outerjoin(
             Absence, (Absence.game_id == row.game_id) & (Absence.player_id == row.player_id)
         )
-        .where(Game.status == (FINAL if finished else SCHEDULED))
+        .where(row.actual.is_not(None) if finished else Game.status == SCHEDULED)
     )
-    if finished:
-        query = query.where(PlayerGame.id.is_not(None))
+    if stat is not None:
+        query = query.where(row.stat == stat)
     if season is not None:
         query = query.where(Game.season == season)
     if date_from is not None:
@@ -323,17 +333,15 @@ def search_points(
     if player:
         query = query.where(Player.name.icontains(player, autoescape=True))
     if correct is not None:
-        picked_over = row.over_probability >= 0.5
-        went_over = PlayerGame.points > row.line
-        query = query.where(picked_over == went_over if correct else picked_over != went_over)
+        query = query.where(_was_correct() if correct else ~_was_correct())
     if min_confidence > 0.5:
-        query = query.where(confidence >= min_confidence - 0.5)
+        query = query.where(_confidence() >= min_confidence)
 
     order = {
-        "startsAt": (Game.date, Game.start_time, row.game_id, row.projected_points.desc()),
-        "-startsAt": (Game.date.desc(), row.game_id.desc(), row.projected_points.desc()),
-        "-confidence": (confidence.desc(),),
-        "-projectedPoints": (row.projected_points.desc(),),
+        "startsAt": (Game.date, Game.start_time, row.game_id, row.projection.desc()),
+        "-startsAt": (Game.date.desc(), row.game_id.desc(), row.projection.desc()),
+        "-confidence": (_confidence().desc(),),
+        "-projection": (row.projection.desc(),),
     }[sort]
     total = session.scalar(select(func.count()).select_from(query.subquery()))
     found = session.execute(
@@ -343,76 +351,95 @@ def search_points(
         .offset(offset)
     )
     return total, [
-        PointsRow(projection, name, game, points, absence is not None)
-        for projection, name, game, points, absence in found
+        StatRow(projection, name, game, absence is not None)
+        for projection, name, game, absence in found
     ]
 
 
-def recent_points(session: Session, player_ids: set[int]) -> dict[int, list[int]]:
-    """Each player's points in their last 5 games, newest first."""
+def recent_box_scores(session: Session, player_ids: set[int]) -> dict[int, list[PlayerGame]]:
+    """Each player's last 5 games, newest first."""
     position = (
         func.row_number()
         .over(partition_by=PlayerGame.player_id, order_by=(Game.date.desc(), Game.id.desc()))
         .label("position")
     )
     ranked = (
-        select(PlayerGame.player_id, PlayerGame.points, position)
+        select(PlayerGame.id, position)
         .join(Game, Game.id == PlayerGame.game_id)
         .where(PlayerGame.player_id.in_(player_ids))
         .subquery()
     )
-    rows = session.execute(
-        select(ranked.c.player_id, ranked.c.points)
+    rows = session.scalars(
+        select(PlayerGame)
+        .join(ranked, ranked.c.id == PlayerGame.id)
         .where(ranked.c.position <= 5)
-        .order_by(ranked.c.player_id, ranked.c.position)
+        .order_by(ranked.c.position)
     )
-    result: dict[int, list[int]] = {}
-    for player_id, points in rows:
-        result.setdefault(player_id, []).append(points)
+    result = defaultdict(list)
+    for row in rows:
+        result[row.player_id].append(row)
     return result
 
 
-def get_projection(session: Session, game_id: int, player_id: int) -> PointsProjection | None:
+def get_projection(
+    session: Session, game_id: int, player_id: int, stat: str
+) -> StatProjection | None:
     return session.scalar(
-        select(PointsProjection).where(
-            PointsProjection.game_id == game_id, PointsProjection.player_id == player_id
+        select(StatProjection).where(
+            StatProjection.game_id == game_id,
+            StatProjection.player_id == player_id,
+            StatProjection.stat == stat,
         )
     )
 
 
-def points_seasons(session: Session) -> list[int]:
+def stat_seasons(session: Session) -> list[int]:
     """Seasons with finished games that have projections."""
+    has_projections = (
+        select(StatProjection.id)
+        .where(StatProjection.game_id == Game.id, StatProjection.actual.is_not(None))
+        .exists()
+    )
     return list(
         session.scalars(
-            select(Game.season)
-            .where(
-                Game.status == FINAL,
-                Game.id.in_(select(PointsProjection.game_id)),
-            )
-            .distinct()
-            .order_by(Game.season)
+            select(Game.season).where(has_projections).distinct().order_by(Game.season)
         )
     )
 
 
-def list_points_results(
-    session: Session, season: int | None
-) -> list[tuple[float, float, int, float, float]]:
-    """(chance of over, line, points scored, projection, season average) for past games."""
-    row = PointsProjection
+def list_stat_results(session: Session, season: int | None) -> list[StatResults]:
+    row = StatProjection
+    confidence = _confidence()
+    group = case(*((confidence < 0.6 + 0.1 * n, n) for n in range(4)), else_=4)
     query = (
         select(
-            row.over_probability,
-            row.line,
-            PlayerGame.points,
-            row.projected_points,
-            row.season_average,
+            row.stat,
+            group,
+            func.count(),
+            func.sum(case((_was_correct(), 1), else_=0)),
+            func.sum(case((row.actual > row.line, 1), else_=0)),
+            func.sum(confidence),
+            func.sum(func.abs(row.actual - row.projection)),
+            func.sum(func.abs(row.actual - row.season_average)),
         )
-        .join(
-            PlayerGame,
-            (PlayerGame.game_id == row.game_id) & (PlayerGame.player_id == row.player_id),
-        )
+        .where(row.actual.is_not(None))
+        # By position, because databases don't see that the two expressions are the same.
+        .group_by(row.stat, text("2"))
+        .order_by(row.stat, text("2"))
     )
     if season is not None:
         query = query.join(Game, Game.id == row.game_id).where(Game.season == season)
-    return [tuple(result) for result in session.execute(query)]
+    return [StatResults(*result) for result in session.execute(query)]
+
+
+def _confidence():
+    chance = StatProjection.over_probability
+    return case((chance >= 0.5, chance), else_=1 - chance)
+
+
+def _was_correct():
+    row = StatProjection
+    return or_(
+        and_(row.over_probability >= 0.5, row.actual > row.line),
+        and_(row.over_probability < 0.5, row.actual < row.line),
+    )

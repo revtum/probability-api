@@ -16,6 +16,7 @@ from sqlalchemy.exc import OperationalError, ProgrammingError
 from sqlalchemy.orm import Session
 
 from app.calculations.lineups import LineupGame, LineupTracker, PlayerLine, impact, lineup_changes
+from app.calculations.player_stats import stat_values
 from app.database.connection import get_engine
 from app.database.models import (
     Absence,
@@ -24,12 +25,12 @@ from app.database.models import (
     Lineup,
     Player,
     PlayerGame,
-    PointsProjection,
+    StatProjection,
     Team,
 )
 from app.providers.base import FINAL, OUT, SCHEDULED, PlayerProvider, ProviderError
 from app.providers.sportsdataverse import SportsDataverseClient
-from app.sync.points import project_points
+from app.sync.player_stats import project_stats
 
 # Injuries are only listed for games this soon, because later ones are guesswork.
 DAYS_OF_ABSENCES = 14
@@ -128,7 +129,7 @@ def _save_players(
 
 
 def update_lineups(session: Session) -> int:
-    """Work out the lineups and points projections again. Takes a few seconds."""
+    """Work out the lineups and stat projections again. Takes a few seconds."""
     lines = _player_lines(session)
     games = session.execute(
         select(
@@ -138,8 +139,6 @@ def update_lineups(session: Session) -> int:
             Game.home_team_id,
             Game.away_team_id,
             Game.status,
-            Game.home_score,
-            Game.away_score,
         )
         .where(Game.status.in_((FINAL, SCHEDULED)))
         .order_by(Game.date, Game.id)
@@ -150,7 +149,7 @@ def update_lineups(session: Session) -> int:
         reports[report.date][report.player_id] = report
 
     finished, upcoming = [], []
-    for game_id, season, date, home, away, status, *_ in games:
+    for game_id, season, date, home, away, status in games:
         home_lines, away_lines = lines.get((game_id, home)), lines.get((game_id, away))
         if status == SCHEDULED:
             upcoming.append(LineupGame(game_id, season, date, home, away, None, None))
@@ -181,13 +180,12 @@ def update_lineups(session: Session) -> int:
         }
         if upcoming and finished and upcoming[0].season == finished[-1].season:
             absences = _list_absences(upcoming, latest, newest, tracker)
-    scores = {row.id: (row.home_score, row.away_score) for row in games}
-    projections = project_points(finished, scores, upcoming, out_by_date, tracker)
+    projections = list(project_stats(finished, upcoming, out_by_date, tracker))
     changes |= lineup_changes(upcoming, out_by_date if reports else {}, tracker)
 
     session.execute(delete(Lineup))
     session.execute(delete(Absence))
-    session.execute(delete(PointsProjection))
+    session.execute(delete(StatProjection))
     _insert(
         session,
         Lineup,
@@ -207,7 +205,7 @@ def update_lineups(session: Session) -> int:
         ],
     )
     _insert(session, Absence, absences)
-    _insert(session, PointsProjection, projections)
+    _insert(session, StatProjection, projections)
     session.commit()
     return len(changes)
 
@@ -225,8 +223,9 @@ def _player_lines(session: Session) -> dict[tuple[int, int], list[PlayerLine]]:
         ).order_by(PlayerGame.id)
     )
     for game_id, team_id, player_id, minutes, *stats in rows:
-        value = impact(**dict(zip(IMPACT_STATS, stats, strict=True)))
-        lines[game_id, team_id].append(PlayerLine(player_id, minutes, value, stats[0]))
+        box_score = dict(zip(IMPACT_STATS, stats, strict=True))
+        value = impact(**box_score)
+        lines[game_id, team_id].append(PlayerLine(player_id, minutes, value, stat_values(box_score)))
     return lines
 
 
@@ -268,6 +267,15 @@ def _list_absences(
 
 
 def _insert(session: Session, table: type, rows: list[dict]) -> None:
+    if rows and session.get_bind().dialect.name == "postgresql":
+        # PostgreSQL's bulk copy is many times faster for hundreds of thousands of rows.
+        columns = ", ".join(rows[0])
+        connection = session.connection().connection.driver_connection
+        with connection.cursor() as cursor:
+            with cursor.copy(f"COPY {table.__tablename__} ({columns}) FROM STDIN") as copy:
+                for row in rows:
+                    copy.write_row(tuple(row.values()))
+        return
     for batch in batched(rows, 5000):
         session.execute(insert(table), list(batch))
 

@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from app.routes.v2 import home, matches, points, predictions, teams
+from app.routes.v2 import home, matches, player_stats, predictions, teams
 from app.schemas.v2.common import ErrorResponse
 
 router = APIRouter(
@@ -13,5 +13,5 @@ router = APIRouter(
         503: {"model": ErrorResponse, "description": "Database unavailable or empty"},
     },
 )
-for module in (home, matches, teams, predictions, points):
+for module in (home, matches, teams, predictions, player_stats):
     router.include_router(module.router)

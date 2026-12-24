@@ -78,8 +78,8 @@ const { latestResults, upcomingMatches, standings } = body.data;
 
 ## What isn't available
 
-Bookmakers' points lines aren't loaded, so player points start from the player's own
-average. There are no endpoints for other player stats, match events or box scores yet.
+Bookmakers' lines for players aren't loaded, so player stats start from the player's own
+average. There are no endpoints for match events or full box scores yet.
 Only the NBA is loaded.
 """
 
@@ -97,10 +97,10 @@ EXAMPLE_REQUESTS = {
     "upcoming": "/v2/predictions/upcoming?sort=-confidence&pageSize=1",
     "history": "/v2/predictions/history?pageSize=1",
     "performance": "/v2/predictions/performance",
-    "playerPoints": "/v2/predictions/player-points?sort=-projectedPoints&pageSize=1",
-    "pointsLine": None,  # the player in the example above
-    "pointsHistory": "/v2/predictions/player-points/history?pageSize=1",
-    "pointsPerformance": "/v2/predictions/player-points/performance",
+    "playerStats": "/v2/predictions/player-stats?stat=points&sort=-projection&pageSize=1",
+    "statLine": None,  # the player in the example above
+    "statsHistory": "/v2/predictions/player-stats/history?stat=rebounds&pageSize=1",
+    "statsPerformance": "/v2/predictions/player-stats/performance",
 }
 
 
@@ -113,11 +113,11 @@ def refresh_examples() -> None:
         return response.json()
 
     upcoming = get("/v2/home")["data"]["upcomingMatches"]
-    points = get(EXAMPLE_REQUESTS["playerPoints"])["data"][0]
+    player = get(EXAMPLE_REQUESTS["playerStats"])["data"][0]
     chosen = {
         "match": f"/v2/matches/{upcoming[0]['id']}",
-        "pointsLine": f"/v2/predictions/player-points/line?matchId={points['match']['id']}"
-        f"&playerId={points['player']['id']}&line=25",
+        "statLine": f"/v2/predictions/player-stats/line?stat=points&matchId={player['match']['id']}"
+        f"&playerId={player['player']['id']}&line=25",
     }
     examples = {
         name: _shorten(get(url or chosen[name])) for name, url in EXAMPLE_REQUESTS.items()
