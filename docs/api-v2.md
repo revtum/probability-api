@@ -1,0 +1,1552 @@
+# API v2 guide
+
+The version of the API made for frontends such as React and Next.js.
+
+This file is generated. Don't edit it by hand: change the code, then run
+`.venv\Scripts\python -m scripts.api_docs`. You can also try every endpoint at
+http://127.0.0.1:8000/docs while the API is running.
+
+## Conventions
+
+- **One thing** comes back as `{"data": {...}}`.
+- **Lists** come back as `{"data": [...], "meta": {...}}`. Use `page` and `pageSize`
+  to move through them. `meta` has `totalItems` and `totalPages`.
+- **Sorting** uses `sort=field`, or `sort=-field` for the reverse order.
+- **Filters** combine: a result must match all of them.
+- **Names** are camelCase.
+- **Times** such as `startsAt` are in UTC and end in `Z`. `gameDate` is the match day in
+  US Eastern time. Late games start on the next day in UTC, so group a schedule by
+  `gameDate`, not by `startsAt`.
+- **Rates and probabilities** run from 0 to 1. Multiply by 100 to show a percentage.
+- **null** means not known or not yet. Fields are never left out.
+- **Seasons** are chosen by the year they started: `season=2024` means 2024-25.
+- **Match status** is `scheduled`, `live`, `finished`, `postponed`, `canceled` or `unknown`.
+- **Stage** is `regular_season`, `cup`, `play_in` or `playoffs`. `cup` holds only cup games
+  that don't count in the standings, such as the NBA Cup final.
+
+## Errors
+
+Every error has the same shape. Check `code` in your program and show `message` to people.
+Unknown parameters are errors too, so typing mistakes don't go unnoticed.
+
+```json
+{
+  "error": {
+    "code": "invalid_parameter",
+    "message": "Some values in the request are not valid",
+    "fields": [
+      {
+        "name": "pageSize",
+        "message": "Input should be less than or equal to 100"
+      }
+    ]
+  }
+}
+```
+
+| Status | `code` | Meaning |
+|---|---|---|
+| 404 | `not_found` | Nothing has this ID or address |
+| 405 | `method_not_allowed` | For example, POST to an address that only supports GET |
+| 422 | `invalid_parameter` | `fields` says which parameters are wrong and why |
+| 500 | `internal_error` | A bug on our side |
+| 503 | `service_unavailable` | The database is off, or no games are loaded |
+
+## Calling it from a browser
+
+Browsers only allow websites listed in `ALLOWED_ORIGINS`. `http://localhost:3000` and
+`http://127.0.0.1:3000` work already. To allow others, add a line to `.env` and restart
+the API. It replaces the default list, so include every address you need:
+
+```
+ALLOWED_ORIGINS=http://localhost:3000,https://your-site.example
+```
+
+```ts
+const response = await fetch("http://127.0.0.1:8000/v2/home");
+const body = await response.json();
+if (!response.ok) throw new Error(body.error.message);
+const { latestResults, upcomingMatches, standings } = body.data;
+```
+
+## What isn't available
+
+The data source's free plan has no player statistics, match events or box scores, so v2
+has no fields for them. Only the NBA is loaded.
+
+## Endpoints
+
+### Get the homepage
+
+`GET /v2/home`
+
+Latest results, upcoming matches with predictions, and standings in one request.
+
+| Parameter | Type | Default | Notes |
+|---|---|---|---|
+| `resultsLimit` | whole number | `10` | (min 1, max 20) |
+| `upcomingLimit` | whole number | `10` | (min 1, max 20) |
+
+**`data`:** [HomePage](#homepage)
+
+<details><summary>Example response (long lists shortened)</summary>
+
+```json
+{
+  "data": {
+    "season": {
+      "year": 2026,
+      "label": "2026-27"
+    },
+    "dataUpdatedAt": "2026-12-24T21:45:36.723856Z",
+    "latestResults": [
+      {
+        "id": 7057,
+        "sport": "basketball",
+        "competition": {
+          "id": "nba",
+          "name": "NBA"
+        },
+        "season": {
+          "year": 2026,
+          "label": "2026-27"
+        },
+        "stage": "regular_season",
+        "status": "finished",
+        "gameDate": "2026-12-23",
+        "startsAt": "2026-12-24T03:30:00Z",
+        "home": {
+          "id": 27,
+          "name": "LA Clippers",
+          "shortName": "Clippers",
+          "abbreviation": "LAC",
+          "score": 114
+        },
+        "away": {
+          "id": 2,
+          "name": "Golden State Warriors",
+          "shortName": "Warriors",
+          "abbreviation": "GSW",
+          "score": 109
+        },
+        "winner": "home"
+      }
+    ],
+    "upcomingMatches": [
+      {
+        "id": 7058,
+        "sport": "basketball",
+        "competition": {
+          "id": "nba",
+          "name": "NBA"
+        },
+        "season": {
+          "year": 2026,
+          "label": "2026-27"
+        },
+        "stage": "regular_season",
+        "status": "scheduled",
+        "gameDate": "2026-12-25",
+        "startsAt": "2026-12-25T17:00:00Z",
+        "home": {
+          "id": 11,
+          "name": "New York Knicks",
+          "shortName": "Knicks",
+          "abbreviation": "NYK",
+          "score": null
+        },
+        "away": {
+          "id": 19,
+          "name": "San Antonio Spurs",
+          "shortName": "Spurs",
+          "abbreviation": "SAS",
+          "score": null
+        },
+        "winner": null,
+        "prediction": {
+          "homeWinProbability": 0.3955,
+          "awayWinProbability": 0.6045,
+          "homeFairDecimalOdds": 2.529,
+          "awayFairDecimalOdds": 1.654,
+          "homeFairAmericanOdds": 153,
+          "awayFairAmericanOdds": -153,
+          "homeRating": 1549.7,
+          "awayRating": 1673.4,
+          "homeGamesUsed": 502,
+          "awayGamesUsed": 468
+        }
+      }
+    ],
+    "predictionBasis": {
+      "note": "Estimates from past scores only, not guarantees. Injuries, rest and trades are not considered.",
+      "dataThrough": "2026-12-23",
+      "gamesUsed": 7058,
+      "trackRecord": [
+        {
+          "season": {
+            "year": 2025,
+            "label": "2025-26"
+          },
+          "gamesTested": 1322,
+          "accuracy": 0.6823,
+          "baselineAccuracy": 0.5552
+        },
+        {
+          "season": {
+            "year": 2026,
+            "label": "2026-27"
+          },
+          "gamesTested": 453,
+          "accuracy": 0.6313,
+          "baselineAccuracy": 0.5033
+        }
+      ]
+    },
+    "standings": [
+      {
+        "name": "East",
+        "teams": [
+          {
+            "rank": 1,
+            "team": {
+              "id": 12,
+              "name": "Boston Celtics",
+              "shortName": "Celtics",
+              "abbreviation": "BOS"
+            },
+            "wins": 22,
+            "losses": 8,
+            "winRate": 0.7333,
+            "gamesBehind": 0.0,
+            "lastTen": {
+              "wins": 10,
+              "losses": 0
+            },
+            "streak": {
+              "result": "win",
+              "length": 10
+            },
+            "averagePointDifference": 9.1
+          },
+          {
+            "rank": 2,
+            "team": {
+              "id": 28,
+              "name": "Miami Heat",
+              "shortName": "Heat",
+              "abbreviation": "MIA"
+            },
+            "wins": 20,
+            "losses": 10,
+            "winRate": 0.6667,
+            "gamesBehind": 2.0,
+            "lastTen": {
+              "wins": 7,
+              "losses": 3
+            },
+            "streak": {
+              "result": "loss",
+              "length": 1
+            },
+            "averagePointDifference": 1.7
+          }
+        ]
+      },
+      {
+        "name": "West",
+        "teams": [
+          {
+            "rank": 1,
+            "team": {
+              "id": 19,
+              "name": "San Antonio Spurs",
+              "shortName": "Spurs",
+              "abbreviation": "SAS"
+            },
+            "wins": 26,
+            "losses": 6,
+            "winRate": 0.8125,
+            "gamesBehind": 0.0,
+            "lastTen": {
+              "wins": 9,
+              "losses": 1
+            },
+            "streak": {
+              "result": "win",
+              "length": 3
+            },
+            "averagePointDifference": 9.9
+          },
+          {
+            "rank": 2,
+            "team": {
+              "id": 1,
+              "name": "Los Angeles Lakers",
+              "shortName": "Lakers",
+              "abbreviation": "LAL"
+            },
+            "wins": 23,
+            "losses": 7,
+            "winRate": 0.7667,
+            "gamesBehind": 2.0,
+            "lastTen": {
+              "wins": 7,
+              "losses": 3
+            },
+            "streak": {
+              "result": "loss",
+              "length": 1
+            },
+            "averagePointDifference": 4.7
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+</details>
+
+### List matches
+
+`GET /v2/matches`
+
+Compact matches for schedules and result lists, oldest first unless sorted.
+
+For the latest results, use `status=finished&sort=-startsAt`.
+
+| Parameter | Type | Default | Notes |
+|---|---|---|---|
+| `page` | whole number | `1` | (min 1, max 100000) |
+| `pageSize` | whole number | `20` | (min 1, max 100) |
+| `season` | whole number |  | Year the season started: 2024 means 2024-25. (min 1946, max 2100) |
+| `stage` | `regular_season`, `cup`, `play_in`, `playoffs` |  |  |
+| `status` | `scheduled`, `live`, `finished`, `postponed`, `canceled`, `unknown` |  |  |
+| `teamId` | whole number |  | (min 1, max 2147483647) |
+| `dateFrom` | date |  | First gameDate to include. |
+| `dateTo` | date |  | Last gameDate to include. |
+| `sort` | `startsAt`, `-startsAt` | `startsAt` | "-startsAt" puts the newest first. |
+
+**`data`:** list of [MatchSummary](#matchsummary)
+
+<details><summary>Example response (long lists shortened)</summary>
+
+```json
+{
+  "data": [
+    {
+      "id": 7057,
+      "sport": "basketball",
+      "competition": {
+        "id": "nba",
+        "name": "NBA"
+      },
+      "season": {
+        "year": 2026,
+        "label": "2026-27"
+      },
+      "stage": "regular_season",
+      "status": "finished",
+      "gameDate": "2026-12-23",
+      "startsAt": "2026-12-24T03:30:00Z",
+      "home": {
+        "id": 27,
+        "name": "LA Clippers",
+        "shortName": "Clippers",
+        "abbreviation": "LAC",
+        "score": 114
+      },
+      "away": {
+        "id": 2,
+        "name": "Golden State Warriors",
+        "shortName": "Warriors",
+        "abbreviation": "GSW",
+        "score": 109
+      },
+      "winner": "home"
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "pageSize": 1,
+    "totalItems": 7058,
+    "totalPages": 7058
+  }
+}
+```
+
+</details>
+
+### Get one match
+
+`GET /v2/matches/{matchId}`
+
+Everything for a match page: the match, recent form, earlier meetings and, if it
+hasn't been played, a prediction.
+
+| Parameter | Type | Default | Notes |
+|---|---|---|---|
+| `matchId` | whole number | required |  |
+
+**`data`:** [MatchDetail](#matchdetail)
+
+<details><summary>Example response (long lists shortened)</summary>
+
+```json
+{
+  "data": {
+    "id": 7058,
+    "sport": "basketball",
+    "competition": {
+      "id": "nba",
+      "name": "NBA"
+    },
+    "season": {
+      "year": 2026,
+      "label": "2026-27"
+    },
+    "stage": "regular_season",
+    "status": "scheduled",
+    "gameDate": "2026-12-25",
+    "startsAt": "2026-12-25T17:00:00Z",
+    "home": {
+      "id": 11,
+      "name": "New York Knicks",
+      "shortName": "Knicks",
+      "abbreviation": "NYK",
+      "score": null
+    },
+    "away": {
+      "id": 19,
+      "name": "San Antonio Spurs",
+      "shortName": "Spurs",
+      "abbreviation": "SAS",
+      "score": null
+    },
+    "winner": null,
+    "form": {
+      "home": [
+        {
+          "matchId": 7049,
+          "gameDate": "2026-12-23",
+          "opponent": {
+            "id": 21,
+            "name": "Utah Jazz",
+            "shortName": "Jazz",
+            "abbreviation": "UTA"
+          },
+          "isHome": true,
+          "teamScore": 114,
+          "opponentScore": 127,
+          "result": "loss"
+        },
+        {
+          "matchId": 7031,
+          "gameDate": "2026-12-21",
+          "opponent": {
+            "id": 14,
+            "name": "Cleveland Cavaliers",
+            "shortName": "Cavaliers",
+            "abbreviation": "CLE"
+          },
+          "isHome": false,
+          "teamScore": 100,
+          "opponentScore": 107,
+          "result": "loss"
+        }
+      ],
+      "away": [
+        {
+          "matchId": 7047,
+          "gameDate": "2026-12-23",
+          "opponent": {
+            "id": 4,
+            "name": "Brooklyn Nets",
+            "shortName": "Nets",
+            "abbreviation": "BKN"
+          },
+          "isHome": false,
+          "teamScore": 94,
+          "opponentScore": 90,
+          "result": "win"
+        },
+        {
+          "matchId": 7037,
+          "gameDate": "2026-12-21",
+          "opponent": {
+            "id": 3,
+            "name": "Milwaukee Bucks",
+            "shortName": "Bucks",
+            "abbreviation": "MIL"
+          },
+          "isHome": true,
+          "teamScore": 118,
+          "opponentScore": 103,
+          "result": "win"
+        }
+      ]
+    },
+    "headToHead": {
+      "gamesPlayed": 16,
+      "homeWins": 11,
+      "awayWins": 5,
+      "recentMatches": [
+        {
+          "id": 6605,
+          "sport": "basketball",
+          "competition": {
+            "id": "nba",
+            "name": "NBA"
+          },
+          "season": {
+            "year": 2025,
+            "label": "2025-26"
+          },
+          "stage": "playoffs",
+          "status": "finished",
+          "gameDate": "2026-06-13",
+          "startsAt": "2026-06-14T00:30:00Z",
+          "home": {
+            "id": 19,
+            "name": "San Antonio Spurs",
+            "shortName": "Spurs",
+            "abbreviation": "SAS",
+            "score": 90
+          },
+          "away": {
+            "id": 11,
+            "name": "New York Knicks",
+            "shortName": "Knicks",
+            "abbreviation": "NYK",
+            "score": 94
+          },
+          "winner": "away"
+        },
+        {
+          "id": 6604,
+          "sport": "basketball",
+          "competition": {
+            "id": "nba",
+            "name": "NBA"
+          },
+          "season": {
+            "year": 2025,
+            "label": "2025-26"
+          },
+          "stage": "playoffs",
+          "status": "finished",
+          "gameDate": "2026-06-10",
+          "startsAt": "2026-06-11T00:30:00Z",
+          "home": {
+            "id": 11,
+            "name": "New York Knicks",
+            "shortName": "Knicks",
+            "abbreviation": "NYK",
+            "score": 107
+          },
+          "away": {
+            "id": 19,
+            "name": "San Antonio Spurs",
+            "shortName": "Spurs",
+            "abbreviation": "SAS",
+            "score": 106
+          },
+          "winner": "home"
+        }
+      ]
+    },
+    "prediction": {
+      "homeWinProbability": 0.3955,
+      "awayWinProbability": 0.6045,
+      "homeFairDecimalOdds": 2.529,
+      "awayFairDecimalOdds": 1.654,
+      "homeFairAmericanOdds": 153,
+      "awayFairAmericanOdds": -153,
+      "homeRating": 1549.7,
+      "awayRating": 1673.4,
+      "homeGamesUsed": 502,
+      "awayGamesUsed": 468
+    },
+    "predictionBasis": {
+      "note": "Estimates from past scores only, not guarantees. Injuries, rest and trades are not considered.",
+      "dataThrough": "2026-12-23",
+      "gamesUsed": 7058,
+      "trackRecord": [
+        {
+          "season": {
+            "year": 2025,
+            "label": "2025-26"
+          },
+          "gamesTested": 1322,
+          "accuracy": 0.6823,
+          "baselineAccuracy": 0.5552
+        },
+        {
+          "season": {
+            "year": 2026,
+            "label": "2026-27"
+          },
+          "gamesTested": 453,
+          "accuracy": 0.6313,
+          "baselineAccuracy": 0.5033
+        }
+      ]
+    }
+  }
+}
+```
+
+</details>
+
+### List teams
+
+`GET /v2/teams`
+
+Compact teams in alphabetical order, for menus and team pickers.
+
+| Parameter | Type | Default | Notes |
+|---|---|---|---|
+| `page` | whole number | `1` | (min 1, max 100000) |
+| `pageSize` | whole number | `100` | (min 1, max 100) |
+| `conference` | text |  | For the NBA, "East" or "West". |
+
+**`data`:** list of [app__schemas__v2__teams__TeamSummary](#app__schemas__v2__teams__teamsummary)
+
+<details><summary>Example response (long lists shortened)</summary>
+
+```json
+{
+  "data": [
+    {
+      "id": 29,
+      "name": "Atlanta Hawks",
+      "shortName": "Hawks",
+      "abbreviation": "ATL",
+      "city": "Atlanta",
+      "conference": "East",
+      "division": "Southeast"
+    },
+    {
+      "id": 12,
+      "name": "Boston Celtics",
+      "shortName": "Celtics",
+      "abbreviation": "BOS",
+      "city": "Boston",
+      "conference": "East",
+      "division": "Atlantic"
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "pageSize": 2,
+    "totalItems": 30,
+    "totalPages": 15
+  }
+}
+```
+
+</details>
+
+### Get one team
+
+`GET /v2/teams/{teamId}`
+
+Everything for a team page: record, home and away split, scoring, recent form,
+current rating and next match.
+
+| Parameter | Type | Default | Notes |
+|---|---|---|---|
+| `teamId` | whole number | required |  |
+| `season` | whole number |  | Defaults to the latest season. (min 1946, max 2100) |
+
+**`data`:** [TeamProfile](#teamprofile)
+
+<details><summary>Example response (long lists shortened)</summary>
+
+```json
+{
+  "data": {
+    "id": 12,
+    "name": "Boston Celtics",
+    "shortName": "Celtics",
+    "abbreviation": "BOS",
+    "city": "Boston",
+    "conference": "East",
+    "division": "Atlantic",
+    "sport": "basketball",
+    "competition": {
+      "id": "nba",
+      "name": "NBA"
+    },
+    "season": {
+      "year": 2026,
+      "label": "2026-27"
+    },
+    "record": {
+      "wins": 22,
+      "losses": 8,
+      "gamesPlayed": 30,
+      "winRate": 0.7333
+    },
+    "homeRecord": {
+      "wins": 12,
+      "losses": 2,
+      "gamesPlayed": 14,
+      "winRate": 0.8571
+    },
+    "awayRecord": {
+      "wins": 10,
+      "losses": 6,
+      "gamesPlayed": 16,
+      "winRate": 0.625
+    },
+    "scoring": {
+      "pointsPerGame": 113.6,
+      "pointsAllowedPerGame": 104.5,
+      "averagePointDifference": 9.1
+    },
+    "streak": {
+      "result": "win",
+      "length": 10
+    },
+    "currentRating": 1662.1,
+    "recentForm": [
+      {
+        "matchId": 7046,
+        "gameDate": "2026-12-23",
+        "opponent": {
+          "id": 23,
+          "name": "Portland Trail Blazers",
+          "shortName": "Trail Blazers",
+          "abbreviation": "POR"
+        },
+        "isHome": true,
+        "teamScore": 107,
+        "opponentScore": 104,
+        "result": "win"
+      },
+      {
+        "matchId": 7027,
+        "gameDate": "2026-12-20",
+        "opponent": {
+          "id": 7,
+          "name": "Detroit Pistons",
+          "shortName": "Pistons",
+          "abbreviation": "DET"
+        },
+        "isHome": true,
+        "teamScore": 118,
+        "opponentScore": 115,
+        "result": "win"
+      }
+    ],
+    "nextMatch": {
+      "id": 7059,
+      "sport": "basketball",
+      "competition": {
+        "id": "nba",
+        "name": "NBA"
+      },
+      "season": {
+        "year": 2026,
+        "label": "2026-27"
+      },
+      "stage": "regular_season",
+      "status": "scheduled",
+      "gameDate": "2026-12-25",
+      "startsAt": "2026-12-25T19:30:00Z",
+      "home": {
+        "id": 12,
+        "name": "Boston Celtics",
+        "shortName": "Celtics",
+        "abbreviation": "BOS",
+        "score": null
+      },
+      "away": {
+        "id": 28,
+        "name": "Miami Heat",
+        "shortName": "Heat",
+        "abbreviation": "MIA",
+        "score": null
+      },
+      "winner": null
+    }
+  }
+}
+```
+
+</details>
+
+### Get the standings
+
+`GET /v2/standings`
+
+Regular-season tables for each conference.
+
+Teams with equal records are sorted by point difference. The NBA uses other
+tiebreakers, so those teams can be in a different order from the official table.
+
+| Parameter | Type | Default | Notes |
+|---|---|---|---|
+| `season` | whole number |  | Defaults to the latest season. (min 1946, max 2100) |
+
+**`data`:** [Standings](#standings)
+
+<details><summary>Example response (long lists shortened)</summary>
+
+```json
+{
+  "data": {
+    "season": {
+      "year": 2026,
+      "label": "2026-27"
+    },
+    "conferences": [
+      {
+        "name": "East",
+        "teams": [
+          {
+            "rank": 1,
+            "team": {
+              "id": 12,
+              "name": "Boston Celtics",
+              "shortName": "Celtics",
+              "abbreviation": "BOS"
+            },
+            "wins": 22,
+            "losses": 8,
+            "winRate": 0.7333,
+            "gamesBehind": 0.0,
+            "lastTen": {
+              "wins": 10,
+              "losses": 0
+            },
+            "streak": {
+              "result": "win",
+              "length": 10
+            },
+            "averagePointDifference": 9.1
+          },
+          {
+            "rank": 2,
+            "team": {
+              "id": 28,
+              "name": "Miami Heat",
+              "shortName": "Heat",
+              "abbreviation": "MIA"
+            },
+            "wins": 20,
+            "losses": 10,
+            "winRate": 0.6667,
+            "gamesBehind": 2.0,
+            "lastTen": {
+              "wins": 7,
+              "losses": 3
+            },
+            "streak": {
+              "result": "loss",
+              "length": 1
+            },
+            "averagePointDifference": 1.7
+          }
+        ]
+      },
+      {
+        "name": "West",
+        "teams": [
+          {
+            "rank": 1,
+            "team": {
+              "id": 19,
+              "name": "San Antonio Spurs",
+              "shortName": "Spurs",
+              "abbreviation": "SAS"
+            },
+            "wins": 26,
+            "losses": 6,
+            "winRate": 0.8125,
+            "gamesBehind": 0.0,
+            "lastTen": {
+              "wins": 9,
+              "losses": 1
+            },
+            "streak": {
+              "result": "win",
+              "length": 3
+            },
+            "averagePointDifference": 9.9
+          },
+          {
+            "rank": 2,
+            "team": {
+              "id": 1,
+              "name": "Los Angeles Lakers",
+              "shortName": "Lakers",
+              "abbreviation": "LAL"
+            },
+            "wins": 23,
+            "losses": 7,
+            "winRate": 0.7667,
+            "gamesBehind": 2.0,
+            "lastTen": {
+              "wins": 7,
+              "losses": 3
+            },
+            "streak": {
+              "result": "loss",
+              "length": 1
+            },
+            "averagePointDifference": 4.7
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+</details>
+
+### Compare teams
+
+`GET /v2/analytics/teams`
+
+League averages and one row of statistics per team, for dashboards and charts.
+
+Only teams that played in the chosen season and stage are included.
+
+| Parameter | Type | Default | Notes |
+|---|---|---|---|
+| `season` | whole number |  | Defaults to the latest season. (min 1946, max 2100) |
+| `stage` | `regular_season`, `cup`, `play_in`, `playoffs` | `regular_season` |  |
+| `sort` | `winRate`, `-winRate`, `pointsPerGame`, `-pointsPerGame`, `pointsAllowedPerGame`, `-pointsAllowedPerGame`, `averagePointDifference`, `-averagePointDifference`, `currentRating`, `-currentRating` | `-winRate` | "-" in front means highest first. |
+
+**`data`:** [AnalyticsReport](#analyticsreport)
+
+<details><summary>Example response (long lists shortened)</summary>
+
+```json
+{
+  "data": {
+    "season": {
+      "year": 2026,
+      "label": "2026-27"
+    },
+    "stage": "regular_season",
+    "league": {
+      "gamesPlayed": 452,
+      "pointsPerTeamPerGame": 112.6,
+      "homeWinRate": 0.5022
+    },
+    "teams": [
+      {
+        "team": {
+          "id": 19,
+          "name": "San Antonio Spurs",
+          "shortName": "Spurs",
+          "abbreviation": "SAS"
+        },
+        "conference": "West",
+        "record": {
+          "wins": 26,
+          "losses": 6,
+          "gamesPlayed": 32,
+          "winRate": 0.8125
+        },
+        "pointsPerGame": 115.6,
+        "pointsAllowedPerGame": 105.7,
+        "averagePointDifference": 9.9,
+        "homeWinRate": 0.75,
+        "awayWinRate": 0.875,
+        "lastTen": {
+          "wins": 9,
+          "losses": 1
+        },
+        "streak": {
+          "result": "win",
+          "length": 3
+        },
+        "currentRating": 1673.4
+      },
+      {
+        "team": {
+          "id": 1,
+          "name": "Los Angeles Lakers",
+          "shortName": "Lakers",
+          "abbreviation": "LAL"
+        },
+        "conference": "West",
+        "record": {
+          "wins": 23,
+          "losses": 7,
+          "gamesPlayed": 30,
+          "winRate": 0.7667
+        },
+        "pointsPerGame": 117.1,
+        "pointsAllowedPerGame": 112.4,
+        "averagePointDifference": 4.7,
+        "homeWinRate": 0.7143,
+        "awayWinRate": 0.8125,
+        "lastTen": {
+          "wins": 7,
+          "losses": 3
+        },
+        "streak": {
+          "result": "loss",
+          "length": 1
+        },
+        "currentRating": 1616.2
+      }
+    ]
+  }
+}
+```
+
+</details>
+
+### Predict any matchup
+
+`GET /v2/predictions/matchup`
+
+Estimate who would win if two teams played now, even if no match is scheduled.
+
+| Parameter | Type | Default | Notes |
+|---|---|---|---|
+| `homeTeamId` | whole number | required | (min 1, max 2147483647) |
+| `awayTeamId` | whole number | required | (min 1, max 2147483647) |
+| `neutralVenue` | true/false | `False` | True if neither team is at home. |
+
+**`data`:** [Matchup](#matchup)
+
+<details><summary>Example response (long lists shortened)</summary>
+
+```json
+{
+  "data": {
+    "home": {
+      "id": 12,
+      "name": "Boston Celtics",
+      "shortName": "Celtics",
+      "abbreviation": "BOS"
+    },
+    "away": {
+      "id": 1,
+      "name": "Los Angeles Lakers",
+      "shortName": "Lakers",
+      "abbreviation": "LAL"
+    },
+    "isNeutralVenue": false,
+    "prediction": {
+      "homeWinProbability": 0.6346,
+      "awayWinProbability": 0.3654,
+      "homeFairDecimalOdds": 1.576,
+      "awayFairDecimalOdds": 2.737,
+      "homeFairAmericanOdds": -174,
+      "awayFairAmericanOdds": 174,
+      "homeRating": 1662.1,
+      "awayRating": 1616.2,
+      "homeGamesUsed": 522,
+      "awayGamesUsed": 479
+    },
+    "predictionBasis": {
+      "note": "Estimates from past scores only, not guarantees. Injuries, rest and trades are not considered.",
+      "dataThrough": "2026-12-23",
+      "gamesUsed": 7058,
+      "trackRecord": [
+        {
+          "season": {
+            "year": 2025,
+            "label": "2025-26"
+          },
+          "gamesTested": 1322,
+          "accuracy": 0.6823,
+          "baselineAccuracy": 0.5552
+        },
+        {
+          "season": {
+            "year": 2026,
+            "label": "2026-27"
+          },
+          "gamesTested": 453,
+          "accuracy": 0.6313,
+          "baselineAccuracy": 0.5033
+        }
+      ]
+    }
+  }
+}
+```
+
+</details>
+
+### Get the model's test results
+
+`GET /v2/predictions/model`
+
+How the prediction model works and how well it did on seasons it hadn't seen.
+
+**`data`:** [ModelInfo](#modelinfo)
+
+<details><summary>Example response (long lists shortened)</summary>
+
+```json
+{
+  "data": {
+    "method": "Elo ratings",
+    "settings": {
+      "kFactor": 8.0,
+      "homeAdvantage": 50.0,
+      "seasonCarryover": 0.6,
+      "usesMarginOfVictory": true
+    },
+    "warmUpSeason": {
+      "year": 2021,
+      "label": "2021-22"
+    },
+    "tuningSeasons": [
+      {
+        "year": 2022,
+        "label": "2022-23"
+      },
+      {
+        "year": 2023,
+        "label": "2023-24"
+      }
+    ],
+    "evaluations": [
+      {
+        "season": {
+          "year": 2025,
+          "label": "2025-26"
+        },
+        "gamesTested": 1322,
+        "model": {
+          "accuracy": 0.6823,
+          "logLoss": 0.6034,
+          "brierScore": 0.2078
+        },
+        "baseline": {
+          "accuracy": 0.5552,
+          "logLoss": 0.6871,
+          "brierScore": 0.247
+        },
+        "calibration": [
+          {
+            "probabilityFrom": 0.0,
+            "probabilityTo": 0.1,
+            "games": 1,
+            "averagePredicted": 0.0955,
+            "actualWinRate": 0.0
+          },
+          {
+            "probabilityFrom": 0.1,
+            "probabilityTo": 0.2,
+            "games": 16,
+            "averagePredicted": 0.1664,
+            "actualWinRate": 0.0
+          }
+        ]
+      },
+      {
+        "season": {
+          "year": 2026,
+          "label": "2026-27"
+        },
+        "gamesTested": 453,
+        "model": {
+          "accuracy": 0.6313,
+          "logLoss": 0.6409,
+          "brierScore": 0.225
+        },
+        "baseline": {
+          "accuracy": 0.5033,
+          "logLoss": 0.6991,
+          "brierScore": 0.253
+        },
+        "calibration": [
+          {
+            "probabilityFrom": 0.1,
+            "probabilityTo": 0.2,
+            "games": 5,
+            "averagePredicted": 0.1754,
+            "actualWinRate": 0.4
+          },
+          {
+            "probabilityFrom": 0.2,
+            "probabilityTo": 0.3,
+            "games": 33,
+            "averagePredicted": 0.2536,
+            "actualWinRate": 0.2424
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+</details>
+
+## Objects
+
+### AnalyticsReport
+
+| Field | Type | Meaning |
+|---|---|---|
+| `season` | [Season](#season) |  |
+| `stage` | `regular_season`, `cup`, `play_in`, `playoffs` |  |
+| `league` | [LeagueSummary](#leaguesummary) |  |
+| `teams` | list of [TeamAnalytics](#teamanalytics) |  |
+
+### Basis
+
+| Field | Type | Meaning |
+|---|---|---|
+| `note` | text |  |
+| `dataThrough` | date | Date of the latest result used. |
+| `gamesUsed` | whole number |  |
+| `trackRecord` | list of [app__schemas__v2__predictions__TrackRecord](#app__schemas__v2__predictions__trackrecord) |  |
+
+### CalibrationGroup
+
+Games given similar chances. A good model has predicted close to actual.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `probabilityFrom` | number |  |
+| `probabilityTo` | number |  |
+| `games` | whole number |  |
+| `averagePredicted` | number |  |
+| `actualWinRate` | number |  |
+
+### Competition
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | text |  |
+| `name` | text |  |
+
+### ConferenceStandings
+
+| Field | Type | Meaning |
+|---|---|---|
+| `name` | text or null |  |
+| `teams` | list of [StandingRow](#standingrow) |  |
+
+### FormGame
+
+One recent game, seen from one team's side.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `matchId` | whole number |  |
+| `gameDate` | date |  |
+| `opponent` | [TeamRef](#teamref) |  |
+| `isHome` | true/false |  |
+| `teamScore` | whole number |  |
+| `opponentScore` | whole number |  |
+| `result` | `win`, `loss` |  |
+
+### HeadToHead
+
+Earlier meetings in the loaded seasons. Wins are for today's home and away teams, wherever those games were played.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `gamesPlayed` | whole number |  |
+| `homeWins` | whole number |  |
+| `awayWins` | whole number |  |
+| `recentMatches` | list of [MatchSummary](#matchsummary) | Up to 5, newest first. |
+
+### HomePage
+
+| Field | Type | Meaning |
+|---|---|---|
+| `season` | [Season](#season) |  |
+| `dataUpdatedAt` | UTC time | When results were last loaded. |
+| `latestResults` | list of [MatchSummary](#matchsummary) | Newest first. |
+| `upcomingMatches` | list of [PredictedMatch](#predictedmatch) | Soonest first. |
+| `predictionBasis` | [Basis](#basis) |  |
+| `standings` | list of [ConferenceStandings](#conferencestandings) |  |
+
+### LeagueSummary
+
+| Field | Type | Meaning |
+|---|---|---|
+| `gamesPlayed` | whole number |  |
+| `pointsPerTeamPerGame` | number or null |  |
+| `homeWinRate` | number or null |  |
+
+### MatchDetail
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | whole number |  |
+| `sport` | text |  |
+| `competition` | [Competition](#competition) |  |
+| `season` | [Season](#season) |  |
+| `stage` | `regular_season`, `cup`, `play_in`, `playoffs` |  |
+| `status` | `scheduled`, `live`, `finished`, `postponed`, `canceled`, `unknown` |  |
+| `gameDate` | date | The match day where the league plays (US Eastern for the NBA). Group a schedule by this. |
+| `startsAt` | UTC time or null | Exact start in UTC. Convert it to the viewer's time zone. Null if not known. |
+| `home` | [MatchTeam](#matchteam) |  |
+| `away` | [MatchTeam](#matchteam) |  |
+| `winner` | `home`, `away` or null | Null until the match is finished. |
+| `form` | [MatchForm](#matchform) | Each team's last 5 games before this match, newest first. |
+| `headToHead` | [HeadToHead](#headtohead) |  |
+| `prediction` | [Prediction](#prediction) or null | Only for scheduled matches. |
+| `predictionBasis` | [Basis](#basis) or null |  |
+
+### MatchForm
+
+| Field | Type | Meaning |
+|---|---|---|
+| `home` | list of [FormGame](#formgame) |  |
+| `away` | list of [FormGame](#formgame) |  |
+
+### MatchSummary
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | whole number |  |
+| `sport` | text |  |
+| `competition` | [Competition](#competition) |  |
+| `season` | [Season](#season) |  |
+| `stage` | `regular_season`, `cup`, `play_in`, `playoffs` |  |
+| `status` | `scheduled`, `live`, `finished`, `postponed`, `canceled`, `unknown` |  |
+| `gameDate` | date | The match day where the league plays (US Eastern for the NBA). Group a schedule by this. |
+| `startsAt` | UTC time or null | Exact start in UTC. Convert it to the viewer's time zone. Null if not known. |
+| `home` | [MatchTeam](#matchteam) |  |
+| `away` | [MatchTeam](#matchteam) |  |
+| `winner` | `home`, `away` or null | Null until the match is finished. |
+
+### MatchTeam
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | whole number |  |
+| `name` | text |  |
+| `shortName` | text |  |
+| `abbreviation` | text |  |
+| `score` | whole number or null | Null until the match is finished. |
+
+### Matchup
+
+| Field | Type | Meaning |
+|---|---|---|
+| `home` | [TeamRef](#teamref) |  |
+| `away` | [TeamRef](#teamref) |  |
+| `isNeutralVenue` | true/false |  |
+| `prediction` | [Prediction](#prediction) |  |
+| `predictionBasis` | [Basis](#basis) |  |
+
+### ModelEvaluation
+
+| Field | Type | Meaning |
+|---|---|---|
+| `season` | [Season](#season) |  |
+| `gamesTested` | whole number |  |
+| `model` | [ModelScores](#modelscores) |  |
+| `baseline` | [ModelScores](#modelscores) | Giving every home team the same chance. |
+| `calibration` | list of [CalibrationGroup](#calibrationgroup) |  |
+
+### ModelInfo
+
+| Field | Type | Meaning |
+|---|---|---|
+| `method` | text |  |
+| `settings` | [ModelSettings](#modelsettings) |  |
+| `warmUpSeason` | [Season](#season) | Used only to build the first ratings. |
+| `tuningSeasons` | list of [Season](#season) | Used to choose the settings. |
+| `evaluations` | list of [ModelEvaluation](#modelevaluation) | Seasons that played no part in choosing the settings. |
+
+### ModelScores
+
+| Field | Type | Meaning |
+|---|---|---|
+| `accuracy` | number |  |
+| `logLoss` | number | Lower is better. Always saying 50% scores 0.693. |
+| `brierScore` | number | Lower is better. Always saying 50% scores 0.25. |
+
+### ModelSettings
+
+| Field | Type | Meaning |
+|---|---|---|
+| `kFactor` | number | How far one game can move a rating. |
+| `homeAdvantage` | number | Rating points added for the home team. |
+| `seasonCarryover` | number | Share of the gap from average kept between seasons. |
+| `usesMarginOfVictory` | true/false |  |
+
+### PageMeta
+
+| Field | Type | Meaning |
+|---|---|---|
+| `page` | whole number |  |
+| `pageSize` | whole number |  |
+| `totalItems` | whole number | Matching items across all pages. |
+| `totalPages` | whole number |  |
+
+### PredictedMatch
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | whole number |  |
+| `sport` | text |  |
+| `competition` | [Competition](#competition) |  |
+| `season` | [Season](#season) |  |
+| `stage` | `regular_season`, `cup`, `play_in`, `playoffs` |  |
+| `status` | `scheduled`, `live`, `finished`, `postponed`, `canceled`, `unknown` |  |
+| `gameDate` | date | The match day where the league plays (US Eastern for the NBA). Group a schedule by this. |
+| `startsAt` | UTC time or null | Exact start in UTC. Convert it to the viewer's time zone. Null if not known. |
+| `home` | [MatchTeam](#matchteam) |  |
+| `away` | [MatchTeam](#matchteam) |  |
+| `winner` | `home`, `away` or null | Null until the match is finished. |
+| `prediction` | [Prediction](#prediction) |  |
+
+### Prediction
+
+An estimate for one match. Show predictionBasis near it.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `homeWinProbability` | number | 0 to 1. |
+| `awayWinProbability` | number | 0 to 1. |
+| `homeFairDecimalOdds` | number | Odds with no bookmaker's margin. |
+| `awayFairDecimalOdds` | number |  |
+| `homeFairAmericanOdds` | whole number |  |
+| `awayFairAmericanOdds` | whole number |  |
+| `homeRating` | number | Team strength. The average is 1500. |
+| `awayRating` | number |  |
+| `homeGamesUsed` | whole number | Sample size: the team's past games. |
+| `awayGamesUsed` | whole number |  |
+
+### Record
+
+| Field | Type | Meaning |
+|---|---|---|
+| `wins` | whole number |  |
+| `losses` | whole number |  |
+| `gamesPlayed` | whole number |  |
+| `winRate` | number or null | 0 to 1. Null if no games were played. |
+
+### Scoring
+
+| Field | Type | Meaning |
+|---|---|---|
+| `pointsPerGame` | number or null |  |
+| `pointsAllowedPerGame` | number or null |  |
+| `averagePointDifference` | number or null |  |
+
+### Season
+
+| Field | Type | Meaning |
+|---|---|---|
+| `year` | whole number | The year it started. Use this in the season parameter. |
+| `label` | text | For display, such as "2024-25". |
+
+### StandingRow
+
+| Field | Type | Meaning |
+|---|---|---|
+| `rank` | whole number |  |
+| `team` | [TeamRef](#teamref) |  |
+| `wins` | whole number |  |
+| `losses` | whole number |  |
+| `winRate` | number |  |
+| `gamesBehind` | number |  |
+| `lastTen` | [WinsLosses](#winslosses) |  |
+| `streak` | [Streak](#streak) |  |
+| `averagePointDifference` | number |  |
+
+### Standings
+
+| Field | Type | Meaning |
+|---|---|---|
+| `season` | [Season](#season) |  |
+| `conferences` | list of [ConferenceStandings](#conferencestandings) |  |
+
+### Streak
+
+| Field | Type | Meaning |
+|---|---|---|
+| `result` | `win`, `loss` |  |
+| `length` | whole number |  |
+
+### TeamAnalytics
+
+| Field | Type | Meaning |
+|---|---|---|
+| `team` | [TeamRef](#teamref) |  |
+| `conference` | text or null |  |
+| `record` | [Record](#record) |  |
+| `pointsPerGame` | number |  |
+| `pointsAllowedPerGame` | number |  |
+| `averagePointDifference` | number |  |
+| `homeWinRate` | number or null |  |
+| `awayWinRate` | number or null |  |
+| `lastTen` | [WinsLosses](#winslosses) |  |
+| `streak` | [Streak](#streak) |  |
+| `currentRating` | number |  |
+
+### TeamProfile
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | whole number |  |
+| `name` | text |  |
+| `shortName` | text |  |
+| `abbreviation` | text |  |
+| `city` | text |  |
+| `conference` | text or null |  |
+| `division` | text or null |  |
+| `sport` | text |  |
+| `competition` | [Competition](#competition) |  |
+| `season` | [Season](#season) | The season the statistics below are for. |
+| `record` | [Record](#record) | Regular season only, like all statistics here. |
+| `homeRecord` | [Record](#record) |  |
+| `awayRecord` | [Record](#record) |  |
+| `scoring` | [Scoring](#scoring) |  |
+| `streak` | [Streak](#streak) or null |  |
+| `currentRating` | number | Strength after the latest loaded result, whichever season you asked for. |
+| `recentForm` | list of [FormGame](#formgame) | Last 5 games of the season, playoffs included, newest first. |
+| `nextMatch` | [MatchSummary](#matchsummary) or null |  |
+
+### TeamRef
+
+The few details needed wherever a team is mentioned.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | whole number |  |
+| `name` | text |  |
+| `shortName` | text |  |
+| `abbreviation` | text |  |
+
+### WinsLosses
+
+| Field | Type | Meaning |
+|---|---|---|
+| `wins` | whole number |  |
+| `losses` | whole number |  |
+
+### app__schemas__v2__predictions__TrackRecord
+
+| Field | Type | Meaning |
+|---|---|---|
+| `season` | [Season](#season) |  |
+| `gamesTested` | whole number | Sample size. |
+| `accuracy` | number | Share of winners picked correctly, 0 to 1. |
+| `baselineAccuracy` | number | The same, always picking the home team. |
+
+### app__schemas__v2__teams__TeamSummary
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | whole number |  |
+| `name` | text |  |
+| `shortName` | text |  |
+| `abbreviation` | text |  |
+| `city` | text |  |
+| `conference` | text or null |  |
+| `division` | text or null |  |

@@ -1,0 +1,45 @@
+"""Adds example responses to the documentation at /docs and in docs/api-v2.md.
+
+examples.json holds real responses, with long lists shortened. Refresh it with:
+.venv\\Scripts\\python -m scripts.api_docs --refresh-examples
+"""
+
+import json
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI
+
+EXAMPLES_PATH = Path(__file__).with_name("examples.json")
+
+# Which example belongs to which endpoint.
+EXAMPLE_NAMES = {
+    "/v2/home": "home",
+    "/v2/matches": "matches",
+    "/v2/matches/{matchId}": "match",
+    "/v2/teams": "teams",
+    "/v2/teams/{teamId}": "team",
+    "/v2/standings": "standings",
+    "/v2/analytics/teams": "analytics",
+    "/v2/predictions/matchup": "matchup",
+    "/v2/predictions/model": "model",
+}
+
+
+def add_examples(app: FastAPI) -> None:
+    """Add the examples after FastAPI has built its documentation.
+
+    Giving them to FastAPI directly would drop every field that is null, which would
+    make it look as if those fields can be missing.
+    """
+    build = app.openapi
+
+    def openapi() -> dict[str, Any]:
+        spec = build()
+        examples = json.loads(EXAMPLES_PATH.read_text(encoding="utf-8"))
+        for path, name in EXAMPLE_NAMES.items():
+            success = spec["paths"][path]["get"]["responses"]["200"]
+            success["content"]["application/json"]["example"] = examples[name]
+        return spec
+
+    app.openapi = openapi

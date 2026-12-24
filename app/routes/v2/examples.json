@@ -1,0 +1,922 @@
+{
+  "home": {
+    "data": {
+      "season": {
+        "year": 2026,
+        "label": "2026-27"
+      },
+      "dataUpdatedAt": "2026-12-24T21:45:36.723856Z",
+      "latestResults": [
+        {
+          "id": 7057,
+          "sport": "basketball",
+          "competition": {
+            "id": "nba",
+            "name": "NBA"
+          },
+          "season": {
+            "year": 2026,
+            "label": "2026-27"
+          },
+          "stage": "regular_season",
+          "status": "finished",
+          "gameDate": "2026-12-23",
+          "startsAt": "2026-12-24T03:30:00Z",
+          "home": {
+            "id": 27,
+            "name": "LA Clippers",
+            "shortName": "Clippers",
+            "abbreviation": "LAC",
+            "score": 114
+          },
+          "away": {
+            "id": 2,
+            "name": "Golden State Warriors",
+            "shortName": "Warriors",
+            "abbreviation": "GSW",
+            "score": 109
+          },
+          "winner": "home"
+        }
+      ],
+      "upcomingMatches": [
+        {
+          "id": 7058,
+          "sport": "basketball",
+          "competition": {
+            "id": "nba",
+            "name": "NBA"
+          },
+          "season": {
+            "year": 2026,
+            "label": "2026-27"
+          },
+          "stage": "regular_season",
+          "status": "scheduled",
+          "gameDate": "2026-12-25",
+          "startsAt": "2026-12-25T17:00:00Z",
+          "home": {
+            "id": 11,
+            "name": "New York Knicks",
+            "shortName": "Knicks",
+            "abbreviation": "NYK",
+            "score": null
+          },
+          "away": {
+            "id": 19,
+            "name": "San Antonio Spurs",
+            "shortName": "Spurs",
+            "abbreviation": "SAS",
+            "score": null
+          },
+          "winner": null,
+          "prediction": {
+            "homeWinProbability": 0.3955,
+            "awayWinProbability": 0.6045,
+            "homeFairDecimalOdds": 2.529,
+            "awayFairDecimalOdds": 1.654,
+            "homeFairAmericanOdds": 153,
+            "awayFairAmericanOdds": -153,
+            "homeRating": 1549.7,
+            "awayRating": 1673.4,
+            "homeGamesUsed": 502,
+            "awayGamesUsed": 468
+          }
+        }
+      ],
+      "predictionBasis": {
+        "note": "Estimates from past scores only, not guarantees. Injuries, rest and trades are not considered.",
+        "dataThrough": "2026-12-23",
+        "gamesUsed": 7058,
+        "trackRecord": [
+          {
+            "season": {
+              "year": 2025,
+              "label": "2025-26"
+            },
+            "gamesTested": 1322,
+            "accuracy": 0.6823,
+            "baselineAccuracy": 0.5552
+          },
+          {
+            "season": {
+              "year": 2026,
+              "label": "2026-27"
+            },
+            "gamesTested": 453,
+            "accuracy": 0.6313,
+            "baselineAccuracy": 0.5033
+          }
+        ]
+      },
+      "standings": [
+        {
+          "name": "East",
+          "teams": [
+            {
+              "rank": 1,
+              "team": {
+                "id": 12,
+                "name": "Boston Celtics",
+                "shortName": "Celtics",
+                "abbreviation": "BOS"
+              },
+              "wins": 22,
+              "losses": 8,
+              "winRate": 0.7333,
+              "gamesBehind": 0.0,
+              "lastTen": {
+                "wins": 10,
+                "losses": 0
+              },
+              "streak": {
+                "result": "win",
+                "length": 10
+              },
+              "averagePointDifference": 9.1
+            },
+            {
+              "rank": 2,
+              "team": {
+                "id": 28,
+                "name": "Miami Heat",
+                "shortName": "Heat",
+                "abbreviation": "MIA"
+              },
+              "wins": 20,
+              "losses": 10,
+              "winRate": 0.6667,
+              "gamesBehind": 2.0,
+              "lastTen": {
+                "wins": 7,
+                "losses": 3
+              },
+              "streak": {
+                "result": "loss",
+                "length": 1
+              },
+              "averagePointDifference": 1.7
+            }
+          ]
+        },
+        {
+          "name": "West",
+          "teams": [
+            {
+              "rank": 1,
+              "team": {
+                "id": 19,
+                "name": "San Antonio Spurs",
+                "shortName": "Spurs",
+                "abbreviation": "SAS"
+              },
+              "wins": 26,
+              "losses": 6,
+              "winRate": 0.8125,
+              "gamesBehind": 0.0,
+              "lastTen": {
+                "wins": 9,
+                "losses": 1
+              },
+              "streak": {
+                "result": "win",
+                "length": 3
+              },
+              "averagePointDifference": 9.9
+            },
+            {
+              "rank": 2,
+              "team": {
+                "id": 1,
+                "name": "Los Angeles Lakers",
+                "shortName": "Lakers",
+                "abbreviation": "LAL"
+              },
+              "wins": 23,
+              "losses": 7,
+              "winRate": 0.7667,
+              "gamesBehind": 2.0,
+              "lastTen": {
+                "wins": 7,
+                "losses": 3
+              },
+              "streak": {
+                "result": "loss",
+                "length": 1
+              },
+              "averagePointDifference": 4.7
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "matches": {
+    "data": [
+      {
+        "id": 7057,
+        "sport": "basketball",
+        "competition": {
+          "id": "nba",
+          "name": "NBA"
+        },
+        "season": {
+          "year": 2026,
+          "label": "2026-27"
+        },
+        "stage": "regular_season",
+        "status": "finished",
+        "gameDate": "2026-12-23",
+        "startsAt": "2026-12-24T03:30:00Z",
+        "home": {
+          "id": 27,
+          "name": "LA Clippers",
+          "shortName": "Clippers",
+          "abbreviation": "LAC",
+          "score": 114
+        },
+        "away": {
+          "id": 2,
+          "name": "Golden State Warriors",
+          "shortName": "Warriors",
+          "abbreviation": "GSW",
+          "score": 109
+        },
+        "winner": "home"
+      }
+    ],
+    "meta": {
+      "page": 1,
+      "pageSize": 1,
+      "totalItems": 7058,
+      "totalPages": 7058
+    }
+  },
+  "match": {
+    "data": {
+      "id": 7058,
+      "sport": "basketball",
+      "competition": {
+        "id": "nba",
+        "name": "NBA"
+      },
+      "season": {
+        "year": 2026,
+        "label": "2026-27"
+      },
+      "stage": "regular_season",
+      "status": "scheduled",
+      "gameDate": "2026-12-25",
+      "startsAt": "2026-12-25T17:00:00Z",
+      "home": {
+        "id": 11,
+        "name": "New York Knicks",
+        "shortName": "Knicks",
+        "abbreviation": "NYK",
+        "score": null
+      },
+      "away": {
+        "id": 19,
+        "name": "San Antonio Spurs",
+        "shortName": "Spurs",
+        "abbreviation": "SAS",
+        "score": null
+      },
+      "winner": null,
+      "form": {
+        "home": [
+          {
+            "matchId": 7049,
+            "gameDate": "2026-12-23",
+            "opponent": {
+              "id": 21,
+              "name": "Utah Jazz",
+              "shortName": "Jazz",
+              "abbreviation": "UTA"
+            },
+            "isHome": true,
+            "teamScore": 114,
+            "opponentScore": 127,
+            "result": "loss"
+          },
+          {
+            "matchId": 7031,
+            "gameDate": "2026-12-21",
+            "opponent": {
+              "id": 14,
+              "name": "Cleveland Cavaliers",
+              "shortName": "Cavaliers",
+              "abbreviation": "CLE"
+            },
+            "isHome": false,
+            "teamScore": 100,
+            "opponentScore": 107,
+            "result": "loss"
+          }
+        ],
+        "away": [
+          {
+            "matchId": 7047,
+            "gameDate": "2026-12-23",
+            "opponent": {
+              "id": 4,
+              "name": "Brooklyn Nets",
+              "shortName": "Nets",
+              "abbreviation": "BKN"
+            },
+            "isHome": false,
+            "teamScore": 94,
+            "opponentScore": 90,
+            "result": "win"
+          },
+          {
+            "matchId": 7037,
+            "gameDate": "2026-12-21",
+            "opponent": {
+              "id": 3,
+              "name": "Milwaukee Bucks",
+              "shortName": "Bucks",
+              "abbreviation": "MIL"
+            },
+            "isHome": true,
+            "teamScore": 118,
+            "opponentScore": 103,
+            "result": "win"
+          }
+        ]
+      },
+      "headToHead": {
+        "gamesPlayed": 16,
+        "homeWins": 11,
+        "awayWins": 5,
+        "recentMatches": [
+          {
+            "id": 6605,
+            "sport": "basketball",
+            "competition": {
+              "id": "nba",
+              "name": "NBA"
+            },
+            "season": {
+              "year": 2025,
+              "label": "2025-26"
+            },
+            "stage": "playoffs",
+            "status": "finished",
+            "gameDate": "2026-06-13",
+            "startsAt": "2026-06-14T00:30:00Z",
+            "home": {
+              "id": 19,
+              "name": "San Antonio Spurs",
+              "shortName": "Spurs",
+              "abbreviation": "SAS",
+              "score": 90
+            },
+            "away": {
+              "id": 11,
+              "name": "New York Knicks",
+              "shortName": "Knicks",
+              "abbreviation": "NYK",
+              "score": 94
+            },
+            "winner": "away"
+          },
+          {
+            "id": 6604,
+            "sport": "basketball",
+            "competition": {
+              "id": "nba",
+              "name": "NBA"
+            },
+            "season": {
+              "year": 2025,
+              "label": "2025-26"
+            },
+            "stage": "playoffs",
+            "status": "finished",
+            "gameDate": "2026-06-10",
+            "startsAt": "2026-06-11T00:30:00Z",
+            "home": {
+              "id": 11,
+              "name": "New York Knicks",
+              "shortName": "Knicks",
+              "abbreviation": "NYK",
+              "score": 107
+            },
+            "away": {
+              "id": 19,
+              "name": "San Antonio Spurs",
+              "shortName": "Spurs",
+              "abbreviation": "SAS",
+              "score": 106
+            },
+            "winner": "home"
+          }
+        ]
+      },
+      "prediction": {
+        "homeWinProbability": 0.3955,
+        "awayWinProbability": 0.6045,
+        "homeFairDecimalOdds": 2.529,
+        "awayFairDecimalOdds": 1.654,
+        "homeFairAmericanOdds": 153,
+        "awayFairAmericanOdds": -153,
+        "homeRating": 1549.7,
+        "awayRating": 1673.4,
+        "homeGamesUsed": 502,
+        "awayGamesUsed": 468
+      },
+      "predictionBasis": {
+        "note": "Estimates from past scores only, not guarantees. Injuries, rest and trades are not considered.",
+        "dataThrough": "2026-12-23",
+        "gamesUsed": 7058,
+        "trackRecord": [
+          {
+            "season": {
+              "year": 2025,
+              "label": "2025-26"
+            },
+            "gamesTested": 1322,
+            "accuracy": 0.6823,
+            "baselineAccuracy": 0.5552
+          },
+          {
+            "season": {
+              "year": 2026,
+              "label": "2026-27"
+            },
+            "gamesTested": 453,
+            "accuracy": 0.6313,
+            "baselineAccuracy": 0.5033
+          }
+        ]
+      }
+    }
+  },
+  "teams": {
+    "data": [
+      {
+        "id": 29,
+        "name": "Atlanta Hawks",
+        "shortName": "Hawks",
+        "abbreviation": "ATL",
+        "city": "Atlanta",
+        "conference": "East",
+        "division": "Southeast"
+      },
+      {
+        "id": 12,
+        "name": "Boston Celtics",
+        "shortName": "Celtics",
+        "abbreviation": "BOS",
+        "city": "Boston",
+        "conference": "East",
+        "division": "Atlantic"
+      }
+    ],
+    "meta": {
+      "page": 1,
+      "pageSize": 2,
+      "totalItems": 30,
+      "totalPages": 15
+    }
+  },
+  "team": {
+    "data": {
+      "id": 12,
+      "name": "Boston Celtics",
+      "shortName": "Celtics",
+      "abbreviation": "BOS",
+      "city": "Boston",
+      "conference": "East",
+      "division": "Atlantic",
+      "sport": "basketball",
+      "competition": {
+        "id": "nba",
+        "name": "NBA"
+      },
+      "season": {
+        "year": 2026,
+        "label": "2026-27"
+      },
+      "record": {
+        "wins": 22,
+        "losses": 8,
+        "gamesPlayed": 30,
+        "winRate": 0.7333
+      },
+      "homeRecord": {
+        "wins": 12,
+        "losses": 2,
+        "gamesPlayed": 14,
+        "winRate": 0.8571
+      },
+      "awayRecord": {
+        "wins": 10,
+        "losses": 6,
+        "gamesPlayed": 16,
+        "winRate": 0.625
+      },
+      "scoring": {
+        "pointsPerGame": 113.6,
+        "pointsAllowedPerGame": 104.5,
+        "averagePointDifference": 9.1
+      },
+      "streak": {
+        "result": "win",
+        "length": 10
+      },
+      "currentRating": 1662.1,
+      "recentForm": [
+        {
+          "matchId": 7046,
+          "gameDate": "2026-12-23",
+          "opponent": {
+            "id": 23,
+            "name": "Portland Trail Blazers",
+            "shortName": "Trail Blazers",
+            "abbreviation": "POR"
+          },
+          "isHome": true,
+          "teamScore": 107,
+          "opponentScore": 104,
+          "result": "win"
+        },
+        {
+          "matchId": 7027,
+          "gameDate": "2026-12-20",
+          "opponent": {
+            "id": 7,
+            "name": "Detroit Pistons",
+            "shortName": "Pistons",
+            "abbreviation": "DET"
+          },
+          "isHome": true,
+          "teamScore": 118,
+          "opponentScore": 115,
+          "result": "win"
+        }
+      ],
+      "nextMatch": {
+        "id": 7059,
+        "sport": "basketball",
+        "competition": {
+          "id": "nba",
+          "name": "NBA"
+        },
+        "season": {
+          "year": 2026,
+          "label": "2026-27"
+        },
+        "stage": "regular_season",
+        "status": "scheduled",
+        "gameDate": "2026-12-25",
+        "startsAt": "2026-12-25T19:30:00Z",
+        "home": {
+          "id": 12,
+          "name": "Boston Celtics",
+          "shortName": "Celtics",
+          "abbreviation": "BOS",
+          "score": null
+        },
+        "away": {
+          "id": 28,
+          "name": "Miami Heat",
+          "shortName": "Heat",
+          "abbreviation": "MIA",
+          "score": null
+        },
+        "winner": null
+      }
+    }
+  },
+  "standings": {
+    "data": {
+      "season": {
+        "year": 2026,
+        "label": "2026-27"
+      },
+      "conferences": [
+        {
+          "name": "East",
+          "teams": [
+            {
+              "rank": 1,
+              "team": {
+                "id": 12,
+                "name": "Boston Celtics",
+                "shortName": "Celtics",
+                "abbreviation": "BOS"
+              },
+              "wins": 22,
+              "losses": 8,
+              "winRate": 0.7333,
+              "gamesBehind": 0.0,
+              "lastTen": {
+                "wins": 10,
+                "losses": 0
+              },
+              "streak": {
+                "result": "win",
+                "length": 10
+              },
+              "averagePointDifference": 9.1
+            },
+            {
+              "rank": 2,
+              "team": {
+                "id": 28,
+                "name": "Miami Heat",
+                "shortName": "Heat",
+                "abbreviation": "MIA"
+              },
+              "wins": 20,
+              "losses": 10,
+              "winRate": 0.6667,
+              "gamesBehind": 2.0,
+              "lastTen": {
+                "wins": 7,
+                "losses": 3
+              },
+              "streak": {
+                "result": "loss",
+                "length": 1
+              },
+              "averagePointDifference": 1.7
+            }
+          ]
+        },
+        {
+          "name": "West",
+          "teams": [
+            {
+              "rank": 1,
+              "team": {
+                "id": 19,
+                "name": "San Antonio Spurs",
+                "shortName": "Spurs",
+                "abbreviation": "SAS"
+              },
+              "wins": 26,
+              "losses": 6,
+              "winRate": 0.8125,
+              "gamesBehind": 0.0,
+              "lastTen": {
+                "wins": 9,
+                "losses": 1
+              },
+              "streak": {
+                "result": "win",
+                "length": 3
+              },
+              "averagePointDifference": 9.9
+            },
+            {
+              "rank": 2,
+              "team": {
+                "id": 1,
+                "name": "Los Angeles Lakers",
+                "shortName": "Lakers",
+                "abbreviation": "LAL"
+              },
+              "wins": 23,
+              "losses": 7,
+              "winRate": 0.7667,
+              "gamesBehind": 2.0,
+              "lastTen": {
+                "wins": 7,
+                "losses": 3
+              },
+              "streak": {
+                "result": "loss",
+                "length": 1
+              },
+              "averagePointDifference": 4.7
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "analytics": {
+    "data": {
+      "season": {
+        "year": 2026,
+        "label": "2026-27"
+      },
+      "stage": "regular_season",
+      "league": {
+        "gamesPlayed": 452,
+        "pointsPerTeamPerGame": 112.6,
+        "homeWinRate": 0.5022
+      },
+      "teams": [
+        {
+          "team": {
+            "id": 19,
+            "name": "San Antonio Spurs",
+            "shortName": "Spurs",
+            "abbreviation": "SAS"
+          },
+          "conference": "West",
+          "record": {
+            "wins": 26,
+            "losses": 6,
+            "gamesPlayed": 32,
+            "winRate": 0.8125
+          },
+          "pointsPerGame": 115.6,
+          "pointsAllowedPerGame": 105.7,
+          "averagePointDifference": 9.9,
+          "homeWinRate": 0.75,
+          "awayWinRate": 0.875,
+          "lastTen": {
+            "wins": 9,
+            "losses": 1
+          },
+          "streak": {
+            "result": "win",
+            "length": 3
+          },
+          "currentRating": 1673.4
+        },
+        {
+          "team": {
+            "id": 1,
+            "name": "Los Angeles Lakers",
+            "shortName": "Lakers",
+            "abbreviation": "LAL"
+          },
+          "conference": "West",
+          "record": {
+            "wins": 23,
+            "losses": 7,
+            "gamesPlayed": 30,
+            "winRate": 0.7667
+          },
+          "pointsPerGame": 117.1,
+          "pointsAllowedPerGame": 112.4,
+          "averagePointDifference": 4.7,
+          "homeWinRate": 0.7143,
+          "awayWinRate": 0.8125,
+          "lastTen": {
+            "wins": 7,
+            "losses": 3
+          },
+          "streak": {
+            "result": "loss",
+            "length": 1
+          },
+          "currentRating": 1616.2
+        }
+      ]
+    }
+  },
+  "matchup": {
+    "data": {
+      "home": {
+        "id": 12,
+        "name": "Boston Celtics",
+        "shortName": "Celtics",
+        "abbreviation": "BOS"
+      },
+      "away": {
+        "id": 1,
+        "name": "Los Angeles Lakers",
+        "shortName": "Lakers",
+        "abbreviation": "LAL"
+      },
+      "isNeutralVenue": false,
+      "prediction": {
+        "homeWinProbability": 0.6346,
+        "awayWinProbability": 0.3654,
+        "homeFairDecimalOdds": 1.576,
+        "awayFairDecimalOdds": 2.737,
+        "homeFairAmericanOdds": -174,
+        "awayFairAmericanOdds": 174,
+        "homeRating": 1662.1,
+        "awayRating": 1616.2,
+        "homeGamesUsed": 522,
+        "awayGamesUsed": 479
+      },
+      "predictionBasis": {
+        "note": "Estimates from past scores only, not guarantees. Injuries, rest and trades are not considered.",
+        "dataThrough": "2026-12-23",
+        "gamesUsed": 7058,
+        "trackRecord": [
+          {
+            "season": {
+              "year": 2025,
+              "label": "2025-26"
+            },
+            "gamesTested": 1322,
+            "accuracy": 0.6823,
+            "baselineAccuracy": 0.5552
+          },
+          {
+            "season": {
+              "year": 2026,
+              "label": "2026-27"
+            },
+            "gamesTested": 453,
+            "accuracy": 0.6313,
+            "baselineAccuracy": 0.5033
+          }
+        ]
+      }
+    }
+  },
+  "model": {
+    "data": {
+      "method": "Elo ratings",
+      "settings": {
+        "kFactor": 8.0,
+        "homeAdvantage": 50.0,
+        "seasonCarryover": 0.6,
+        "usesMarginOfVictory": true
+      },
+      "warmUpSeason": {
+        "year": 2021,
+        "label": "2021-22"
+      },
+      "tuningSeasons": [
+        {
+          "year": 2022,
+          "label": "2022-23"
+        },
+        {
+          "year": 2023,
+          "label": "2023-24"
+        }
+      ],
+      "evaluations": [
+        {
+          "season": {
+            "year": 2025,
+            "label": "2025-26"
+          },
+          "gamesTested": 1322,
+          "model": {
+            "accuracy": 0.6823,
+            "logLoss": 0.6034,
+            "brierScore": 0.2078
+          },
+          "baseline": {
+            "accuracy": 0.5552,
+            "logLoss": 0.6871,
+            "brierScore": 0.247
+          },
+          "calibration": [
+            {
+              "probabilityFrom": 0.0,
+              "probabilityTo": 0.1,
+              "games": 1,
+              "averagePredicted": 0.0955,
+              "actualWinRate": 0.0
+            },
+            {
+              "probabilityFrom": 0.1,
+              "probabilityTo": 0.2,
+              "games": 16,
+              "averagePredicted": 0.1664,
+              "actualWinRate": 0.0
+            }
+          ]
+        },
+        {
+          "season": {
+            "year": 2026,
+            "label": "2026-27"
+          },
+          "gamesTested": 453,
+          "model": {
+            "accuracy": 0.6313,
+            "logLoss": 0.6409,
+            "brierScore": 0.225
+          },
+          "baseline": {
+            "accuracy": 0.5033,
+            "logLoss": 0.6991,
+            "brierScore": 0.253
+          },
+          "calibration": [
+            {
+              "probabilityFrom": 0.1,
+              "probabilityTo": 0.2,
+              "games": 5,
+              "averagePredicted": 0.1754,
+              "actualWinRate": 0.4
+            },
+            {
+              "probabilityFrom": 0.2,
+              "probabilityTo": 0.3,
+              "games": 33,
+              "averagePredicted": 0.2536,
+              "actualWinRate": 0.2424
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

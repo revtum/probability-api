@@ -1,19 +1,17 @@
 """NBA prediction endpoints."""
 
 import datetime as dt
-from fractions import Fraction
 from typing import Annotated
-from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query
 
-from app.calculations.odds import to_american
+from app.calculations.odds import fair_odds
 from app.database import queries
 from app.database.models import Team
-from app.predictions.model_file import ModelReport, load_report
-from app.predictions.service import CurrentModel, NoGamesError, build_current_model
+from app.predictions.model_file import ModelReport
+from app.predictions.service import CurrentModel
 from app.providers.base import SeasonType
-from app.routes.nba import DatabaseSession
+from app.routes.dependencies import Current, DatabaseSession, Report, Today
 from app.schemas.nba import TeamSummary
 from app.schemas.predictions import (
     GamePrediction,
@@ -26,20 +24,7 @@ from app.schemas.predictions import (
 
 router = APIRouter(prefix="/v1/nba/predictions", tags=["nba predictions"])
 
-Report = Annotated[ModelReport, Depends(load_report)]
 TeamId = Annotated[int, Query(ge=1, le=2_147_483_647)]
-
-
-def get_current_model(session: DatabaseSession, report: Report) -> CurrentModel:
-    try:
-        return build_current_model(session, report.settings)
-    except NoGamesError:
-        raise HTTPException(
-            status_code=503, detail="No finished games are loaded yet"
-        ) from None
-
-
-Current = Annotated[CurrentModel, Depends(get_current_model)]
 
 
 @router.get("")
@@ -69,15 +54,15 @@ def predict_upcoming(
     session: DatabaseSession,
     report: Report,
     current: Current,
+    today: Today,
     start_date: Annotated[
         dt.date | None, Query(description="Defaults to today in New York.")
     ] = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 20,
 ) -> UpcomingPredictions:
     """Predict scheduled games, soonest first, as of the last load."""
-    start = start_date or dt.datetime.now(ZoneInfo("America/New_York")).date()
     predictions = []
-    for game in queries.list_scheduled_games(session, start, limit):
+    for game in queries.list_scheduled_games(session, start_date or today, limit):
         current.model.begin_season(game.season)
         home, away = _predict(
             current, game.home_team, game.away_team, game.season_type == SeasonType.CUP
@@ -111,11 +96,12 @@ def _predict(
 
 
 def _team_prediction(current: CurrentModel, team: Team, chance: float) -> TeamPrediction:
+    decimal_odds, american_odds = fair_odds(chance)
     return TeamPrediction(
         team=TeamSummary.model_validate(team),
         win_probability=round(chance, 4),
-        fair_decimal_odds=round(1 / chance, 3),
-        fair_american_odds=round(to_american(1 / Fraction(chance))),
+        fair_decimal_odds=decimal_odds,
+        fair_american_odds=american_odds,
         rating=round(current.model.rating(team.id), 1),
         games_used=current.games_by_team[team.id],
     )

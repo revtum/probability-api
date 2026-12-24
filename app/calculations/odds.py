@@ -114,6 +114,12 @@ def remove_margin(market: list[Fraction]) -> MarginResult:
     )
 
 
+def fair_odds(probability: float) -> tuple[float, int]:
+    """Turn a chance of winning into decimal and American odds with no margin."""
+    decimal_odds = 1 / Fraction(probability)
+    return round(float(decimal_odds), 3), round(to_american(decimal_odds))
+
+
 def expected_value(probability: float, decimal_odds: Fraction, stake: float) -> Fraction:
     """Return the average profit (or loss, if negative) per bet.
 

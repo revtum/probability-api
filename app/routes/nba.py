@@ -3,13 +3,12 @@
 import datetime as dt
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, HTTPException, Query
 
 from app.calculations.records import calculate_record
 from app.database import queries
-from app.database.connection import get_session
 from app.providers.base import SeasonType
+from app.routes.dependencies import DatabaseSession
 from app.schemas.nba import (
     GameResponse,
     GamesResponse,
@@ -20,8 +19,6 @@ from app.schemas.nba import (
 
 router = APIRouter(prefix="/v1/nba", tags=["nba"])
 
-# FastAPI opens a database session for each request that asks for one.
-DatabaseSession = Annotated[Session, Depends(get_session)]
 Season = Annotated[
     int, Query(ge=1946, le=2100, description="Year the season started: 2024 means 2024-25.")
 ]

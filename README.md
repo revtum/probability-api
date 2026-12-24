@@ -83,6 +83,15 @@ $env:TEST_DATABASE_URL = "postgresql+psycopg://probability:YOUR_PASSWORD@127.0.0
 
 ## Endpoints
 
+There are two versions:
+
+- **v2** is made for frontends such as React and Next.js: consistent shapes, camelCase
+  names, and whole pages in one request. **[Read the v2 guide](docs/api-v2.md).**
+- **v1**, below, is the original. It still works the same way. The odds calculators are
+  only in v1. Its errors now also include the v2 `error` object.
+
+### v1
+
 Odds are always sent as a format and a value. The value is a number for
 `decimal` and `american`, and text such as `"5/2"` for `fractional`.
 
@@ -163,7 +172,10 @@ Limits:
 - `app/sync`: the command that loads seasons
 - `app/config.py`: reads settings from `.env`
 - `migrations`: creates and changes database tables
-- `app/schemas`: the shape and rules of the JSON
-- `app/routes`: the endpoints
+- `app/schemas`: the shape and rules of the JSON. `v2` has the frontend shapes
+- `app/presentation`: turns stored data into the v2 shapes
+- `app/routes`: the endpoints. `v2` has the frontend endpoints
+- `app/errors.py`: gives every error the same shape
+- `scripts/api_docs.py`: writes the v2 guide from the code
 - `app/main.py`: starts the app
 - `tests`: known inputs with hand-checked answers

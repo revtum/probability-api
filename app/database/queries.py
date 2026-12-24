@@ -6,6 +6,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.calculations.elo import FinishedGame
+from app.calculations.team_stats import GameResult
 from app.database.models import Game, Team
 from app.providers.base import FINAL, SCHEDULED, SeasonType
 
@@ -104,3 +105,85 @@ def list_scheduled_games(session: Session, start: dt.date, limit: int) -> list[G
             .limit(limit)
         )
     )
+
+
+def search_games(
+    session: Session,
+    *,
+    limit: int,
+    offset: int = 0,
+    newest_first: bool = False,
+    season: int | None = None,
+    season_type: SeasonType | None = None,
+    statuses: set[str] | None = None,
+    excluded_statuses: set[str] | None = None,
+    team_ids: set[int] | None = None,
+    date_from: dt.date | None = None,
+    date_to: dt.date | None = None,
+) -> tuple[int, list[Game]]:
+    """Return how many games match every filter, and one page of them.
+
+    With two team_ids, only games between those two teams match.
+    """
+    filters = []
+    if season is not None:
+        filters.append(Game.season == season)
+    if season_type is not None:
+        filters.append(Game.season_type == season_type)
+    if statuses is not None:
+        filters.append(Game.status.in_(statuses))
+    if excluded_statuses is not None:
+        filters.append(Game.status.not_in(excluded_statuses))
+    for team_id in team_ids or ():
+        filters.append(or_(Game.home_team_id == team_id, Game.away_team_id == team_id))
+    if date_from is not None:
+        filters.append(Game.date >= date_from)
+    if date_to is not None:
+        filters.append(Game.date <= date_to)
+
+    order = [Game.date, Game.start_time.asc().nulls_last(), Game.id]
+    if newest_first:
+        order = [Game.date.desc(), Game.start_time.desc().nulls_last(), Game.id.desc()]
+    total = session.scalar(select(func.count()).select_from(Game).where(*filters)) or 0
+    games = session.scalars(
+        select(Game)
+        .where(*filters)
+        .options(joinedload(Game.home_team), joinedload(Game.away_team))
+        .order_by(*order)
+        .limit(limit)
+        .offset(offset)
+    )
+    return total, list(games)
+
+
+def get_game(session: Session, game_id: int) -> Game | None:
+    return session.get(
+        Game, game_id, options=[joinedload(Game.home_team), joinedload(Game.away_team)]
+    )
+
+
+def list_results(session: Session, season: int, season_type: SeasonType) -> list[GameResult]:
+    """Finished games of one season, oldest first."""
+    rows = session.execute(
+        select(
+            Game.id,
+            Game.date,
+            Game.home_team_id,
+            Game.away_team_id,
+            Game.home_score,
+            Game.away_score,
+        )
+        .where(
+            Game.season == season, Game.season_type == season_type, Game.status == FINAL
+        )
+        .order_by(Game.date, Game.id)
+    )
+    return [GameResult(*row) for row in rows]
+
+
+def latest_season_with_results(session: Session) -> int | None:
+    return session.scalar(select(func.max(Game.season)).where(Game.status == FINAL))
+
+
+def last_updated(session: Session) -> dt.datetime | None:
+    return session.scalar(select(func.max(Game.fetched_at)))

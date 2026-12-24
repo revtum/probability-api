@@ -30,6 +30,19 @@ class Settings(BaseSettings):
         )
 
 
+class WebSettings(BaseSettings):
+    """Separate from Settings, so the API can start without a database password."""
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    # Websites allowed to call this API from a browser, separated by commas.
+    allowed_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+
+    @property
+    def origin_list(self) -> list[str]:
+        return [item.strip() for item in self.allowed_origins.split(",") if item.strip()]
+
+
 @lru_cache
 def get_settings() -> Settings:
     return Settings()

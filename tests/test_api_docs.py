@@ -1,0 +1,57 @@
+"""Keeps the v2 documentation complete and up to date."""
+
+import json
+
+import pytest
+
+from app.main import app
+from app.routes.v2.examples import EXAMPLES_PATH
+from app.schemas.v2 import home, matches, predictions, teams
+from app.schemas.v2.common import Item, ItemList
+from scripts.api_docs import DOCS_PATH, render
+
+SPEC = app.openapi()
+V2_PATHS = [path for path in SPEC["paths"] if path.startswith("/v2")]
+
+
+@pytest.mark.parametrize("path", V2_PATHS)
+def test_every_endpoint_has_a_purpose_and_example(path):
+    operation = SPEC["paths"][path]["get"]
+
+    assert operation["summary"]
+    assert operation["description"]
+    assert operation["responses"]["200"]["content"]["application/json"]["example"]
+
+
+@pytest.mark.parametrize(
+    ("name", "model"),
+    [
+        ("home", Item[home.HomePage]),
+        ("matches", ItemList[matches.MatchSummary]),
+        ("match", Item[matches.MatchDetail]),
+        ("teams", ItemList[teams.TeamSummary]),
+        ("team", Item[teams.TeamProfile]),
+        ("standings", Item[teams.Standings]),
+        ("analytics", Item[teams.AnalyticsReport]),
+        ("matchup", Item[predictions.Matchup]),
+        ("model", Item[predictions.ModelInfo]),
+    ],
+)
+def test_examples_match_the_real_response_shape(name, model):
+    example = json.loads(EXAMPLES_PATH.read_text(encoding="utf-8"))[name]
+
+    assert model.model_validate(example).model_dump(mode="json", by_alias=True) == example
+
+
+def test_documented_examples_keep_null_fields():
+    examples = json.loads(EXAMPLES_PATH.read_text(encoding="utf-8"))
+    operation = SPEC["paths"]["/v2/home"]["get"]
+    shown = operation["responses"]["200"]["content"]["application/json"]["example"]
+
+    assert shown == examples["home"]
+    assert shown["data"]["upcomingMatches"][0]["home"]["score"] is None
+
+
+def test_guide_is_up_to_date():
+    # If this fails, run: .venv\Scripts\python -m scripts.api_docs
+    assert DOCS_PATH.read_text(encoding="utf-8") == render()

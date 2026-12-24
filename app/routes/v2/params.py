@@ -1,0 +1,102 @@
+"""Query parameters for v2. Unknown parameters are errors, so typing mistakes show up."""
+
+import datetime as dt
+from typing import Annotated, Literal
+
+from fastapi import HTTPException, Path
+from pydantic import BaseModel, ConfigDict, Field
+from pydantic.alias_generators import to_camel
+from sqlalchemy.orm import Session
+
+from app.database import queries
+from app.database.models import Team
+from app.predictions.service import NoGamesError
+from app.schemas.v2.common import MatchStatus, PageMeta, Stage
+
+# The largest number that fits the database's ID column.
+MAX_ID = 2_147_483_647
+
+MatchId = Annotated[int, Path(alias="matchId")]
+TeamId = Annotated[int, Path(alias="teamId")]
+SeasonYear = Annotated[
+    int, Field(ge=1946, le=2100, description="Year the season started: 2024 means 2024-25.")
+]
+
+
+class NoParams(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, extra="forbid")
+
+
+class PageParams(NoParams):
+    page: int = Field(1, ge=1, le=100_000)
+    page_size: int = Field(20, ge=1, le=100)
+
+    @property
+    def offset(self) -> int:
+        return (self.page - 1) * self.page_size
+
+    def meta(self, total: int) -> PageMeta:
+        return PageMeta(
+            page=self.page,
+            page_size=self.page_size,
+            total_items=total,
+            # Rounds up, so 21 items at 20 a page make 2 pages.
+            total_pages=-(-total // self.page_size),
+        )
+
+
+class MatchParams(PageParams):
+    season: SeasonYear | None = None
+    stage: Stage | None = None
+    status: MatchStatus | None = None
+    team_id: int | None = Field(None, ge=1, le=MAX_ID)
+    date_from: dt.date | None = Field(None, description="First gameDate to include.")
+    date_to: dt.date | None = Field(None, description="Last gameDate to include.")
+    sort: Literal["startsAt", "-startsAt"] = Field(
+        "startsAt", description='"-startsAt" puts the newest first.'
+    )
+
+
+class TeamListParams(PageParams):
+    page_size: int = Field(100, ge=1, le=100)
+    conference: str | None = Field(None, description='For the NBA, "East" or "West".')
+
+
+class SeasonParams(NoParams):
+    season: SeasonYear | None = Field(None, description="Defaults to the latest season.")
+
+
+class AnalyticsParams(SeasonParams):
+    stage: Stage = Stage.REGULAR_SEASON
+    sort: Literal[
+        "winRate", "-winRate",
+        "pointsPerGame", "-pointsPerGame",
+        "pointsAllowedPerGame", "-pointsAllowedPerGame",
+        "averagePointDifference", "-averagePointDifference",
+        "currentRating", "-currentRating",
+    ] = Field("-winRate", description='"-" in front means highest first.')  # fmt: skip
+
+
+class HomeParams(NoParams):
+    results_limit: int = Field(10, ge=1, le=20)
+    upcoming_limit: int = Field(10, ge=1, le=20)
+
+
+class MatchupParams(NoParams):
+    home_team_id: int = Field(ge=1, le=MAX_ID)
+    away_team_id: int = Field(ge=1, le=MAX_ID)
+    neutral_venue: bool = Field(False, description="True if neither team is at home.")
+
+
+def find_team(session: Session, team_id: int) -> Team:
+    team = queries.get_team(session, team_id) if 0 < team_id <= MAX_ID else None
+    if team is None:
+        raise HTTPException(status_code=404, detail=f"No team has the id {team_id}")
+    return team
+
+
+def season_or_latest(session: Session, season: int | None) -> int:
+    chosen = season or queries.latest_season_with_results(session)
+    if chosen is None:
+        raise NoGamesError
+    return chosen
