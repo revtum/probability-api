@@ -3,8 +3,7 @@
 A Python API that calculates betting odds and probabilities. It does not place
 bets or handle money.
 
-Built so far: odds math (phase 1) and NBA teams and results (phase 2).
-Predictions (phase 3) are planned, not built.
+It has three parts: odds math, NBA teams and results, and NBA win predictions.
 
 ## Set up
 
@@ -51,6 +50,13 @@ To load particular seasons, add the years they started, such as `2024` for
 2024-25. Loading a season again updates it without creating duplicates.
 `docker compose stop` stops the database and keeps its data.
 
+To bring the current season up to date, which also updates the predictions, load
+it again. This takes about 4 minutes:
+
+```powershell
+.venv\Scripts\python -m app.sync.nba 2026
+```
+
 ## Run
 
 ```powershell
@@ -90,12 +96,47 @@ Odds are always sent as a format and a value. The value is a number for
 | `GET /v1/nba/teams` | None | Every team in the loaded games |
 | `GET /v1/nba/games` | None. Optional filters: `season`, `season_type`, `date`, `team_id`, `limit`, `offset` | The total and one page of games |
 | `GET /v1/nba/teams/{team_id}/record?season=2024` | None | Wins, losses, games played and win percentage |
+| `GET /v1/nba/predictions?home_team_id=12&away_team_id=20` | None. Optional: `neutral=true` for a neutral court | Win chances, fair odds and ratings for any two teams |
+| `GET /v1/nba/predictions/upcoming` | None. Optional: `start_date`, `limit` | The same for scheduled games |
+| `GET /v1/nba/predictions/model` | None | The model's settings and test results |
 
 Impossible input, such as decimal odds of 1, returns a 422 error saying why.
 
 A season is named by the year it started: 2024 means 2024-25. Season types are
 `regular`, `cup`, `playin` and `playoffs`. `cup` holds NBA Cup games that don't
 count toward the regular season, such as the final. Preseason is not loaded.
+
+## How predictions work
+
+The model is Elo. Every team has a rating, and the average is 1500. The gap
+between two ratings, plus a bonus for the home team, gives the chance of winning.
+After each game the winner takes points from the loser, and takes more for a big
+win or an upset. Between seasons, ratings move part of the way back to average.
+
+The 2021-22 season builds the first ratings. The next three choose the settings.
+Later seasons are only for testing, and every game is predicted before the model
+learns its result.
+
+| Unseen season | Games | Winners picked | Always picking the home team | Log loss | Home-team log loss |
+|---|---|---|---|---|---|
+| 2025-26 | 1,322 | 68.2% | 55.5% | 0.603 | 0.687 |
+| 2026-27, to 23 December 2026 | 453 | 63.1% | 50.3% | 0.641 | 0.699 |
+
+Log loss measures the probabilities themselves, and lower is better. To repeat
+the test with newer games, run:
+
+```powershell
+.venv\Scripts\python -m app.predictions.train
+```
+
+Limits:
+
+- Predictions are estimates, not guarantees.
+- The model only knows past scores. It ignores injuries, rest, trades and lineups.
+- It has not been compared with bookmakers' odds, so there is no evidence that it
+  could beat them.
+- So far in 2026-27 it has been too confident in favourites: teams given a 70-80%
+  chance won 65% of the time, in 69 games.
 
 ## Good to know
 
@@ -116,6 +157,7 @@ count toward the regular season, such as the final. Preseason is not loaded.
 ## Layout
 
 - `app/calculations`: the math, with no web code
+- `app/predictions`: chooses, tests and runs the prediction model
 - `app/providers`: gets data from BALLDONTLIE
 - `app/database`: tables, connection and queries
 - `app/sync`: the command that loads seasons

@@ -5,8 +5,9 @@ import datetime as dt
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
+from app.calculations.elo import FinishedGame
 from app.database.models import Game, Team
-from app.providers.base import FINAL, SeasonType
+from app.providers.base import FINAL, SCHEDULED, SeasonType
 
 
 def list_teams(session: Session) -> list[Team]:
@@ -66,3 +67,40 @@ def list_team_scores(
         (home_score, away_score) if home_id == team_id else (away_score, home_score)
         for home_id, home_score, away_score in rows
     ]
+
+
+def list_finished_games(session: Session) -> list[FinishedGame]:
+    """Every finished game, oldest first, in the form the rating model uses."""
+    rows = session.execute(
+        select(
+            Game.season,
+            Game.home_team_id,
+            Game.away_team_id,
+            Game.home_score,
+            Game.away_score,
+            Game.season_type,
+        )
+        .where(Game.status == FINAL)
+        .order_by(Game.date, Game.id)
+    )
+    # NBA Cup finals are played on a neutral court, so nobody gets home advantage.
+    return [
+        FinishedGame(season, home, away, home_score, away_score, kind == SeasonType.CUP)
+        for season, home, away, home_score, away_score, kind in rows
+    ]
+
+
+def latest_finished_date(session: Session) -> dt.date | None:
+    return session.scalar(select(func.max(Game.date)).where(Game.status == FINAL))
+
+
+def list_scheduled_games(session: Session, start: dt.date, limit: int) -> list[Game]:
+    return list(
+        session.scalars(
+            select(Game)
+            .where(Game.status == SCHEDULED, Game.date >= start)
+            .options(joinedload(Game.home_team), joinedload(Game.away_team))
+            .order_by(Game.date, Game.start_time, Game.id)
+            .limit(limit)
+        )
+    )

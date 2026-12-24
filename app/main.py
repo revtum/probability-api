@@ -9,16 +9,18 @@ from sqlalchemy.exc import OperationalError
 
 from app.routes.nba import router as nba_router
 from app.routes.odds import router as odds_router
+from app.routes.predictions import router as predictions_router
 
 logger = logging.getLogger("uvicorn.error")
 
 app = FastAPI(
     title="Probability API",
-    description="Betting odds math and NBA results. It does not place bets.",
+    description="Betting odds math, NBA results and win probability estimates. It does not place bets.",
     version="0.1.0",
 )
 app.include_router(odds_router)
 app.include_router(nba_router)
+app.include_router(predictions_router)
 
 
 @app.exception_handler(RequestValidationError)

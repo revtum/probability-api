@@ -10,6 +10,7 @@ from enum import StrEnum
 from typing import Protocol
 
 FINAL = "final"
+SCHEDULED = "scheduled"
 
 
 class ProviderError(Exception):
