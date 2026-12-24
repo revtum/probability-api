@@ -29,7 +29,7 @@ def test_every_endpoint_has_a_purpose_and_example(path):
         ("home", Item[home.HomePage]),
         ("matches", ItemList[matches.MatchSummary]),
         ("match", Item[matches.MatchDetail]),
-        ("teams", ItemList[teams.TeamSummary]),
+        ("teams", ItemList[teams.TeamOverview]),
         ("team", Item[teams.TeamProfile]),
         ("standings", Item[teams.Standings]),
         ("analytics", Item[teams.AnalyticsReport]),
@@ -55,3 +55,8 @@ def test_documented_examples_keep_null_fields():
 def test_guide_is_up_to_date():
     # If this fails, run: .venv\Scripts\python -m scripts.api_docs
     assert DOCS_PATH.read_text(encoding="utf-8") == render()
+
+
+def test_object_names_are_readable():
+    # Two classes with the same name in v1 and v2 would get names like app__schemas__v2.
+    assert [name for name in SPEC["components"]["schemas"] if "__" in name] == []

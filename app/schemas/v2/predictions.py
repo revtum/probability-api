@@ -22,7 +22,7 @@ class Prediction(ApiModel):
     away_games_used: int
 
 
-class TrackRecord(ApiModel):
+class SeasonTrackRecord(ApiModel):
     season: Season
     games_tested: int = Field(description="Sample size.")
     accuracy: float = Field(description="Share of winners picked correctly, 0 to 1.")
@@ -33,7 +33,7 @@ class Basis(ApiModel):
     note: str
     data_through: dt.date = Field(description="Date of the latest result used.")
     games_used: int
-    track_record: list[TrackRecord]
+    track_record: list[SeasonTrackRecord]
 
 
 class Matchup(ApiModel):

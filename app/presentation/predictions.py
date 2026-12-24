@@ -14,7 +14,7 @@ from app.schemas.v2.predictions import (
     ModelSettings,
     Prediction,
     Basis,
-    TrackRecord,
+    SeasonTrackRecord,
 )
 
 NOTE = (
@@ -49,7 +49,7 @@ def present_basis(report: ModelReport, current: CurrentModel) -> Basis:
         data_through=current.data_through,
         games_used=current.games_used,
         track_record=[
-            TrackRecord(
+            SeasonTrackRecord(
                 season=present_season(item.season),
                 games_tested=item.model.games,
                 accuracy=item.model.accuracy,

@@ -15,7 +15,7 @@ from app.schemas.v2.common import (
 from app.schemas.v2.matches import FormGame, MatchSummary
 
 
-class TeamSummary(TeamRef):
+class TeamOverview(TeamRef):
     city: str
     conference: str | None
     division: str | None
@@ -27,7 +27,7 @@ class Scoring(ApiModel):
     average_point_difference: float | None
 
 
-class TeamProfile(TeamSummary):
+class TeamProfile(TeamOverview):
     sport: str
     competition: Competition
     season: Season = Field(description="The season the statistics below are for.")

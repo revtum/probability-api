@@ -611,7 +611,7 @@ Compact teams in alphabetical order, for menus and team pickers.
 | `pageSize` | whole number | `100` | (min 1, max 100) |
 | `conference` | text |  | For the NBA, "East" or "West". |
 
-**`data`:** list of [app__schemas__v2__teams__TeamSummary](#app__schemas__v2__teams__teamsummary)
+**`data`:** list of [TeamOverview](#teamoverview)
 
 <details><summary>Example response (long lists shortened)</summary>
 
@@ -1206,7 +1206,7 @@ How the prediction model works and how well it did on seasons it hadn't seen.
 | `note` | text |  |
 | `dataThrough` | date | Date of the latest result used. |
 | `gamesUsed` | whole number |  |
-| `trackRecord` | list of [app__schemas__v2__predictions__TrackRecord](#app__schemas__v2__predictions__trackrecord) |  |
+| `trackRecord` | list of [SeasonTrackRecord](#seasontrackrecord) |  |
 
 ### CalibrationGroup
 
@@ -1445,6 +1445,15 @@ An estimate for one match. Show predictionBasis near it.
 | `year` | whole number | The year it started. Use this in the season parameter. |
 | `label` | text | For display, such as "2024-25". |
 
+### SeasonTrackRecord
+
+| Field | Type | Meaning |
+|---|---|---|
+| `season` | [Season](#season) |  |
+| `gamesTested` | whole number | Sample size. |
+| `accuracy` | number | Share of winners picked correctly, 0 to 1. |
+| `baselineAccuracy` | number | The same, always picking the home team. |
+
 ### StandingRow
 
 | Field | Type | Meaning |
@@ -1489,6 +1498,18 @@ An estimate for one match. Show predictionBasis near it.
 | `streak` | [Streak](#streak) |  |
 | `currentRating` | number |  |
 
+### TeamOverview
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | whole number |  |
+| `name` | text |  |
+| `shortName` | text |  |
+| `abbreviation` | text |  |
+| `city` | text |  |
+| `conference` | text or null |  |
+| `division` | text or null |  |
+
 ### TeamProfile
 
 | Field | Type | Meaning |
@@ -1529,24 +1550,3 @@ The few details needed wherever a team is mentioned.
 |---|---|---|
 | `wins` | whole number |  |
 | `losses` | whole number |  |
-
-### app__schemas__v2__predictions__TrackRecord
-
-| Field | Type | Meaning |
-|---|---|---|
-| `season` | [Season](#season) |  |
-| `gamesTested` | whole number | Sample size. |
-| `accuracy` | number | Share of winners picked correctly, 0 to 1. |
-| `baselineAccuracy` | number | The same, always picking the home team. |
-
-### app__schemas__v2__teams__TeamSummary
-
-| Field | Type | Meaning |
-|---|---|---|
-| `id` | whole number |  |
-| `name` | text |  |
-| `shortName` | text |  |
-| `abbreviation` | text |  |
-| `city` | text |  |
-| `conference` | text or null |  |
-| `division` | text or null |  |

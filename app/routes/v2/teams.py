@@ -24,7 +24,7 @@ from app.routes.v2.params import (
     season_or_latest,
 )
 from app.schemas.v2.common import Item, ItemList
-from app.schemas.v2.teams import AnalyticsReport, Standings, TeamProfile, TeamSummary
+from app.schemas.v2.teams import AnalyticsReport, Standings, TeamProfile, TeamOverview
 
 router = APIRouter()
 
@@ -36,7 +36,7 @@ router = APIRouter()
 )
 def list_teams(
     session: DatabaseSession, params: Annotated[TeamListParams, Query()]
-) -> ItemList[TeamSummary]:
+) -> ItemList[TeamOverview]:
     """Compact teams in alphabetical order, for menus and team pickers."""
     teams = [
         team

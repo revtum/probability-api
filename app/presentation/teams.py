@@ -32,12 +32,12 @@ from app.schemas.v2.teams import (
     StandingRow,
     TeamAnalytics,
     TeamProfile,
-    TeamSummary,
+    TeamOverview,
 )
 
 
-def present_team(team: Team) -> TeamSummary:
-    return TeamSummary(
+def present_team(team: Team) -> TeamOverview:
+    return TeamOverview(
         **team_ref(team).model_dump(),
         city=team.city,
         conference=team.conference,
