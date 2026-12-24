@@ -1,0 +1,5 @@
+# What the API needs to run (phase 1).
+# Database libraries join in phase 2, prediction libraries in phase 3.
+fastapi==0.168.4
+pydantic==2.14.4
+uvicorn==0.58.0
