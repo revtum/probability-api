@@ -177,6 +177,14 @@ Limits:
 - So far in 2026-27 it has been too confident in favourites: teams given a 70-80%
   chance won 65% of the time, in 69 games.
 
+Tried and left out:
+
+- **Rest days and back-to-back games.** They helped on the tuning seasons (log loss 0.6244
+  to 0.6209) but not on the 1,775 later games (0.6130 to 0.6135, and 1,179 winners picked
+  instead of 1,188). The code is on the `experiment/rest-days` branch.
+- **Travel, altitude, time zones and recent form.** These made little or no difference
+  within the tuning seasons, so they were not tried on later games.
+
 ## Good to know
 
 - Probabilities run from 0 to 1, so 0.4 means 40%.
