@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import GamePage from "@/app/game/page";
@@ -7,6 +7,7 @@ import TodayPage from "@/app/page";
 import PicksPage from "@/app/picks/page";
 import PlayersPage from "@/app/players/page";
 import ResultsPage from "@/app/results/page";
+import { BookBadge } from "@/components/BookBadge";
 // Real responses saved from the API, so these tests fail if the two sides stop matching.
 import examples from "../../app/routes/v2/examples.json";
 
@@ -464,4 +465,14 @@ it("explains a projection in plain words", async () => {
   expect(screen.getByText("More teammates out than usual")).toBeTruthy();
   expect(screen.queryByText("Rest and schedule")).toBeNull();
   ANSWERS["/v2/predictions/best-bets"] = examples.bestBets;
+});
+
+it("shows a sportsbook's logo, or a badge if the logo is missing", () => {
+  const { container } = render(<BookBadge name="FanDuel" />);
+  const logo = container.querySelector("img")!;
+  expect(logo.getAttribute("src")).toBe("/sportsbooks/fanduel.png");
+
+  fireEvent.error(logo);
+  expect(container.querySelector("img")).toBeNull();
+  expect(screen.getByText("FD")).toBeTruthy();
 });

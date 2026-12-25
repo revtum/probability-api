@@ -20,3 +20,6 @@ backups/
 .idea/
 Thumbs.db
 desktop.ini
+
+# The sportsbooks' own logos, for personal use only. Without them, the site shows badges
+frontend/public/sportsbooks/
