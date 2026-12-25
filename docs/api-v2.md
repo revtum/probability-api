@@ -71,7 +71,8 @@ const { latestResults, upcomingMatches, standings } = body.data;
 
 ## What isn't available
 
-Player stats use the player's own average as the line. Only best bets use sportsbook odds. There are no endpoints for match events or full box scores yet.
+Player stats use the player's own average as the line. Only best bets use sportsbook odds.
+There are no endpoints for match events or full box scores yet.
 Only the NBA is loaded.
 
 ## Endpoints
@@ -1499,43 +1500,43 @@ endpoint for a line from a sportsbook.
     {
       "stat": "points",
       "player": {
-        "id": 44,
-        "name": "Luka Doncic"
+        "id": 457,
+        "name": "Shai Gilgeous-Alexander"
       },
       "match": {
-        "id": 7122,
+        "id": 7123,
         "gameDate": "2027-01-02",
         "startsAt": "2027-01-03T01:00:00Z"
       },
       "team": {
-        "id": 1,
-        "name": "Los Angeles Lakers",
-        "shortName": "Lakers",
-        "abbreviation": "LAL"
+        "id": 22,
+        "name": "Oklahoma City Thunder",
+        "shortName": "Thunder",
+        "abbreviation": "OKC"
       },
       "opponent": {
-        "id": 8,
-        "name": "Chicago Bulls",
-        "shortName": "Bulls",
-        "abbreviation": "CHI"
+        "id": 21,
+        "name": "Utah Jazz",
+        "shortName": "Jazz",
+        "abbreviation": "UTA"
       },
-      "isHome": false,
-      "projection": 33.3,
-      "seasonAverage": 36.0,
-      "seasonGames": 25,
-      "line": 36.5,
-      "pick": "under",
-      "confidence": 0.6446,
-      "overProbability": 0.3554,
-      "underProbability": 0.6446,
-      "isQuestionable": true,
+      "isHome": true,
+      "projection": 35.1,
+      "seasonAverage": 30.5,
+      "seasonGames": 29,
+      "line": 30.5,
+      "pick": "over",
+      "confidence": 0.6383,
+      "overProbability": 0.6383,
+      "underProbability": 0.3617,
+      "isQuestionable": false,
       "likelyRange": {
-        "low": 19,
-        "high": 49
+        "low": 23,
+        "high": 48
       },
       "recentGames": [
-        24,
-        39
+        20,
+        31
       ]
     }
   ],
@@ -1554,12 +1555,15 @@ endpoint for a line from a sportsbook.
 
 `GET /v2/predictions/player-stats/line`
 
-The chance of a player going over, under or exactly a line you choose.
+The chance of a player going over, under or exactly a line you choose. Say who is
+out or playing if you know more than the injury report.
 
 | Parameter | Type | Default | Notes |
 |---|---|---|---|
-| `stat` | `points`, `rebounds`, `assists`, `threes`, `steals`, `blocks`, `turnovers`, `fieldGoals`, `freeThrows`, `pointsReboundsAssists`, `pointsRebounds`, `pointsAssists`, `reboundsAssists`, `stealsBlocks` | required |  |
 | `matchId` | whole number | required | (min 1, max 2147483647) |
+| `out` | text | `` | Player IDs you know are out, such as 12,57. |
+| `playing` | text | `` | Player IDs you know are playing. out wins if a player is in both. |
+| `stat` | `points`, `rebounds`, `assists`, `threes`, `steals`, `blocks`, `turnovers`, `fieldGoals`, `freeThrows`, `pointsReboundsAssists`, `pointsRebounds`, `pointsAssists`, `reboundsAssists`, `stealsBlocks` | required |  |
 | `playerId` | whole number | required | (min 1, max 2147483647) |
 | `line` | number | required | Such as 24.5. Whole numbers can tie. (min 0.5, max 100) |
 
@@ -1573,10 +1577,235 @@ The chance of a player going over, under or exactly a line you choose.
     "stat": "points",
     "line": 25.0,
     "pick": "over",
-    "overProbability": 0.7339,
-    "underProbability": 0.2337,
-    "tieProbability": 0.0324,
-    "projection": 33.3
+    "overProbability": 0.8048,
+    "underProbability": 0.1665,
+    "tieProbability": 0.0287,
+    "projection": 35.1
+  }
+}
+```
+
+</details>
+
+### Say who is out
+
+`GET /v2/predictions/player-stats/lineup`
+
+One upcoming game's players and picks. Mark players as out or playing to redo every
+projection, because knowing who is missing helps more than anything else.
+
+Players who are out on the injury report have no projections, even if you say they're
+playing. Marking them still changes their teammates' projections.
+
+| Parameter | Type | Default | Notes |
+|---|---|---|---|
+| `matchId` | whole number | required | (min 1, max 2147483647) |
+| `out` | text | `` | Player IDs you know are out, such as 12,57. |
+| `playing` | text | `` | Player IDs you know are playing. out wins if a player is in both. |
+
+**`data`:** [GameLineup](#gamelineup)
+
+<details><summary>Example response (long lists shortened)</summary>
+
+```json
+{
+  "data": {
+    "match": {
+      "id": 7058,
+      "sport": "basketball",
+      "competition": {
+        "id": "nba",
+        "name": "NBA"
+      },
+      "season": {
+        "year": 2026,
+        "label": "2026-27"
+      },
+      "stage": "regular_season",
+      "status": "scheduled",
+      "gameDate": "2026-12-25",
+      "startsAt": "2026-12-25T17:00:00Z",
+      "home": {
+        "id": 11,
+        "name": "New York Knicks",
+        "shortName": "Knicks",
+        "abbreviation": "NYK",
+        "score": null
+      },
+      "away": {
+        "id": 19,
+        "name": "San Antonio Spurs",
+        "shortName": "Spurs",
+        "abbreviation": "SAS",
+        "score": null
+      },
+      "winner": null,
+      "prediction": {
+        "pick": "away",
+        "confidence": 0.573,
+        "homeWinProbability": 0.427,
+        "awayWinProbability": 0.573,
+        "homeFairDecimalOdds": 2.342,
+        "awayFairDecimalOdds": 1.745,
+        "homeFairAmericanOdds": 134,
+        "awayFairAmericanOdds": -134,
+        "homeRating": 1570.8,
+        "awayRating": 1637.5,
+        "homeGamesUsed": 502,
+        "awayGamesUsed": 468
+      },
+      "absences": {
+        "home": [
+          {
+            "playerName": "Mohamed Diawara",
+            "status": "out",
+            "reason": "Calf",
+            "usualMinutes": 9.7,
+            "reportDate": "2026-12-24"
+          }
+        ],
+        "away": [
+          {
+            "playerName": "De'Aaron Fox",
+            "status": "out",
+            "reason": "Hamstring",
+            "usualMinutes": 33.5,
+            "reportDate": "2026-12-24"
+          },
+          {
+            "playerName": "Keldon Johnson",
+            "status": "out",
+            "reason": "Hamstring",
+            "usualMinutes": 25.4,
+            "reportDate": "2026-12-24"
+          }
+        ]
+      }
+    },
+    "roster": [
+      {
+        "player": {
+          "id": 43,
+          "name": "Jalen Brunson"
+        },
+        "team": {
+          "id": 11,
+          "name": "New York Knicks",
+          "shortName": "Knicks",
+          "abbreviation": "NYK"
+        },
+        "usualMinutes": 36.0,
+        "status": "playing",
+        "missProbability": 0.0
+      },
+      {
+        "player": {
+          "id": 124,
+          "name": "OG Anunoby"
+        },
+        "team": {
+          "id": 11,
+          "name": "New York Knicks",
+          "shortName": "Knicks",
+          "abbreviation": "NYK"
+        },
+        "usualMinutes": 33.6,
+        "status": "playing",
+        "missProbability": 0.0
+      }
+    ],
+    "picks": [
+      {
+        "stat": "freeThrows",
+        "player": {
+          "id": 124,
+          "name": "OG Anunoby"
+        },
+        "match": {
+          "id": 7058,
+          "gameDate": "2026-12-25",
+          "startsAt": "2026-12-25T17:00:00Z"
+        },
+        "team": {
+          "id": 11,
+          "name": "New York Knicks",
+          "shortName": "Knicks",
+          "abbreviation": "NYK"
+        },
+        "opponent": {
+          "id": 19,
+          "name": "San Antonio Spurs",
+          "shortName": "Spurs",
+          "abbreviation": "SAS"
+        },
+        "isHome": true,
+        "projection": 2.5,
+        "seasonAverage": 4.0,
+        "seasonGames": 24,
+        "line": 4.5,
+        "pick": "under",
+        "confidence": 0.8103,
+        "overProbability": 0.1897,
+        "underProbability": 0.8103,
+        "isQuestionable": false,
+        "likelyRange": {
+          "low": 0,
+          "high": 6
+        },
+        "recentGames": [
+          2,
+          0
+        ],
+        "averageAloneProbability": 0.6188,
+        "projectionBefore": 2.5,
+        "isStrong": true
+      },
+      {
+        "stat": "steals",
+        "player": {
+          "id": 247,
+          "name": "Devin Vassell"
+        },
+        "match": {
+          "id": 7058,
+          "gameDate": "2026-12-25",
+          "startsAt": "2026-12-25T17:00:00Z"
+        },
+        "team": {
+          "id": 19,
+          "name": "San Antonio Spurs",
+          "shortName": "Spurs",
+          "abbreviation": "SAS"
+        },
+        "opponent": {
+          "id": 11,
+          "name": "New York Knicks",
+          "shortName": "Knicks",
+          "abbreviation": "NYK"
+        },
+        "isHome": false,
+        "projection": 1.0,
+        "seasonAverage": 1.6,
+        "seasonGames": 30,
+        "line": 1.5,
+        "pick": "under",
+        "confidence": 0.7047,
+        "overProbability": 0.2953,
+        "underProbability": 0.7047,
+        "isQuestionable": false,
+        "likelyRange": {
+          "low": 0,
+          "high": 2
+        },
+        "recentGames": [
+          0,
+          2
+        ],
+        "averageAloneProbability": 0.5272,
+        "projectionBefore": 1.0,
+        "isStrong": true
+      }
+    ]
   }
 }
 ```
@@ -1634,14 +1863,14 @@ Each used only earlier games. Seasons used to choose the settings are left out.
         "abbreviation": "LAC"
       },
       "isHome": false,
-      "projection": 9.0,
+      "projection": 9.9,
       "seasonAverage": 7.0,
       "seasonGames": 27,
       "line": 6.5,
       "pick": "over",
-      "confidence": 0.7424,
-      "overProbability": 0.7424,
-      "underProbability": 0.2576,
+      "confidence": 0.8083,
+      "overProbability": 0.8083,
+      "underProbability": 0.1917,
       "actual": 5,
       "wasCorrect": false
     }
@@ -1691,54 +1920,54 @@ Real lines are harder to beat.
       {
         "stat": "points",
         "predictionsTested": 29118,
-        "correct": 16869,
-        "accuracy": 0.5793,
+        "correct": 17056,
+        "accuracy": 0.5858,
         "simpleAccuracy": 0.531,
-        "averageMiss": 4.79,
+        "averageMiss": 4.73,
         "seasonAverageMiss": 4.9,
         "byConfidence": [
           {
             "confidenceFrom": 0.5,
             "confidenceTo": 0.6,
-            "games": 17192,
-            "correct": 9270,
-            "accuracy": 0.5392,
-            "averageConfidence": 0.5485
+            "games": 18195,
+            "correct": 9902,
+            "accuracy": 0.5442,
+            "averageConfidence": 0.5474
           },
           {
             "confidenceFrom": 0.6,
             "confidenceTo": 0.7,
-            "games": 9565,
-            "correct": 5924,
-            "accuracy": 0.6193,
-            "averageConfidence": 0.6412
+            "games": 8908,
+            "correct": 5631,
+            "accuracy": 0.6321,
+            "averageConfidence": 0.6397
           }
         ]
       },
       {
         "stat": "rebounds",
         "predictionsTested": 29118,
-        "correct": 17039,
-        "accuracy": 0.5852,
+        "correct": 17219,
+        "accuracy": 0.5914,
         "simpleAccuracy": 0.5381,
-        "averageMiss": 1.93,
+        "averageMiss": 1.92,
         "seasonAverageMiss": 1.97,
         "byConfidence": [
           {
             "confidenceFrom": 0.5,
             "confidenceTo": 0.6,
-            "games": 17819,
-            "correct": 9695,
-            "accuracy": 0.5441,
-            "averageConfidence": 0.5471
+            "games": 17868,
+            "correct": 9774,
+            "accuracy": 0.547,
+            "averageConfidence": 0.547
           },
           {
             "confidenceFrom": 0.6,
             "confidenceTo": 0.7,
-            "games": 8685,
-            "correct": 5438,
-            "accuracy": 0.6261,
-            "averageConfidence": 0.6412
+            "games": 8498,
+            "correct": 5398,
+            "accuracy": 0.6352,
+            "averageConfidence": 0.6402
           }
         ]
       }
@@ -1897,53 +2126,10 @@ you're offered.
     ],
     "players": [
       {
-        "stat": "rebounds",
+        "stat": "blocks",
         "player": {
-          "id": 267,
-          "name": "Rui Hachimura"
-        },
-        "match": {
-          "id": 7062,
-          "gameDate": "2026-12-25",
-          "startsAt": "2026-12-26T03:30:00Z"
-        },
-        "team": {
-          "id": 26,
-          "name": "Denver Nuggets",
-          "shortName": "Nuggets",
-          "abbreviation": "DEN"
-        },
-        "opponent": {
-          "id": 2,
-          "name": "Golden State Warriors",
-          "shortName": "Warriors",
-          "abbreviation": "GSW"
-        },
-        "isHome": false,
-        "projection": 4.4,
-        "seasonAverage": 6.1,
-        "seasonGames": 25,
-        "line": 6.5,
-        "pick": "under",
-        "confidence": 0.8149,
-        "overProbability": 0.1851,
-        "underProbability": 0.8149,
-        "isQuestionable": false,
-        "likelyRange": {
-          "low": 1,
-          "high": 8
-        },
-        "recentGames": [
-          6,
-          4
-        ],
-        "averageAloneProbability": 0.5915
-      },
-      {
-        "stat": "pointsReboundsAssists",
-        "player": {
-          "id": 56,
-          "name": "Giannis Antetokounmpo"
+          "id": 5,
+          "name": "Klay Thompson"
         },
         "match": {
           "id": 7059,
@@ -1963,31 +2149,74 @@ you're offered.
           "abbreviation": "BOS"
         },
         "isHome": false,
-        "projection": 38.4,
-        "seasonAverage": 45.3,
-        "seasonGames": 28,
-        "line": 45.5,
+        "projection": 0.4,
+        "seasonAverage": 0.8,
+        "seasonGames": 29,
+        "line": 0.5,
         "pick": "under",
-        "confidence": 0.7375,
-        "overProbability": 0.2625,
-        "underProbability": 0.7375,
+        "confidence": 0.7013,
+        "overProbability": 0.2987,
+        "underProbability": 0.7013,
         "isQuestionable": false,
         "likelyRange": {
-          "low": 23,
-          "high": 55
+          "low": 0,
+          "high": 1
         },
         "recentGames": [
-          40,
-          37
+          3,
+          1
         ],
-        "averageAloneProbability": 0.5409
+        "averageAloneProbability": 0.4716
+      },
+      {
+        "stat": "steals",
+        "player": {
+          "id": 608,
+          "name": "Christian Braun"
+        },
+        "match": {
+          "id": 7062,
+          "gameDate": "2026-12-25",
+          "startsAt": "2026-12-26T03:30:00Z"
+        },
+        "team": {
+          "id": 26,
+          "name": "Denver Nuggets",
+          "shortName": "Nuggets",
+          "abbreviation": "DEN"
+        },
+        "opponent": {
+          "id": 2,
+          "name": "Golden State Warriors",
+          "shortName": "Warriors",
+          "abbreviation": "GSW"
+        },
+        "isHome": false,
+        "projection": 0.9,
+        "seasonAverage": 1.6,
+        "seasonGames": 27,
+        "line": 1.5,
+        "pick": "under",
+        "confidence": 0.769,
+        "overProbability": 0.231,
+        "underProbability": 0.769,
+        "isQuestionable": false,
+        "likelyRange": {
+          "low": 0,
+          "high": 2
+        },
+        "recentGames": [
+          0,
+          1
+        ],
+        "averageAloneProbability": 0.5404
       }
     ],
     "playerRecord": {
-      "picks": 2371,
-      "correct": 1653,
-      "accuracy": 0.6972,
-      "averageConfidence": 0.7141
+      "picks": 2340,
+      "correct": 1729,
+      "accuracy": 0.7389,
+      "averageConfidence": 0.7586
     }
   }
 }
@@ -2079,7 +2308,7 @@ where it pays most. Best first. Questionable players are left out.
 | `underProbability` | number |  |
 | `isQuestionable` | true/false | On the injury report, but may play. |
 | `likelyRange` | [StatRange](#statrange) | Where the player lands at least 8 times out of 10. |
-| `recentGames` | list of whole number | The stat in the last 5 games, newest first. |
+| `recentGames` | list of whole number | The stat in the last 10 games, newest first. |
 | `averageAloneProbability` | number | The same pick's chance if all you knew was the season average. The list puts the biggest differences first. |
 
 ### CalibrationGroup
@@ -2185,6 +2414,14 @@ One recent game, seen from one team's side.
 | `opponentScore` | whole number |  |
 | `result` | `win`, `loss` |  |
 
+### GameLineup
+
+| Field | Type | Meaning |
+|---|---|---|
+| `match` | [PredictedMatch](#predictedmatch) | Its win chances use the injury report. Your changes don't affect them. |
+| `roster` | list of [LineupPlayer](#lineupplayer) | Both teams' regulars, most minutes first. |
+| `picks` | list of [LineupPick](#lineuppick) |  |
+
 ### HeadToHead
 
 Earlier meetings in the loaded seasons. Wins are for today's home and away teams, wherever those games were played.
@@ -2214,6 +2451,41 @@ Earlier meetings in the loaded seasons. Wins are for today's home and away teams
 | `gamesPlayed` | whole number |  |
 | `pointsPerTeamPerGame` | number or null |  |
 | `homeWinRate` | number or null |  |
+
+### LineupPick
+
+| Field | Type | Meaning |
+|---|---|---|
+| `stat` | `points`, `rebounds`, `assists`, `threes`, `steals`, `blocks`, `turnovers`, `fieldGoals`, `freeThrows`, `pointsReboundsAssists`, `pointsRebounds`, `pointsAssists`, `reboundsAssists`, `stealsBlocks` |  |
+| `player` | [PlayerRef](#playerref) |  |
+| `match` | [MatchRef](#matchref) |  |
+| `team` | [TeamRef](#teamref) |  |
+| `opponent` | [TeamRef](#teamref) |  |
+| `isHome` | true/false |  |
+| `projection` | number | The expected average. |
+| `seasonAverage` | number |  |
+| `seasonGames` | whole number | Sample size: the player's games this season. |
+| `line` | number | Just above the player's season average. It isn't a bookmaker's line. |
+| `pick` | `over`, `under` | The more likely side of the line. |
+| `confidence` | number | The picked side's chance, 0.5 to 1. |
+| `overProbability` | number |  |
+| `underProbability` | number |  |
+| `isQuestionable` | true/false | On the injury report, but may play. |
+| `likelyRange` | [StatRange](#statrange) | Where the player lands at least 8 times out of 10. |
+| `recentGames` | list of whole number | The stat in the last 10 games, newest first. |
+| `averageAloneProbability` | number | The same pick's chance if all you knew was the season average. The list puts the biggest differences first. |
+| `projectionBefore` | number | The projection without your changes. |
+| `isStrong` | true/false | Meets the same rules as the day's best picks. |
+
+### LineupPlayer
+
+| Field | Type | Meaning |
+|---|---|---|
+| `player` | [PlayerRef](#playerref) |  |
+| `team` | [TeamRef](#teamref) |  |
+| `usualMinutes` | number |  |
+| `status` | `playing`, `questionable`, `out` |  |
+| `missProbability` | number | From the injury report and recent absences, or 0 or 1 if you said. |
 
 ### MatchAbsences
 
@@ -2622,7 +2894,7 @@ The few details needed wherever a team is mentioned.
 | `underProbability` | number |  |
 | `isQuestionable` | true/false | On the injury report, but may play. |
 | `likelyRange` | [StatRange](#statrange) | Where the player lands at least 8 times out of 10. |
-| `recentGames` | list of whole number | The stat in the last 5 games, newest first. |
+| `recentGames` | list of whole number | The stat in the last 10 games, newest first. |
 
 ### ValueBet
 

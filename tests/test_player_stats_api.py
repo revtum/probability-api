@@ -42,7 +42,7 @@ def test_upcoming_players(client):
     assert star["opponent"]["abbreviation"] == "AAA"
     assert (star["isHome"], star["isQuestionable"]) == (False, True)
     assert (star["seasonAverage"], star["line"], star["seasonGames"]) == (40.0, 40.5, 12)
-    assert star["recentGames"] == [40] * 5
+    assert star["recentGames"] == [40] * 10
     assert star["pick"] == ("over" if star["overProbability"] >= 0.5 else "under")
     assert star["confidence"] == max(star["overProbability"], star["underProbability"])
     assert star["likelyRange"]["low"] < star["projection"] < star["likelyRange"]["high"]
@@ -130,8 +130,71 @@ def test_combined_stats_use_their_own_numbers(client):
     item = get(client, stat="pointsReboundsAssists", player="BBB 0")["data"][0]
 
     assert item["seasonAverage"] == 40.0
-    assert get(client, stat="rebounds", player="BBB 0")["data"][0]["recentGames"] == [0] * 5
+    assert get(client, stat="rebounds", player="BBB 0")["data"][0]["recentGames"] == [0] * 10
 
 
 def test_unknown_stats_are_refused(client):
     assert client.get(URL, params={"stat": "dunks"}).status_code == 422
+
+
+def lineup(client, **params):
+    match = get(client)["data"][0]["match"]["id"]
+    return get_lineup(client, match, **params)
+
+
+def get_lineup(client, match, **params):
+    response = client.get(f"{URL}/lineup", params={"matchId": match} | params)
+    assert response.status_code == 200, response.text
+    return response.json()["data"]
+
+
+def projections(body, before=False):
+    field = "projectionBefore" if before else "projection"
+    return {
+        item["player"]["name"]: item[field] for item in body["picks"] if item["stat"] == "points"
+    }
+
+
+def test_the_lineup_shows_the_injury_report(client):
+    body = lineup(client)
+    players = {item["player"]["name"]: item for item in body["roster"]}
+
+    assert len(players) == 12
+    assert (players["AAA 0"]["status"], players["AAA 0"]["missProbability"]) == ("out", 1)
+    assert players["BBB 0"]["status"] == "questionable"
+    assert players["BBB 1"]["status"] == "playing"
+    assert "AAA 0" not in projections(body)
+    assert projections(body) == projections(body, before=True)
+
+
+def test_teammates_get_more_when_a_star_is_out(client):
+    body = lineup(client)
+    ids = {item["player"]["name"]: item["player"]["id"] for item in body["roster"]}
+
+    without = lineup(client, out=ids["BBB 0"])
+    playing = lineup(client, playing=ids["BBB 0"])
+
+    before, after, sure = projections(body), projections(without), projections(playing)
+    assert "BBB 0" not in after
+    # He was 50% likely to play, so being sure either way changes his teammates only.
+    assert after["BBB 1"] > before["BBB 1"] > sure["BBB 1"]
+    assert after["AAA 1"] == before["AAA 1"]
+    assert sure["BBB 0"] == before["BBB 0"]
+    assert not any(item["isQuestionable"] for item in playing["picks"])
+
+
+def test_a_line_can_use_the_same_changes(client):
+    body = lineup(client)
+    ids = {item["player"]["name"]: item["player"]["id"] for item in body["roster"]}
+    asked = {"matchId": body["match"]["id"], "playerId": ids["BBB 1"], "line": 14.5}
+
+    normal = get(client, "/line", **asked)["data"]
+    without = get(client, "/line", **asked, out=ids["BBB 0"])["data"]
+
+    assert without["overProbability"] > normal["overProbability"]
+
+
+def test_only_upcoming_matches_have_a_lineup(client):
+    assert client.get(f"{URL}/lineup", params={"matchId": 1}).status_code == 404
+    wrong = client.get(f"{URL}/lineup", params={"matchId": 1, "out": "1,x"})
+    assert wrong.status_code == 422

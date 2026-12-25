@@ -34,7 +34,13 @@ def day(number):
 
 
 def stat_line(date, team, name, points, score):
-    stats = dict.fromkeys(STATS, 0) | {"points": points, "minutes": 40, "plus_minus": 0}
+    stats = dict.fromkeys(STATS, 0) | {
+        "points": points,
+        "field_goals_made": points // 2,
+        "field_goals_attempted": points,
+        "minutes": 40,
+        "plus_minus": 0,
+    }
     return PlayerGameData(date, team, f"id-{name}", name, score, stats)
 
 

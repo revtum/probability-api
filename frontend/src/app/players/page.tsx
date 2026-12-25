@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { PastStats } from "@/components/PastStats";
-import { PlayerRow } from "@/components/PlayerRow";
+import { PickCard, PickGrid } from "@/components/PickCard";
 import { Choices, Empty, Loading, PageHeading, Pager, Problem, Search, Select } from "@/components/ui";
 import { buildUrl, useApi } from "@/lib/api";
 import { easternDate } from "@/lib/format";
@@ -24,8 +24,8 @@ export default function PlayersPage() {
   return (
     <>
       <PageHeading title="Player stats">
-        Will a player go over or under? Lines start at the player&apos;s own season average, because
-        bookmakers&apos; lines aren&apos;t loaded. Type in the line you see to check it.
+        Will a player go over or under? Lines start just above the player&apos;s own season
+        average. Open a card to check the line you see at a sportsbook.
       </PageHeading>
       <div className="mb-6 flex flex-wrap gap-x-6 gap-y-3">
         <Choices
@@ -79,6 +79,7 @@ function Upcoming(props: { stat: Stat | ""; player: string; performance?: StatsP
       player,
       dateTo: easternDate(Number(range)),
       page,
+      pageSize: 21,
     }),
   );
 
@@ -112,23 +113,25 @@ function Upcoming(props: { stat: Stat | ""; player: string; performance?: StatsP
         />
       </div>
       {list.error && <Problem message={list.error} onRetry={list.retry} />}
-      {list.loading && !list.body && <Loading />}
+      {list.loading && !list.body && <Loading cards={6} />}
       {list.body?.data.length === 0 && (
         <Empty>No players found. Try more days or another name. Injured players aren&apos;t listed.</Empty>
       )}
       {list.body && list.body.data.length > 0 && (
         <div className={list.loading ? "opacity-60" : ""}>
-          <ul>
+          <PickGrid>
             {list.body.data.map((item) => (
-              <PlayerRow
+              <PickCard
                 key={`${item.match.id}-${item.player.id}-${item.stat}`}
                 item={item}
+                cushion={0.05}
+                showDate
                 groups={
                   performance?.stats.find((past) => past.stat === item.stat)?.byConfidence ?? []
                 }
               />
             ))}
-          </ul>
+          </PickGrid>
           <Pager meta={list.body.meta} word="prediction" onChange={setPage} />
         </div>
       )}

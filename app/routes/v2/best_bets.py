@@ -5,7 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from app.calculations.best_bets import CUSHION, MIN_CHANCE, PICKS_PER_DAY, average_alone
+from app.calculations.best_bets import CUSHION, MIN_WINNER_CHANCE, PICKS_PER_DAY, average_alone
 from app.database import queries
 from app.presentation.best_bets import compare_odds, pick_value_bets
 from app.presentation.matches import present_predicted_match
@@ -48,7 +48,7 @@ def get_best_bets(
             present_predicted_match(game, current) for game in games
             if not queries.has_started(game, now)
         ]
-        winners = [match for match in matches if match.prediction.confidence >= MIN_CHANCE]
+        winners = [match for match in matches if match.prediction.confidence >= MIN_WINNER_CHANCE]
         winners.sort(key=lambda match: -match.prediction.confidence)
         players = _players(session, date, now)
         odds = _odds(session, date, now)

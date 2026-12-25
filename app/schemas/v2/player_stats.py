@@ -54,7 +54,7 @@ class UpcomingPlayerStat(PlayerStat):
     likely_range: StatRange = Field(
         description="Where the player lands at least 8 times out of 10."
     )
-    recent_games: list[int] = Field(description="The stat in the last 5 games, newest first.")
+    recent_games: list[int] = Field(description="The stat in the last 10 games, newest first.")
 
 
 class CheckedPlayerStat(PlayerStat):

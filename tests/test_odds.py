@@ -109,6 +109,18 @@ def fake_provider(
     return TheOddsApiClient("made-up-key", transport=httpx.MockTransport(answer))
 
 
+def even_line(session):
+    """A line about as likely to go over as under."""
+    row = session.scalars(
+        select(StatProjection)
+        .join(Game)
+        .where(
+            Game.date == TODAY, StatProjection.stat == "points", StatProjection.projection > 25
+        )
+    ).first()
+    return int(row.projection) + 0.5
+
+
 def side(name, player, line, price):
     return {"name": name, "description": player, "point": line, "price": price}
 
@@ -161,7 +173,8 @@ def test_odds_are_compared_with_predictions(client, session):  # noqa: F811
 
 def test_nothing_is_listed_when_the_prices_are_bad(client, session):  # noqa: F811
     choose_points(session)
-    outcomes = [side("Over", "BBB 0", 39.5, -300), side("Under", "BBB 0", 39.5, -300)]
+    line = even_line(session)
+    outcomes = [side("Over", "BBB 0", line, -300), side("Under", "BBB 0", line, -300)]
     sync_odds(session, fake_provider(session, outcomes, winner_prices=(-900, -900)), NOW)
 
     body = best_bets(client)
@@ -207,8 +220,9 @@ def test_problems_are_explained_without_showing_the_key(status, left, message):
 
 def test_every_site_is_compared(client, session):  # noqa: F811
     choose_points(session)
-    prices = [side("Over", "BBB 0", 30.5, -110), side("Under", "BBB 0", 30.5, -110)]
-    better = [side("Over", "BBB 0", 30.5, 130), side("Under", "BBB 0", 30.5, -160)]
+    line = even_line(session) - 5
+    prices = [side("Over", "BBB 0", line, -110), side("Under", "BBB 0", line, -110)]
+    better = [side("Over", "BBB 0", line, 130), side("Under", "BBB 0", line, -160)]
     more = [book("player_points", prices, "Book B"), book("player_points", better, "Book C")]
     sync_odds(session, fake_provider(session, prices, more_books=more), NOW)
 
@@ -231,7 +245,8 @@ def test_every_site_is_compared(client, session):  # noqa: F811
 
 def test_skips_are_listed_too(client, session):  # noqa: F811
     choose_points(session)
-    outcomes = [side("Over", "BBB 0", 39.5, -300), side("Under", "BBB 0", 39.5, -300)]
+    line = even_line(session)
+    outcomes = [side("Over", "BBB 0", line, -300), side("Under", "BBB 0", line, -300)]
     sync_odds(session, fake_provider(session, outcomes, winner_prices=(-900, -900)), NOW)
 
     data = client.get("/v2/predictions/best-bets/compare").json()["data"]

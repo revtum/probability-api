@@ -160,6 +160,20 @@ export interface BestPlayerBet extends UpcomingPlayerStat {
   averageAloneProbability: number;
 }
 
+export interface LineupPlayer {
+  player: { id: number; name: string };
+  team: TeamRef;
+  usualMinutes: number;
+  status: "playing" | "questionable" | "out";
+  missProbability: number;
+}
+
+export interface GameLineup {
+  match: PredictedMatch;
+  roster: LineupPlayer[];
+  picks: (BestPlayerBet & { projectionBefore: number; isStrong: boolean })[];
+}
+
 export interface ValueBet {
   match: { id: number; gameDate: string; startsAt: string | null };
   player: { id: number; name: string } | null;

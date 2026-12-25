@@ -2,61 +2,89 @@
 projections can be checked."""
 
 import datetime as dt
-from collections.abc import Iterator
+from collections.abc import Mapping
+from dataclasses import dataclass
 
 from app.calculations.best_bets import Candidate, rank_best_bets
 from app.calculations.lineups import LineupGame, LineupTracker
-from app.calculations.player_stats import Stat, StatsModel, line_chances, starting_line
+from app.calculations.player_facts import STATS, Facts, FactsTracker
+from app.calculations.player_model import project
+from app.calculations.player_stats import Stat, line_chances, starting_line
 
-# Earlier seasons were used to choose the settings, so checking them wouldn't be fair.
+# Earlier seasons were used to learn the model, so checking them wouldn't be fair.
 FIRST_CHECKED_SEASON = 2025
 # Injuries make later games guesswork.
 DAYS_AHEAD = 14
 
 
+@dataclass(frozen=True)
+class StatsUpdate:
+    """Rows for the stat_projections and player_shares tables."""
+
+    projections: list[dict]
+    shares: list[dict]
+
+
 def project_stats(
     finished: list[LineupGame],
     upcoming: list[LineupGame],
-    out_by_date: dict[dt.date, set[int]],
+    reports: Mapping[dt.date, Mapping[int, str]],
     tracker: LineupTracker,
-) -> Iterator[dict]:
-    """Give rows for the stat_projections table. Games must be in date order, and the
-    tracker must have seen every finished game."""
-    model = StatsModel()
-    for game in finished:
-        model.begin_season(game.season)
-        if game.season >= FIRST_CHECKED_SEASON:
-            for team_id, opponent_id, lines in (
-                (game.home_team_id, game.away_team_id, game.home_players),
-                (game.away_team_id, game.home_team_id, game.away_players),
-            ):
-                for line in lines:
-                    yield from _rows(
-                        model, game, team_id, opponent_id, line.player_id, line.stats
-                    )
-        model.learn(
-            game.season,
-            game.home_team_id,
-            game.home_players,
-            game.away_team_id,
-            game.away_players,
-        )
+) -> StatsUpdate:
+    """Games must be in date order, and the tracker must have seen every finished game.
 
-    if not finished or not upcoming:
-        return
-    last_day = upcoming[0].date + dt.timedelta(days=DAYS_AHEAD)
+    reports has each day's injury report: "out" or "questionable" for each player on it.
+    Past games use the report from that morning. Without one, the chance that a player was
+    missing comes from how long they had already been away.
+    """
+    facts = FactsTracker()
+    found: list[tuple[LineupGame, int, int, Mapping[Stat, int], Facts]] = []
+
+    def add(game: LineupGame, team_id: int, players: Mapping[int, Mapping[Stat, int]]) -> dict:
+        statuses = reports.get(game.date)
+        chances = {
+            player_id: facts.miss_chance(player_id, statuses)
+            for player_id in facts.shares(team_id)
+        }
+        for player_id, item in facts.facts(game, team_id, players, chances).items():
+            found.append((game, team_id, player_id, players[player_id], item))
+        return chances
+
+    for game in finished:
+        facts.begin_season(game.season)
+        if game.season >= FIRST_CHECKED_SEASON:
+            add(game, game.home_team_id, {line.player_id: line.stats for line in game.home_players})
+            add(game, game.away_team_id, {line.player_id: line.stats for line in game.away_players})
+        facts.learn(game)
+
+    shares = []
+    last_day = upcoming[0].date + dt.timedelta(days=DAYS_AHEAD) if upcoming else None
     for game in upcoming:
         # Nobody has played yet in a new season, so there is nothing to go on.
-        if game.season != finished[-1].season or game.date > last_day:
+        if not finished or game.season != finished[-1].season or game.date > last_day:
             break
-        for team_id, opponent_id in (
-            (game.home_team_id, game.away_team_id),
-            (game.away_team_id, game.home_team_id),
-        ):
-            for player_id in tracker.expected_players(team_id, out_by_date.get(game.date)):
-                # A traded player is only expected at their newest team.
-                if tracker.team_of.get(player_id) == team_id:
-                    yield from _rows(model, game, team_id, opponent_id, player_id, {})
+        out = {
+            player_id
+            for player_id, status in reports.get(game.date, {}).items()
+            if status == "out"
+        }
+        for team_id in (game.home_team_id, game.away_team_id):
+            expected = tracker.expected_players(team_id, out if reports else None)
+            # A traded player is only expected at their newest team.
+            players = {item: {} for item in expected if tracker.team_of.get(item) == team_id}
+            chances = add(game, team_id, players)
+            shares += _share_rows(facts, game, team_id, chances)
+        facts.skip(game)
+
+    projections = project([item for *_, item in found])
+    return StatsUpdate(
+        [
+            _row(game, team_id, player_id, stat, actual, item, projections[stat][position])
+            for position, (game, team_id, player_id, actual, item) in enumerate(found)
+            for stat in STATS
+        ],
+        shares,
+    )
 
 
 def mark_best_bets(
@@ -86,28 +114,40 @@ def mark_best_bets(
         healthy[position]["best_bet_rank"] = rank
 
 
-def _rows(
-    model: StatsModel,
-    game: LineupGame,
-    team_id: int,
-    opponent_id: int,
-    player_id: int,
-    actual: dict,
-) -> Iterator[dict]:
-    is_home = team_id == game.home_team_id
-    projections = model.project(player_id, team_id, opponent_id, is_home)
-    for stat, projection in projections.items():
-        line = starting_line(projection.season_average)
-        yield {
+def _row(game, team_id, player_id, stat, actual, facts, projection) -> dict:
+    average = float(facts.season_average[STATS.index(stat)])
+    line = starting_line(average)
+    return {
+        "game_id": game.game_id,
+        "team_id": team_id,
+        "player_id": player_id,
+        "stat": stat.value,
+        "projection": projection.value,
+        "season_average": average,
+        "season_games": int(facts.season_games),
+        "line": line,
+        "over_probability": line_chances(stat, projection.value, line).over,
+        "minutes_effect": projection.minutes_effect,
+        "share_effect": projection.share_effect,
+        "best_bet_rank": None,
+        "actual": actual.get(stat),
+    }
+
+
+def _share_rows(
+    facts: FactsTracker, game: LineupGame, team_id: int, chances: Mapping[int, float]
+) -> list[dict]:
+    return [
+        {
             "game_id": game.game_id,
             "team_id": team_id,
             "player_id": player_id,
             "stat": stat.value,
-            "projection": projection.value,
-            "season_average": projection.season_average,
-            "season_games": projection.games_played,
-            "line": line,
-            "over_probability": line_chances(stat, projection.value, line).over,
-            "best_bet_rank": None,
-            "actual": actual.get(stat),
+            "miss_chance": chances[player_id],
+            "usual_minutes": facts.usual_minutes(player_id),
+            "minutes_share": share.minutes,
+            "stat_share": float(share.stats[position]),
         }
+        for player_id, share in facts.shares(team_id).items()
+        for position, stat in enumerate(STATS)
+    ]

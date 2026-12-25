@@ -4,38 +4,39 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const PAGES = [
-  { href: "/", label: "Picks" },
-  { href: "/best-bets/", label: "Best bets" },
-  { href: "/players/", label: "Players" },
-  { href: "/results/", label: "Results" },
-  { href: "/matchup/", label: "Matchup" },
+  { href: "/", label: "Today", also: ["/best-bets/", "/game/"] },
+  { href: "/players/", label: "Players", also: [] },
+  { href: "/results/", label: "Results", also: [] },
+  { href: "/matchup/", label: "Matchup", also: [] },
 ];
 
 export function Nav() {
   const path = usePathname();
   return (
-    <nav className="border-b border-line bg-surface">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-baseline gap-x-8 gap-y-1 px-4 py-3">
-        <span className="font-display text-xl font-semibold">Probability</span>
-        <ul className="flex flex-wrap gap-x-6">
-          {PAGES.map((page) => {
-            const isCurrent = path.replace(/\/$/, "") === page.href.replace(/\/$/, "");
-            return (
-              <li key={page.href}>
-                <Link
-                  href={page.href}
-                  // On Windows, Next.js saves its preload files under names it then can't find.
-                  prefetch={false}
-                  aria-current={isCurrent ? "page" : undefined}
-                  className="border-b-2 border-transparent py-1 text-muted hover:text-ink aria-[current]:border-pick aria-[current]:text-ink"
-                >
-                  {page.label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-    </nav>
+    <header className="sticky top-0 z-20 border-b border-line bg-page">
+      <nav aria-label="Main" className="mx-auto flex max-w-6xl items-center gap-2 px-4 sm:gap-6">
+        <Link href="/" className="mr-2 flex items-center gap-2 font-display text-xl font-semibold">
+          <svg viewBox="0 0 24 24" className="size-6" aria-hidden>
+            <rect x="2" y="13" width="5" height="9" rx="1" className="fill-track" />
+            <rect x="9.5" y="8" width="5" height="14" rx="1" className="fill-track" />
+            <rect x="17" y="2" width="5" height="20" rx="1" className="fill-pick" />
+          </svg>
+          <span className="max-sm:sr-only">Probability</span>
+        </Link>
+        {PAGES.map((page) => {
+          const isCurrent = path === page.href || page.also.includes(path);
+          return (
+            <Link
+              key={page.href}
+              href={page.href}
+              aria-current={isCurrent ? "page" : undefined}
+              className="border-b-2 border-transparent px-2 py-3.5 font-medium text-muted hover:text-ink aria-[current=page]:border-pick aria-[current=page]:text-ink"
+            >
+              {page.label}
+            </Link>
+          );
+        })}
+      </nav>
+    </header>
   );
 }

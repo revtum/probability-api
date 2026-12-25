@@ -25,10 +25,11 @@ from app.database.models import (
     Lineup,
     Player,
     PlayerGame,
+    PlayerShare,
     StatProjection,
     Team,
 )
-from app.providers.base import FINAL, OUT, SCHEDULED, PlayerProvider, ProviderError
+from app.providers.base import FINAL, OUT, SCHEDULED, PlayerProvider, ProviderError, SeasonType
 from app.providers.sportsdataverse import SportsDataverseClient
 from app.sync.player_stats import mark_best_bets, project_stats
 
@@ -128,8 +129,8 @@ def _save_players(
     return {provider_id: player.id for provider_id, player in rows.items()}
 
 
-def update_lineups(session: Session) -> int:
-    """Work out the lineups and stat projections again. Takes a few seconds."""
+def load_games(session: Session) -> tuple[list[LineupGame], list[LineupGame]]:
+    """Finished games with player stats, then scheduled ones, both in date order."""
     lines = _player_lines(session)
     games = session.execute(
         select(
@@ -139,24 +140,34 @@ def update_lineups(session: Session) -> int:
             Game.home_team_id,
             Game.away_team_id,
             Game.status,
+            Game.season_type,
+            Game.home_score - Game.away_score,
         )
         .where(Game.status.in_((FINAL, SCHEDULED)))
         .order_by(Game.date, Game.id)
-    ).all()
+    )
+    finished, upcoming = [], []
+    for game_id, season, date, home, away, status, season_type, margin in games:
+        is_playoffs = season_type == SeasonType.PLAYOFFS
+        home_lines, away_lines = lines.get((game_id, home)), lines.get((game_id, away))
+        if status == SCHEDULED:
+            home_lines = away_lines = None
+        elif not home_lines or not away_lines:
+            continue
+        (upcoming if status == SCHEDULED else finished).append(
+            LineupGame(
+                game_id, season, date, home, away, home_lines, away_lines, margin or 0, is_playoffs
+            )
+        )
+    return finished, upcoming
 
+
+def update_lineups(session: Session) -> int:
+    """Work out the lineups and stat projections again. Takes under a minute."""
+    finished, upcoming = load_games(session)
     reports: dict[dt.date, dict[int, InjuryReport]] = defaultdict(dict)
     for report in session.scalars(select(InjuryReport)):
         reports[report.date][report.player_id] = report
-
-    finished, upcoming = [], []
-    for game_id, season, date, home, away, status in games:
-        home_lines, away_lines = lines.get((game_id, home)), lines.get((game_id, away))
-        if status == SCHEDULED:
-            upcoming.append(LineupGame(game_id, season, date, home, away, None, None))
-        elif home_lines and away_lines:
-            finished.append(
-                LineupGame(game_id, season, date, home, away, home_lines, away_lines)
-            )
 
     tracker = LineupTracker()
     out_by_date = {
@@ -164,6 +175,10 @@ def update_lineups(session: Session) -> int:
         for date, rows in reports.items()
     }
     changes = lineup_changes(finished, out_by_date, tracker)
+    statuses = {
+        date: {player: row.status for player, row in rows.items()}
+        for date, rows in reports.items()
+    }
 
     # Every scheduled game uses the newest report. Later ones leave out players who are
     # expected back by then.
@@ -178,11 +193,19 @@ def update_lineups(session: Session) -> int:
             }
             for game in upcoming
         }
+        statuses |= {
+            game.date: {
+                player: row.status
+                for player, row in latest.items()
+                if row.status != OUT or _is_out(row, newest, game.date)
+            }
+            for game in upcoming
+        }
         if upcoming and finished and upcoming[0].season == finished[-1].season:
             absences = _list_absences(upcoming, latest, newest, tracker)
-    projections = list(project_stats(finished, upcoming, out_by_date, tracker))
+    stats = project_stats(finished, upcoming, statuses, tracker)
     mark_best_bets(
-        projections,
+        stats.projections,
         {game.game_id: game.date for game in [*finished, *upcoming]},
         {(row["game_id"], row["player_id"]) for row in absences},
     )
@@ -191,6 +214,7 @@ def update_lineups(session: Session) -> int:
     session.execute(delete(Lineup))
     session.execute(delete(Absence))
     session.execute(delete(StatProjection))
+    session.execute(delete(PlayerShare))
     _insert(
         session,
         Lineup,
@@ -210,7 +234,8 @@ def update_lineups(session: Session) -> int:
         ],
     )
     _insert(session, Absence, absences)
-    _insert(session, StatProjection, projections)
+    _insert(session, StatProjection, stats.projections)
+    _insert(session, PlayerShare, stats.shares)
     session.commit()
     return len(changes)
 
@@ -230,7 +255,16 @@ def _player_lines(session: Session) -> dict[tuple[int, int], list[PlayerLine]]:
     for game_id, team_id, player_id, minutes, *stats in rows:
         box_score = dict(zip(IMPACT_STATS, stats, strict=True))
         value = impact(**box_score)
-        lines[game_id, team_id].append(PlayerLine(player_id, minutes, value, stat_values(box_score)))
+        lines[game_id, team_id].append(
+            PlayerLine(
+                player_id,
+                minutes,
+                value,
+                stat_values(box_score),
+                box_score["field_goals_attempted"],
+                box_score["free_throws_attempted"],
+            )
+        )
     return lines
 
 

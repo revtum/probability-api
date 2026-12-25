@@ -78,7 +78,8 @@ const { latestResults, upcomingMatches, standings } = body.data;
 
 ## What isn't available
 
-Player stats use the player's own average as the line. Only best bets use sportsbook odds. There are no endpoints for match events or full box scores yet.
+Player stats use the player's own average as the line. Only best bets use sportsbook odds.
+There are no endpoints for match events or full box scores yet.
 Only the NBA is loaded.
 """
 
@@ -100,6 +101,7 @@ EXAMPLE_REQUESTS = {
     "bestBets": "/v2/predictions/best-bets",
     "compareOdds": "/v2/predictions/best-bets/compare?pageSize=1",
     "statLine": None,  # the player in the example above
+    "lineup": None,  # the next match
     "statsHistory": "/v2/predictions/player-stats/history?stat=rebounds&pageSize=1",
     "statsPerformance": "/v2/predictions/player-stats/performance",
 }
@@ -117,6 +119,7 @@ def refresh_examples() -> None:
     player = get(EXAMPLE_REQUESTS["playerStats"])["data"][0]
     chosen = {
         "match": f"/v2/matches/{upcoming[0]['id']}",
+        "lineup": f"/v2/predictions/player-stats/lineup?matchId={upcoming[0]['id']}",
         "statLine": f"/v2/predictions/player-stats/line?stat=points&matchId={player['match']['id']}"
         f"&playerId={player['player']['id']}&line=25",
     }

@@ -20,7 +20,7 @@ DAY = dt.date(2025, 12, 1)
 NOW = dt.datetime.combine(TODAY, dt.time(6), dt.UTC)
 
 
-def candidate(player, over=0.7, stat="points", average=20.0, **changes):
+def candidate(player, over=0.75, stat="points", average=20.0, **changes):
     values = {
         "date": DAY, "player_id": player, "stat": stat, "season_average": average,
         "line": int(average) + 0.5, "over_probability": over, "season_games": 20,
@@ -36,27 +36,27 @@ def ranks(*candidates):
 def test_the_most_surprising_pick_comes_first():
     # Under 0.5 blocks is very likely, but the average alone already says so.
     obvious = candidate(1, over=0.08, stat="blocks", average=0.1)
-    useful = candidate(2, over=0.7)
+    useful = candidate(2, over=0.75)
 
     assert ranks(obvious, useful) == {1: 1, 0: 2}
 
 
 def test_only_one_pick_per_player_each_day():
-    weaker, stronger = candidate(1, over=0.65), candidate(1, over=0.75, stat="rebounds")
-    next_day = candidate(1, over=0.65, date=DAY + dt.timedelta(days=1))
+    weaker, stronger = candidate(1, over=0.72), candidate(1, over=0.75, stat="rebounds")
+    next_day = candidate(1, over=0.72, date=DAY + dt.timedelta(days=1))
 
     assert ranks(weaker, stronger, next_day) == {1: 1, 2: 1}
 
 
 @pytest.mark.parametrize(
-    "changes", [{"over": 0.55}, {"season_games": 9}, {"points_average": 9.9}]
+    "changes", [{"over": 0.69}, {"season_games": 9}, {"points_average": 9.9}]
 )
 def test_weak_or_uncertain_picks_are_left_out(changes):
     assert ranks(candidate(1, **changes)) == {}
 
 
 def test_unders_count_too():
-    assert ranks(candidate(1, over=0.3)) == {0: 1}
+    assert ranks(candidate(1, over=0.25)) == {0: 1}
 
 
 def test_each_day_has_a_limit():

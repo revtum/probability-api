@@ -1,4 +1,5 @@
-# Everything in requirements.txt, plus the test tools.
+# Everything in requirements.txt, plus tools for tests and training.
 -r requirements.txt
 httpx2==2.18.2
 pytest==9.2.0
+scipy==1.18.1

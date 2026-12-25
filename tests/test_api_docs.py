@@ -6,7 +6,7 @@ import pytest
 
 from app.main import app
 from app.routes.v2.examples import EXAMPLES_PATH
-from app.schemas.v2 import best_bets, home, matches, player_stats, predictions, teams
+from app.schemas.v2 import best_bets, home, lineup, matches, player_stats, predictions, teams
 from app.schemas.v2.common import Item, ItemList
 from scripts.api_docs import DOCS_PATH, render
 
@@ -40,6 +40,7 @@ def test_every_endpoint_has_a_purpose_and_example(path):
         ("performance", Item[predictions.Performance]),
         ("playerStats", ItemList[player_stats.UpcomingPlayerStat]),
         ("bestBets", Item[best_bets.BestBets]),
+        ("lineup", Item[lineup.GameLineup]),
         ("compareOdds", ItemList[best_bets.OddsComparison]),
         ("statLine", Item[player_stats.StatLine]),
         ("statsHistory", ItemList[player_stats.CheckedPlayerStat]),

@@ -66,6 +66,9 @@ It takes about 4 minutes. The injury report changes every morning, so run it on 
 
 ## Run
 
+The easy way is to double-click `start.cmd`. It opens Docker if needed, starts the
+database and the site, and opens the page. Or start the API yourself:
+
 ```powershell
 .venv\Scripts\python -m uvicorn app.main:app --reload
 ```
@@ -75,8 +78,8 @@ Ctrl+C in the terminal to stop the server.
 
 ## Website
 
-The website in `frontend` shows upcoming picks and player stats, checks past
-predictions against real results, and predicts any matchup. It needs Node.js. Build it once, and again after
+The website in `frontend` shows each day's best picks and games, redoes a game's picks when
+you say who is out, checks past predictions against real results, and predicts any matchup. It needs Node.js. Build it once, and again after
 changing it:
 
 ```powershell
@@ -203,31 +206,49 @@ Tried and left out:
 
 ## How player stats work
 
-The Players page and `/v2/predictions/player-stats` estimate 14 stats for each player, and
-the chance of going over or under a line. A projection is the stat per minute times the
-player's expected minutes, both leaning toward recent games. It is then adjusted for the
-opponent, home court and missing teammates.
+The site and `/v2/predictions/player-stats` estimate 14 stats for each player, and the
+chance of going over or under a line. For each stat, a Poisson regression learned how much
+each of these facts matters: the player's season and recent averages, minutes, shots, the
+opponent, home court, rest, and how much the missing teammates usually do. Questionable
+players count as half missing.
 
-Each stat's settings were chosen on 2022-23 to 2024-25. This is how they did on 29,118
+The weights were learned on 2021-22 to 2024-25. This is how they did on 29,118
 later player games, up to 23 December 2026. "Same side" means always choosing over or
 always choosing under, whichever was right more often:
 
 | Stat | Right | Same side | Average miss | Miss using the season average |
 |---|---|---|---|---|
-| Points | 57.9% | 53.1% | 4.79 | 4.90 |
-| Rebounds | 58.5% | 53.8% | 1.93 | 1.97 |
-| Assists | 59.6% | 54.8% | 1.40 | 1.43 |
-| Threes made | 64.9% | 61.7% | 0.94 | 0.95 |
-| Steals | 62.3% | 58.6% | 0.75 | 0.77 |
+| Points | 58.6% | 53.1% | 4.73 | 4.90 |
+| Rebounds | 59.1% | 53.8% | 1.92 | 1.97 |
+| Assists | 60.1% | 54.8% | 1.39 | 1.43 |
+| Threes made | 65.2% | 61.7% | 0.94 | 0.95 |
+| Steals | 62.5% | 58.6% | 0.75 | 0.77 |
 | Blocks | 71.5% | 70.2% | 0.54 | 0.54 |
-| Turnovers | 61.0% | 56.7% | 0.93 | 0.95 |
-| Shots made | 58.6% | 53.3% | 1.83 | 1.87 |
-| Free throws made | 62.9% | 62.2% | 1.43 | 1.45 |
-| Points + rebounds + assists | 58.1% | 51.8% | 6.19 | 6.39 |
-| Points + rebounds | 58.0% | 52.3% | 5.69 | 5.86 |
-| Points + assists | 58.2% | 52.3% | 5.25 | 5.40 |
-| Rebounds + assists | 58.5% | 52.7% | 2.66 | 2.73 |
-| Steals + blocks | 61.2% | 56.9% | 0.97 | 0.99 |
+| Turnovers | 61.4% | 56.7% | 0.93 | 0.95 |
+| Shots made | 59.2% | 53.3% | 1.81 | 1.87 |
+| Free throws made | 63.3% | 62.2% | 1.42 | 1.45 |
+| Points + rebounds + assists | 58.7% | 51.8% | 6.11 | 6.39 |
+| Points + rebounds | 58.9% | 52.3% | 5.63 | 5.86 |
+| Points + assists | 59.0% | 52.3% | 5.18 | 5.40 |
+| Rebounds + assists | 59.5% | 52.7% | 2.63 | 2.73 |
+| Steals + blocks | 61.4% | 56.9% | 0.96 | 0.99 |
+
+To learn the weights again, for example after changing the facts, run this (about a minute),
+then `app.sync.players` to redo the projections:
+
+```powershell
+.venv\Scripts\python -m app.predictions.train_players
+```
+
+### Marking players out
+
+Missing teammates turned out to matter far more than anything else that was tried. Open a
+game on the site and mark who is in or out, and every projection updates. The win chance
+doesn't change, because it only uses the injury report. Programs can use
+`/v2/predictions/player-stats/lineup`.
+
+Tried and left out, because they didn't help: the opponent's missing players, game pace,
+starting or coming off the bench, and a separate spread for each player.
 
 Limits:
 
@@ -236,16 +257,14 @@ Limits:
   against them. There is no evidence that these picks could beat them.
 - Compare "Right" with "Same side". Blocks, threes and free throws look accurate mostly
   because most players stay under.
-- This season, projections for points and its combinations missed by about as much as the
-  plain season average.
-- Confident picks are often slightly overconfident, most of all for points.
+- Projections beat the season average by only a little. Most of a player's night is luck.
 - Chances assume the player plays. Players need 10 past games, including 5 this season,
   and about 12 minutes a game.
 - Projections change only when you update the data.
 
 ## How best bets work
 
-The Best Bets page and `/v2/predictions/best-bets` show, for one day:
+The front page and `/v2/predictions/best-bets` show, for one day:
 
 - **Best value at real odds**, if sportsbook odds are loaded. Each bet uses the best price
   found, next to the model's chance and the sportsbooks' own chance. "Worth considering"
@@ -253,10 +272,11 @@ The Best Bets page and `/v2/predictions/best-bets` show, for one day:
   the average chance from at least 3 sportsbooks says it pays too.
 - **Compare every site**: over, under or skip for every bet with loaded odds, and what each
   sportsbook offers.
-- **Strongest player picks**: up to 10, one per player, with at least a 60% chance. They are
-  ranked by how much more likely they are than the season average alone suggests. This
-  ranking was chosen on 2022-23 to 2024-25. On later days, 1,653 of 2,371 picks were right
-  (69.7%), and the model expected 71.4%. The lines were season averages.
+- **Best player picks**: up to 10, one per player, with at least a 70% chance. They are
+  chosen by how much more likely they are than the season average alone suggests. These
+  rules were chosen on 2023-24 and 2024-25. On later days, 1,729 of 2,340 picks were right
+  (73.9%), and the model expected 75.9%. The older model, with a 60% minimum, got 69.7%.
+  Part of the rise is the stricter minimum. The lines were season averages.
 - **Most likely winners**: teams with at least a 60% chance.
 
 Nothing here has been tested against real sportsbook odds, so there is no evidence that it
@@ -309,7 +329,7 @@ Its terms allow showing the odds, but not passing them on through a public API.
 ## Layout
 
 - `app/calculations`: the math, with no web code
-- `app/predictions`: chooses, tests and runs the prediction model
+- `app/predictions`: chooses, tests and runs the prediction models
 - `app/providers`: gets data from BALLDONTLIE
 - `app/database`: tables, connection and queries
 - `app/sync`: the command that loads seasons
@@ -324,4 +344,5 @@ Its terms allow showing the odds, but not passing them on through a public API.
   their parts, and `src/lib` the code that calls the API
 - `scripts/api_docs.py`: writes the v2 guide from the code
 - `app/main.py`: starts the app
+- `start.cmd`: starts everything with a double-click
 - `tests`: known inputs with hand-checked answers

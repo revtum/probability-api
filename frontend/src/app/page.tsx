@@ -1,87 +1,142 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
-import { PickRow } from "@/components/PickRow";
-import { Choices, Empty, Loading, PageHeading, Problem } from "@/components/ui";
+import { GameCard } from "@/components/GameCard";
+import { PickCard, PickGrid } from "@/components/PickCard";
+import { SiteComparison } from "@/components/SiteComparison";
+import { DayTabs, Empty, Loading, Problem } from "@/components/ui";
+import { ValueBets } from "@/components/ValueBets";
 import { buildUrl, useApi } from "@/lib/api";
-import { day, easternDate } from "@/lib/format";
-import type { Item, ItemList, Performance, PredictedMatch } from "@/lib/types";
+import { day, percent } from "@/lib/format";
+import type {
+  BestBets,
+  Item,
+  ItemList,
+  Performance,
+  PredictedMatch,
+  StatsPerformance,
+} from "@/lib/types";
 
-type Sort = "-confidence" | "startsAt";
-type Range = "0" | "2" | "6";
-
-export default function PicksPage() {
-  const [sort, setSort] = useState<Sort>("-confidence");
-  const [range, setRange] = useState<Range>("2");
-
-  const picks = useApi<ItemList<PredictedMatch>>(
-    buildUrl("/v2/predictions/upcoming", {
-      sort,
-      dateTo: easternDate(Number(range)),
-      pageSize: 100,
-    }),
+export default function TodayPage() {
+  const [date, setDate] = useState("");
+  const bets = useApi<Item<BestBets>>(buildUrl("/v2/predictions/best-bets", { date }));
+  const body = bets.body?.data;
+  const shown = body?.gameDate ?? null;
+  const games = useApi<ItemList<PredictedMatch>>(
+    shown &&
+      buildUrl("/v2/predictions/upcoming", { dateFrom: shown, dateTo: shown, pageSize: 100 }),
   );
-  const performance = useApi<Item<Performance>>(buildUrl("/v2/predictions/performance"));
-  const groups = performance.body?.data.byConfidence ?? [];
-  const matches = picks.body?.data ?? [];
-  const byDate = Object.entries(Object.groupBy(matches, (match) => match.gameDate));
+  const stats = useApi<Item<StatsPerformance>>(
+    buildUrl("/v2/predictions/player-stats/performance"),
+  );
+  const winners = useApi<Item<Performance>>(buildUrl("/v2/predictions/performance"));
+
+  if (bets.error) return <Problem message={bets.error} onRetry={bets.retry} />;
+  if (!body) return <Loading cards={6} />;
+  if (shown === null) {
+    return <Empty>No games are scheduled in the next 7 days.</Empty>;
+  }
+  const record = body.playerRecord;
+  const players = body.players.toSorted((a, b) => b.confidence - a.confidence);
 
   return (
-    <>
-      <PageHeading title="Upcoming picks">
-        The big number is the model&apos;s chance that its pick wins. A strong pick is a likely
-        winner, which isn&apos;t the same as a good bet.
-      </PageHeading>
-
-      <div className="mb-6 flex flex-wrap gap-x-6 gap-y-3">
-        <Choices
-          label="Order"
-          value={sort}
-          onChange={setSort}
-          options={[
-            { value: "-confidence", label: "Strongest first" },
-            { value: "startsAt", label: "By date" },
-          ]}
-        />
-        <Choices
-          label="Games"
-          value={range}
-          onChange={setRange}
-          options={[
-            { value: "0", label: "Today" },
-            { value: "2", label: "Next 3 days" },
-            { value: "6", label: "Next 7 days" },
-          ]}
-        />
+    <div className={bets.loading ? "opacity-60" : ""}>
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+        <h1 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">
+          {day(shown, "long")}
+        </h1>
+        <DayTabs days={body.availableDates} value={shown} onChange={setDate} />
       </div>
 
-      {picks.error && <Problem message={picks.error} onRetry={picks.retry} />}
-      {picks.loading && !picks.body && <Loading />}
-      {picks.body && (
-        <div className={picks.loading ? "opacity-60" : ""}>
-          {matches.length === 0 && (
-            <Empty>No games are scheduled for these days. Try a longer range.</Empty>
-          )}
-          {sort === "startsAt" ? (
-            byDate.map(([date, games]) => (
-              <section key={date} className="mb-8">
-                <h2 className="mb-3 text-lg font-semibold">{day(date, "long")}</h2>
-                <ul>
-                  {games?.map((match) => (
-                    <PickRow key={match.id} match={match} groups={groups} showDate={false} />
-                  ))}
-                </ul>
-              </section>
-            ))
-          ) : (
-            <ul>
-              {matches.map((match) => (
-                <PickRow key={match.id} match={match} groups={groups} showDate />
-              ))}
-            </ul>
-          )}
-        </div>
+      <dl className="mt-6 mb-10 grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-2">
+        <Record
+          name="Past best picks right"
+          rate={record.accuracy}
+          detail={`${record.correct.toLocaleString("en-US")} of ${record.picks.toLocaleString("en-US")}, against each player's average. Expect less against a sportsbook's lines.`}
+        />
+        <Record
+          name="Past winners right"
+          rate={winners.body?.data.accuracy ?? null}
+          detail={
+            winners.body
+              ? `${winners.body.data.correct.toLocaleString("en-US")} of ${winners.body.data.gamesTested.toLocaleString("en-US")} games the model hadn't seen.`
+              : ""
+          }
+        />
+      </dl>
+
+      {body.oddsLoadedAt && (
+        <>
+          <ValueBets bets={body.valueBets} loadedAt={body.oddsLoadedAt} />
+          <SiteComparison key={shown} date={shown} />
+        </>
       )}
-    </>
+
+      <section aria-labelledby="best" className="mb-14">
+        <h2 id="best" className="font-display text-3xl font-semibold">
+          Best player picks
+        </h2>
+        <p className="mt-1 mb-5 max-w-2xl text-muted">
+          Up to ten picks a day with at least a 70% chance, most likely first. Lines sit just above
+          each player&apos;s average, so unders are more common.
+        </p>
+        {body.players.length === 0 && (
+          <Empty>No picks are strong enough this day. Later days fill in as news arrives.</Empty>
+        )}
+        <PickGrid key={shown}>
+          {players.map((item, index) => (
+            <PickCard
+              key={item.player.id}
+              item={item}
+              rank={index + 1}
+              cushion={body.cushion}
+              groups={
+                stats.body?.data.stats.find((past) => past.stat === item.stat)?.byConfidence ?? []
+              }
+            />
+          ))}
+        </PickGrid>
+      </section>
+
+      <section aria-labelledby="games">
+        <h2 id="games" className="font-display text-3xl font-semibold">
+          Games
+        </h2>
+        <p className="mt-1 mb-5 max-w-2xl text-muted">
+          Heard that someone is out? Open the game and mark them to update every pick.
+        </p>
+        {games.error && <Problem message={games.error} onRetry={games.retry} />}
+        {games.loading && !games.body && <Loading cards={3} />}
+        <ul className="grid gap-4 md:grid-cols-2">
+          {games.body?.data.map((match) => (
+            <GameCard
+              key={match.id}
+              match={match}
+              cushion={body.cushion}
+              groups={winners.body?.data.byConfidence ?? []}
+            />
+          ))}
+        </ul>
+      </section>
+      <p className="mt-10 text-sm text-muted">
+        A likely pick isn&apos;t always a good bet: the odds have to pay enough for the risk. Open a
+        card to check them. <Link href="/results/" className="underline">See past results</Link>.
+      </p>
+    </div>
+  );
+}
+
+function Record(props: { name: string; rate: number | null; detail: string }) {
+  return (
+    <div className="flex items-center gap-4 bg-surface p-4">
+      <dd className="font-display text-4xl font-semibold tabular-nums">
+        {props.rate === null ? "–" : percent(props.rate, 1)}
+      </dd>
+      <dt>
+        <span className="font-medium">{props.name}</span>
+        <span className="block text-sm text-muted">{props.detail}</span>
+      </dt>
+    </div>
   );
 }

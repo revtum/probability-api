@@ -16,6 +16,7 @@ from app.database.models import (
     Lineup,
     Player,
     PlayerGame,
+    PlayerShare,
     StatProjection,
     Team,
 )
@@ -426,7 +427,7 @@ def best_bets_record(session: Session) -> tuple[int, int, float]:
 
 
 def recent_box_scores(session: Session, player_ids: set[int]) -> dict[int, list[PlayerGame]]:
-    """Each player's last 5 games, newest first."""
+    """Each player's last 10 games, newest first."""
     position = (
         func.row_number()
         .over(partition_by=PlayerGame.player_id, order_by=(Game.date.desc(), Game.id.desc()))
@@ -441,13 +442,24 @@ def recent_box_scores(session: Session, player_ids: set[int]) -> dict[int, list[
     rows = session.scalars(
         select(PlayerGame)
         .join(ranked, ranked.c.id == PlayerGame.id)
-        .where(ranked.c.position <= 5)
+        .where(ranked.c.position <= 10)
         .order_by(ranked.c.position)
     )
     result = defaultdict(list)
     for row in rows:
         result[row.player_id].append(row)
     return result
+
+
+def list_shares(session: Session, game_id: int) -> list[tuple[PlayerShare, str]]:
+    """What each regular brings to an upcoming game's teams, with their names."""
+    rows = session.execute(
+        select(PlayerShare, Player.name)
+        .join(Player, Player.id == PlayerShare.player_id)
+        .where(PlayerShare.game_id == game_id)
+        .order_by(PlayerShare.id)
+    )
+    return [(share, name) for share, name in rows]
 
 
 def get_projection(

@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
-import { plural } from "@/lib/format";
+import { plural, shortDay } from "@/lib/format";
 import type { PageMeta } from "@/lib/types";
 
 export function PageHeading({ title, children }: { title: string; children: ReactNode }) {
   return (
     <header className="mb-6 max-w-2xl">
-      <h1 className="font-display text-4xl font-semibold tracking-tight">{title}</h1>
+      <h1 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">{title}</h1>
       <p className="mt-2 text-muted">{children}</p>
     </header>
   );
@@ -63,11 +63,42 @@ export function Select(props: {
   );
 }
 
-export function Loading() {
+/** Gray boxes in place of cards, or just the word if cards isn't given. */
+export function Loading({ cards = 0 }: { cards?: number }) {
   return (
-    <p role="status" className="py-10 text-muted">
-      Loading…
-    </p>
+    <div role="status" className={cards ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3" : ""}>
+      <p className={cards ? "sr-only" : "py-10 text-muted"}>Loading…</p>
+      {Array.from({ length: cards }, (_, index) => (
+        <div key={index} className="skeleton h-72 rounded-lg border border-line bg-surface" />
+      ))}
+    </div>
+  );
+}
+
+/** One button for each day with games. */
+export function DayTabs(props: {
+  days: string[];
+  value: string;
+  onChange: (day: string) => void;
+}) {
+  return (
+    <div role="group" aria-label="Day" className="flex max-w-full gap-1.5 overflow-x-auto pb-1">
+      {props.days.map((item) => {
+        const [weekday, date] = shortDay(item);
+        return (
+          <button
+            key={item}
+            type="button"
+            aria-pressed={item === props.value}
+            onClick={() => props.onChange(item)}
+            className="min-w-14 rounded-md border border-line bg-surface px-3 py-1.5 text-center text-muted hover:text-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-page"
+          >
+            <span className="block text-xs">{weekday}</span>
+            <span className="block font-display text-xl leading-tight font-semibold">{date}</span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 

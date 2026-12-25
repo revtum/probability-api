@@ -12,6 +12,8 @@ def client(tmp_path):
     (tmp_path / "index.html").write_text("picks page")
     (tmp_path / "results").mkdir()
     (tmp_path / "results" / "index.html").write_text("results page")
+    (tmp_path / "results" / "__next.results").mkdir()
+    (tmp_path / "results" / "__next.results" / "__PAGE__.txt").write_text("page data")
     (tmp_path / "_next").mkdir()
     (tmp_path / "_next" / "app.js").write_text("code")
     app = FastAPI()
@@ -31,12 +33,17 @@ def client(tmp_path):
         ("/results/", "results page"),
         ("/results", "results page"),
         ("/_next/app.js", "code"),
+        ("/results/__next.results.__PAGE__.txt", "page data"),
     ],
 )
 def test_pages_are_served(client, path, text):
     response = client.get(path)
 
     assert (response.status_code, response.text) == (200, text)
+
+
+def test_browsers_can_ask_if_a_page_exists(client):
+    assert client.head("/").status_code == 200
 
 
 def test_api_errors_are_not_replaced_by_the_website(client):

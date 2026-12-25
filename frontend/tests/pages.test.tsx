@@ -1,9 +1,9 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import BestBetsPage from "@/app/best-bets/page";
+import GamePage from "@/app/game/page";
 import MatchupPage from "@/app/matchup/page";
-import PicksPage from "@/app/page";
+import TodayPage from "@/app/page";
 import PlayersPage from "@/app/players/page";
 import ResultsPage from "@/app/results/page";
 // Real responses saved from the API, so these tests fail if the two sides stop matching.
@@ -24,6 +24,7 @@ const ANSWERS: Record<string, unknown> = {
   "/v2/predictions/player-stats": examples.playerStats,
   "/v2/predictions/best-bets": examples.bestBets,
   "/v2/predictions/player-stats/line": examples.statLine,
+  "/v2/predictions/player-stats/lineup": examples.lineup,
   "/v2/predictions/player-stats/history": examples.statsHistory,
   "/v2/predictions/player-stats/performance": examples.statsPerformance,
 };
@@ -44,26 +45,31 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const heading = (pick: string, line: number) =>
+  `${pick === "over" ? "Over" : "Under"} ${line}`;
 const lastRequest = (path: string) => requests.filter((url) => url.pathname === path).at(-1);
 
-it("shows an upcoming pick with its confidence", async () => {
-  render(<PicksPage />);
+it("shows the day's best picks and its games", async () => {
+  render(<TodayPage />);
+  const { gameDate, players } = examples.bestBets.data;
   const [match] = examples.upcoming.data;
   const picked = match.prediction.pick === "home" ? match.home : match.away;
 
-  expect(await screen.findByText(picked.name)).toBeTruthy();
-  expect(screen.getByText(`${(match.prediction.confidence * 100).toFixed(0)}%`)).toBeTruthy();
-  expect(lastRequest("/v2/predictions/upcoming")?.searchParams.get("sort")).toBe("-confidence");
+  expect(await screen.findByRole("heading", { name: players[0].player.name })).toBeTruthy();
+  expect(screen.getByText(`${(players[0].confidence * 100).toFixed(0)}%`)).toBeTruthy();
+  expect(await screen.findByText(`Check odds for ${picked.shortName}`)).toBeTruthy();
+  const query = lastRequest("/v2/predictions/upcoming")?.searchParams;
+  expect([query?.get("dateFrom"), query?.get("dateTo")]).toEqual([gameDate, gameDate]);
 });
 
 it("explains when the API is off, and can try again", async () => {
   failing = true;
-  render(<PicksPage />);
+  render(<TodayPage />);
   expect(await screen.findByText(/Can't reach the API/)).toBeTruthy();
 
   failing = false;
   await userEvent.click(screen.getByRole("button", { name: "Try again" }));
-  expect(await screen.findByText(/to beat/)).toBeTruthy();
+  expect(await screen.findByText("Best player picks")).toBeTruthy();
 });
 
 it("shows accuracy and past predictions", async () => {
@@ -112,7 +118,7 @@ it("names important players who are out or questionable", async () => {
     away: [player("Maybe Playing", "questionable", 28)],
   };
   ANSWERS["/v2/predictions/upcoming"] = { ...examples.upcoming, data: [{ ...match, absences }] };
-  render(<PicksPage />);
+  render(<TodayPage />);
 
   expect(await screen.findByText(/Big Star out/)).toBeTruthy();
   expect(screen.getByText(/Maybe Playing questionable/)).toBeTruthy();
@@ -124,17 +130,17 @@ it("shows a player's pick, then checks a line typed by the user", async () => {
   render(<PlayersPage />);
   const [item] = examples.playerStats.data;
   const input = await screen.findByLabelText(`Points line for ${item.player.name}`);
-  expect(screen.getByText(new RegExp(`${item.pick} ${item.line} points`))).toBeTruthy();
+  expect(screen.getByText(heading(item.pick, item.line))).toBeTruthy();
   expect(lastRequest("/v2/predictions/player-stats/line")).toBeUndefined();
   expect(await screen.findByText(/Past picks like this/)).toBeTruthy();
 
   await userEvent.clear(input);
   expect(screen.getByText(/Use a line from/)).toBeTruthy();
-  expect(screen.queryByText(new RegExp(`${item.pick} ${item.line} points`))).toBeNull();
+  expect(screen.queryByText(heading(item.pick, item.line))).toBeNull();
 
   const { line, pick } = examples.statLine.data;
   await userEvent.type(input, String(line));
-  expect(await screen.findByText(new RegExp(`${pick} ${line} points`))).toBeTruthy();
+  expect(await screen.findByText(heading(pick, line))).toBeTruthy();
   expect(screen.queryByText(/Past picks like this/)).toBeNull();
   const query = lastRequest("/v2/predictions/player-stats/line")?.searchParams;
   expect([query?.get("playerId"), query?.get("line")]).toEqual([
@@ -169,9 +175,9 @@ it("changes the stat, and compares every stat", async () => {
 });
 
 it("says whether typed odds are worth it", async () => {
-  render(<BestBetsPage />);
+  render(<TodayPage />);
   const [bet] = examples.bestBets.data.players;
-  const input = await screen.findByLabelText(`Odds for ${bet.player.name}`);
+  const input = await screen.findByLabelText(new RegExp(`Odds for ${bet.player.name}`));
 
   await userEvent.type(input, "+300");
   expect(screen.getByText("Worth considering.")).toBeTruthy();
@@ -199,7 +205,7 @@ it("lists bets at real sportsbook odds, and warns about big disagreements", asyn
   };
   const loaded = { oddsLoadedAt: "2026-12-25T15:00:00Z", valueBets: [valueBet] };
   ANSWERS["/v2/predictions/best-bets"] = { data: { ...examples.bestBets.data, ...loaded } };
-  render(<BestBetsPage />);
+  render(<TodayPage />);
 
   expect((await screen.findAllByText("+120")).length).toBeGreaterThan(0);
   expect(screen.getAllByText(/Test Book/).length).toBeGreaterThan(0);
@@ -209,4 +215,32 @@ it("lists bets at real sportsbook odds, and warns about big disagreements", asyn
   expect(screen.getByText("Skip Him")).toBeTruthy();
   expect(screen.getByText(/Big disagreement/)).toBeTruthy();
   ANSWERS["/v2/predictions/best-bets"] = examples.bestBets;
+});
+
+it("redoes a game's picks when a player is marked out", async () => {
+  window.history.replaceState(null, "", "/game/?id=7");
+  render(<GamePage />);
+  const [first] = examples.lineup.data.roster;
+  const buttons = await screen.findByRole("group", { name: first.player.name });
+  const asked = () => lastRequest("/v2/predictions/player-stats/lineup")?.searchParams;
+  expect([asked()?.get("matchId"), asked()?.get("out")]).toEqual(["7", null]);
+
+  await userEvent.click(within(buttons).getByRole("button", { name: "Out" }));
+  expect(asked()?.get("out")).toBe(String(first.player.id));
+
+  await userEvent.click(await screen.findByRole("button", { name: "Reset to injury report" }));
+  expect(asked()?.get("out")).toBeNull();
+});
+
+it("shows how a projection changed", async () => {
+  const [pick] = examples.lineup.data.picks;
+  const changed = { ...pick, projection: 21.4, projectionBefore: 18.5, isStrong: true };
+  ANSWERS["/v2/predictions/player-stats/lineup"] = {
+    data: { ...examples.lineup.data, picks: [changed] },
+  };
+  window.history.replaceState(null, "", "/game/?id=7");
+  render(<GamePage />);
+
+  expect(await screen.findByText(/Was 18.5 before your changes/)).toBeTruthy();
+  ANSWERS["/v2/predictions/player-stats/lineup"] = examples.lineup;
 });

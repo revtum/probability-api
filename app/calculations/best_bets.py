@@ -16,7 +16,9 @@ from app.calculations.odds import OddsFormat, remove_margin, to_decimal
 from app.calculations.player_stats import Stat, line_chances
 
 PICKS_PER_DAY = 10
-MIN_CHANCE = 0.6
+MIN_CHANCE = 0.7
+# For winners, which are listed with every other game.
+MIN_WINNER_CHANCE = 0.6
 MIN_SEASON_GAMES = 10
 # Sportsbooks mostly offer lines for regular scorers.
 MIN_POINTS_AVERAGE = 10

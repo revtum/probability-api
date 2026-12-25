@@ -142,9 +142,36 @@ class CompareOddsParams(PageParams, BestBetsParams):
     page_size: int = Field(100, ge=1, le=500)
 
 
-class StatLineParams(NoParams):
-    stat: Stat
+def _read_ids(value: str) -> set[int]:
+    return {int(item) for item in value.split(",") if item}
+
+
+class LineupParams(NoParams):
     match_id: int = Field(ge=1, le=MAX_ID)
+    out: str = Field(
+        "",
+        max_length=400,
+        pattern=r"^(\d{1,9}(,\d{1,9})*)?$",
+        description="Player IDs you know are out, such as 12,57.",
+    )
+    playing: str = Field(
+        "",
+        max_length=400,
+        pattern=r"^(\d{1,9}(,\d{1,9})*)?$",
+        description="Player IDs you know are playing. out wins if a player is in both.",
+    )
+
+    @property
+    def out_ids(self) -> set[int]:
+        return _read_ids(self.out)
+
+    @property
+    def playing_ids(self) -> set[int]:
+        return _read_ids(self.playing) - self.out_ids
+
+
+class StatLineParams(LineupParams):
+    stat: Stat
     player_id: int = Field(ge=1, le=MAX_ID)
     line: float = Field(
         ge=0.5, le=100, multiple_of=0.5, description="Such as 24.5. Whole numbers can tie."

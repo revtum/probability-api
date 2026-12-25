@@ -40,6 +40,9 @@ class PlayerLine:
     impact: float
     # Every stat for the game, if projections need them.
     stats: Mapping[str, int] = field(default_factory=dict)
+    # Attempted.
+    shots: int = 0
+    free_throws: int = 0
 
 
 @dataclass(frozen=True)
@@ -52,6 +55,9 @@ class LineupGame:
     # None if the game hasn't been played, or its player stats are missing.
     home_players: list[PlayerLine] | None
     away_players: list[PlayerLine] | None
+    # The home score minus the away score.
+    margin: int = 0
+    is_playoffs: bool = False
 
 
 @dataclass(frozen=True)

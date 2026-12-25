@@ -9,7 +9,7 @@ import { Nav } from "@/components/Nav";
 
 export const metadata: Metadata = {
   title: "Probability: NBA predictions",
-  description: "NBA win predictions, checked against real results.",
+  description: "NBA player and win predictions, checked against real results.",
 };
 
 export default function Layout({ children }: { children: ReactNode }) {
@@ -17,15 +17,17 @@ export default function Layout({ children }: { children: ReactNode }) {
     <html lang="en">
       <body>
         <Nav />
-        <main className="mx-auto max-w-5xl px-4 py-8">{children}</main>
-        <footer className="mx-auto max-w-5xl px-4 pb-10 text-sm text-muted">
-          Predictions are estimates from past scores, player stats and the latest loaded injury
-          report, not guarantees. Questionable players are expected to play. They haven&apos;t been
-          compared with bookmakers&apos; odds. Player data:{" "}
-          <a href="https://github.com/sportsdataverse/sportsdataverse-data" className="underline">
-            SportsDataverse
-          </a>{" "}
-          (CC BY 4.0).
+        <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
+        <footer className="mx-auto mt-6 max-w-6xl border-t border-line px-4 py-6 text-sm text-muted">
+          <p className="max-w-3xl">
+            Predictions are estimates from past games and the latest loaded injury report, not
+            guarantees. Any bet can lose, so only bet what you can afford to lose. If it stops being
+            fun, call 1-800-GAMBLER in the US. Player data:{" "}
+            <a href="https://github.com/sportsdataverse/sportsdataverse-data" className="underline">
+              SportsDataverse
+            </a>{" "}
+            (CC BY 4.0).
+          </p>
         </footer>
       </body>
     </html>

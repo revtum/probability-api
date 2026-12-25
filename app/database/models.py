@@ -158,10 +158,33 @@ class StatProjection(Base):
     # The line shown first, just above the season average, and the chance of beating it.
     line: Mapped[float]
     over_probability: Mapped[float]
+    # How the projection's logarithm changes when all of the team's minutes, or all of this
+    # stat, go missing. Used when somebody is marked as out.
+    minutes_effect: Mapped[float]
+    share_effect: Mapped[float]
     # 1 for the day's most useful pick, and None if it isn't one of them.
     best_bet_rank: Mapped[int | None]
     # Copied here so past projections are quick to check. None until the game is finished.
     actual: Mapped[int | None]
+
+
+class PlayerShare(Base):
+    """What a regular usually brings to their team, for one upcoming game and one stat."""
+
+    __tablename__ = "player_shares"
+    __table_args__ = (UniqueConstraint("game_id", "player_id", "stat"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    game_id: Mapped[int] = mapped_column(ForeignKey("games.id"))
+    team_id: Mapped[int] = mapped_column(ForeignKey("teams.id"))
+    player_id: Mapped[int] = mapped_column(ForeignKey("players.id"))
+    stat: Mapped[str] = mapped_column(String(30))
+    # The chance of missing the game that projections already include.
+    miss_chance: Mapped[float]
+    usual_minutes: Mapped[float]
+    # Shares of the team's minutes and of its total for the stat, 0 to 1.
+    minutes_share: Mapped[float]
+    stat_share: Mapped[float]
 
 
 class BettingOdds(Base):

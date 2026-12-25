@@ -30,6 +30,7 @@ EXAMPLE_NAMES = {
     "/v2/predictions/best-bets": "bestBets",
     "/v2/predictions/best-bets/compare": "compareOdds",
     "/v2/predictions/player-stats/line": "statLine",
+    "/v2/predictions/player-stats/lineup": "lineup",
     "/v2/predictions/player-stats/history": "statsHistory",
     "/v2/predictions/player-stats/performance": "statsPerformance",
 }

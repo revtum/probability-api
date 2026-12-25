@@ -2,27 +2,31 @@
 
 :root {
   color-scheme: light;
-  --page: #f4f5f4;
+  --page: #f3f4f5;
   --surface: #ffffff;
-  --ink: #191919;
-  --muted: #5e5e5e;
-  --line: #dcdddc;
-  --track: #dfe1e0;
-  --pick: #257de0;
-  --good: #0aac23;
-  --bad: #dc3c3d;
+  --raised: #f3f4f5;
+  --ink: #15171a;
+  --muted: #595e66;
+  --line: #dcdfe3;
+  --track: #d5d9de;
+  --pick: #1f74d6;
+  --good: #0b8a26;
+  --bad: #cf2f33;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --page: #101110;
-    --surface: #191919;
-    --ink: #efefef;
-    --muted: #a3a3a3;
-    --line: #323332;
-    --track: #3a3b3a;
-    --pick: #338ced;
+    --page: #0e1012;
+    --surface: #17191c;
+    --raised: #202327;
+    --ink: #f1f2f3;
+    --muted: #a2a8b0;
+    --line: #2b2f34;
+    --track: #3b4047;
+    --pick: #3f94f2;
+    --good: #2fbf4f;
+    --bad: #f0605f;
   }
 }
 
@@ -30,6 +34,7 @@
 @theme inline {
   --color-page: var(--page);
   --color-surface: var(--surface);
+  --color-raised: var(--raised);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
@@ -52,6 +57,29 @@ body {
   outline-offset: 2px;
 }
 
-button:not(:disabled) {
+button:not(:disabled),
+summary {
   cursor: pointer;
+}
+
+/* The app draws its own arrow, so it can sit on the right. */
+summary {
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+details[open] > summary .arrow {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    animation: skeleton 1.4s ease-in-out infinite;
+  }
+  @keyframes skeleton {
+    50% {
+      opacity: 0.45;
+    }
+  }
 }

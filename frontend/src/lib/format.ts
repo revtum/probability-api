@@ -19,6 +19,13 @@ export function day(date: string, style: "long" | "short" = "short"): string {
   }).format(new Date(`${date}T00:00:00Z`));
 }
 
+/** ["Fri", "25"] for "2026-12-25". */
+export function shortDay(date: string): [string, string] {
+  const time = new Date(`${date}T00:00:00Z`);
+  const weekday = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "UTC" });
+  return [weekday.format(time), String(time.getUTCDate())];
+}
+
 /** The start time where the viewer is, such as "7:30 PM". */
 export function localTime(startsAt: string | null): string {
   if (startsAt === null) return "Time not set";

@@ -7,20 +7,25 @@ from fastapi import APIRouter, HTTPException, Query
 from app.database import queries
 from app.errors import InvalidParameterError
 from app.presentation.common import present_season
+from app.presentation.lineup import LineupChanges, present_lineup_picks, present_roster
+from app.presentation.matches import present_predicted_match
 from app.presentation.player_stats import (
     present_checked_stat,
     present_line,
     present_stats_performance,
     present_upcoming_stat,
 )
-from app.routes.dependencies import DatabaseSession, Today
+from app.providers.base import SCHEDULED
+from app.routes.dependencies import Current, DatabaseSession, Today
 from app.routes.v2.params import (
+    LineupParams,
     StatLineParams,
     StatsHistoryParams,
     StatsPerformanceParams,
     UpcomingStatsParams,
 )
 from app.schemas.v2.common import Item, ItemList
+from app.schemas.v2.lineup import GameLineup
 from app.schemas.v2.player_stats import (
     CheckedPlayerStat,
     StatLine,
@@ -77,13 +82,49 @@ def list_player_stats(
 def check_line(
     session: DatabaseSession, params: Annotated[StatLineParams, Query()]
 ) -> Item[StatLine]:
-    """The chance of a player going over, under or exactly a line you choose."""
+    """The chance of a player going over, under or exactly a line you choose. Say who is
+    out or playing if you know more than the injury report."""
     projection = queries.get_projection(session, params.match_id, params.player_id, params.stat)
     if projection is None:
         raise HTTPException(
             status_code=404, detail="There is no projection for this player and stat in this match"
         )
-    return Item(data=present_line(params.stat, projection.projection, params.line))
+    value = projection.projection
+    if params.out or params.playing:
+        shares = [share for share, _ in queries.list_shares(session, params.match_id)]
+        value = LineupChanges(shares, params.out_ids, params.playing_ids).projection(projection)
+    return Item(data=present_line(params.stat, value, params.line))
+
+
+@router.get(
+    "/lineup",
+    summary="Say who is out",
+)
+def get_lineup(
+    session: DatabaseSession, current: Current, params: Annotated[LineupParams, Query()]
+) -> Item[GameLineup]:
+    """One upcoming game's players and picks. Mark players as out or playing to redo every
+    projection, because knowing who is missing helps more than anything else.
+
+    Players who are out on the injury report have no projections, even if you say they're
+    playing. Marking them still changes their teammates' projections.
+    """
+    game = queries.get_game(session, params.match_id)
+    if game is None or game.status != SCHEDULED:
+        raise HTTPException(status_code=404, detail="There is no upcoming match with this ID")
+    shares = queries.list_shares(session, game.id)
+    changes = LineupChanges(
+        [share for share, _ in shares], params.out_ids, params.playing_ids
+    )
+    _, rows = queries.search_stats(session, finished=False, match_id=game.id, limit=2000)
+    recent = queries.recent_box_scores(session, {row.projection.player_id for row in rows})
+    return Item(
+        data=GameLineup(
+            match=present_predicted_match(game, current),
+            roster=present_roster(game, shares, changes),
+            picks=present_lineup_picks(rows, recent, changes),
+        )
+    )
 
 
 @router.get(
