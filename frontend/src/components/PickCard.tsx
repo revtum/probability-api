@@ -20,6 +20,8 @@ export function PickCard(props: {
   lineup?: LineupChoice;
   /** Every sportsbook's line and odds, if they were loaded. */
   sites?: SiteOdds[];
+  /** Swaps this pick for the next best one. */
+  onHide?: () => void;
 }) {
   const { item } = props;
   const [rows, setRows] = useState(() =>
@@ -114,6 +116,15 @@ export function PickCard(props: {
           pick={{ matchId: item.match.id, playerId: item.player.id, stat: item.stat }}
         />
         {error && <p className="mt-3 text-sm">{error}</p>}
+        {props.onHide && (
+          <button
+            type="button"
+            onClick={props.onHide}
+            className="mt-2 w-full py-1.5 text-sm text-muted underline hover:text-ink"
+          >
+            My sportsbook doesn&apos;t have this
+          </button>
+        )}
       </div>
     </li>
   );

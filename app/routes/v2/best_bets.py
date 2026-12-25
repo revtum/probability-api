@@ -33,7 +33,7 @@ def get_best_bets(
 ) -> Item[BestBets]:
     """The most likely winners, and the player picks that say the most beyond a player's
     average. Questionable players are left out. Marking players as out or playing redoes
-    both lists.
+    both lists, and hidden bets are replaced by the next best ones.
 
     A likely pick is only a good bet if the odds pay enough. If sportsbook odds are loaded,
     `valueBets` compares them with the model. Otherwise, compare each pick with the odds
@@ -103,7 +103,7 @@ def _players(
     session: DatabaseSession, date: dt.date, now: dt.datetime, params: BestBetsParams
 ) -> list[BestPlayerBet]:
     changes = None
-    if params.out or params.playing:
+    if params.out or params.playing or params.hide:
         game_ids = set(queries.scheduled_game_ids(session, date))
         shares = [share for share, _ in queries.list_shares(session, game_ids)]
         changes = LineupChanges(shares, params.out_ids, params.playing_ids)
@@ -118,7 +118,7 @@ def _players(
         limit=20_000,
     )
     if changes:
-        rows = rank_changed_bets(rows, changes, params.bets)
+        rows = rank_changed_bets(rows, changes, params.bets, params.hidden_bets)
     rows = [row for row in rows if not queries.has_started(row.game, now)]
     recent = queries.recent_box_scores(session, {row.projection.player_id for row in rows})
     bets = []

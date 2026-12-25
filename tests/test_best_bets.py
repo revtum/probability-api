@@ -193,3 +193,39 @@ def test_marked_players_change_both_lists(client, session):
     ).json()["data"]
     expected = marked["match"]["prediction"]["homeWinProbability"]
     assert home_chance(out=ids["BBB 0"]) == expected
+
+
+def test_hidden_bets_are_replaced_by_the_next_best(client, session):
+    day = TODAY.isoformat()
+    # Two strong picks for the same player. Only the better one is listed.
+    player = session.scalars(
+        select(StatProjection.player_id)
+        .join(Game, Game.id == StatProjection.game_id)
+        .where(Game.date == TODAY, StatProjection.stat == "points")
+        .order_by(StatProjection.projection.desc())
+    ).first()
+    strong = {"projection": 40, "season_average": 14, "line": 14.5, "season_games": 20}
+    for stat, projection in (("points", 40), ("pointsRebounds", 30)):
+        session.execute(
+            update(StatProjection)
+            .where(StatProjection.player_id == player, StatProjection.stat == stat)
+            .values(strong | {"projection": projection, "over_probability": 0.99})
+        )
+    session.commit()
+
+    def stats(hide):
+        response = client.get("/v2/predictions/best-bets", params={"date": day, "hide": hide})
+        assert response.status_code == 200, response.text
+        return [
+            item["stat"]
+            for item in response.json()["data"]["players"]
+            if item["player"]["id"] == player
+        ]
+
+    assert stats("999:points") == ["points"]
+    assert stats(f"{player}:points") == ["pointsRebounds"]
+
+
+@pytest.mark.parametrize("hide", ["12", "12:dunks", "x:points", "12:points,"])
+def test_hidden_bets_must_be_written_correctly(client, hide):
+    assert client.get("/v2/predictions/best-bets", params={"hide": hide}).status_code == 422

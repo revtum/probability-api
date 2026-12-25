@@ -161,6 +161,9 @@ class StatsHistoryParams(PageParams, StatsPerformanceParams):
     sort: Literal["startsAt", "-startsAt", "-confidence"] = "-startsAt"
 
 
+HIDDEN_BET = rf"\d{{1,9}}:({'|'.join(Stat)})"
+
+
 class DayParams(NoParams):
     date: dt.date | None = Field(
         None, description="Defaults to the next day with games, from today in New York."
@@ -173,6 +176,18 @@ class BestBetsParams(DayParams, LineupMarks):
         description='"popular" ranks only points, rebounds, assists, threes and their '
         "combinations, which most sportsbooks offer.",
     )
+    hide: str = Field(
+        "",
+        max_length=4000,
+        pattern=rf"^({HIDDEN_BET}(,{HIDDEN_BET})*)?$",
+        description="Player bets your sportsbook doesn't have, such as 12:steals,57:points. "
+        "The next best ones take their place.",
+    )
+
+    @property
+    def hidden_bets(self) -> set[tuple[int, str]]:
+        pairs = (item.split(":") for item in self.hide.split(",") if item)
+        return {(int(player_id), stat) for player_id, stat in pairs}
 
 
 class CompareOddsParams(PageParams, DayParams):

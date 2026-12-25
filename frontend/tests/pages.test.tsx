@@ -427,16 +427,37 @@ it("forgets marks once their game is over", async () => {
   ANSWERS["/v2/predictions/best-bets"] = examples.bestBets;
 });
 
-it("switches to popular bets, and remembers the choice", async () => {
+it("starts with popular bets, and remembers another choice", async () => {
   render(<TodayPage />);
-  await userEvent.click(await screen.findByRole("button", { name: "Popular bets only" }));
   const asked = () => lastRequest("/v2/predictions/best-bets")?.searchParams.get("bets");
+  await screen.findByText("Best player picks");
   expect(asked()).toBe("popular");
+  await userEvent.click(screen.getByRole("button", { name: "All stats" }));
+  expect(asked()).toBe("all");
   cleanup();
 
   render(<TodayPage />);
   await screen.findByText("Best player picks");
-  expect(asked()).toBe("popular");
+  expect(asked()).toBe("all");
+});
+
+it("swaps a pick the sportsbook doesn't have, and can bring it back", async () => {
+  const gameDate = "2099-01-01";
+  const [bet] = examples.bestBets.data.players;
+  const player = { ...bet, match: { ...bet.match, gameDate } };
+  ANSWERS["/v2/predictions/best-bets"] = {
+    data: { ...examples.bestBets.data, gameDate, players: [player] },
+  };
+  render(<TodayPage />);
+  const asked = () => lastRequest("/v2/predictions/best-bets")?.searchParams.get("hide");
+  await userEvent.click(
+    await screen.findByRole("button", { name: "My sportsbook doesn't have this" }),
+  );
+  expect(asked()).toBe(`${bet.player.id}:${bet.stat}`);
+
+  await userEvent.click(screen.getByRole("button", { name: "Bring back 1 hidden pick" }));
+  expect(asked()).toBeNull();
+  ANSWERS["/v2/predictions/best-bets"] = examples.bestBets;
 });
 
 it("explains a projection in plain words", async () => {

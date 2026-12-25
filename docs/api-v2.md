@@ -2024,7 +2024,7 @@ Real lines are harder to beat.
 
 The most likely winners, and the player picks that say the most beyond a player's
 average. Questionable players are left out. Marking players as out or playing redoes
-both lists.
+both lists, and hidden bets are replaced by the next best ones.
 
 A likely pick is only a good bet if the odds pay enough. If sportsbook odds are loaded,
 `valueBets` compares them with the model. Otherwise, compare each pick with the odds
@@ -2036,6 +2036,7 @@ you're offered.
 | `playing` | text | `` | Player IDs you know are playing. out wins if a player is in both. |
 | `date` | date |  | Defaults to the next day with games, from today in New York. |
 | `bets` | `all`, `popular` | `all` | "popular" ranks only points, rebounds, assists, threes and their combinations, which most sportsbooks offer. |
+| `hide` | text | `` | Player bets your sportsbook doesn't have, such as 12:steals,57:points. The next best ones take their place. |
 
 **`data`:** [BestBets](#bestbets)
 

@@ -169,10 +169,14 @@ def present_lineup_picks(
 
 
 def rank_changed_bets(
-    rows: list[StatRow], changes: LineupChanges, kind: Literal["all", "popular"]
+    rows: list[StatRow],
+    changes: LineupChanges,
+    kind: Literal["all", "popular"],
+    hidden: set[tuple[int, str]],
 ) -> list[StatRow]:
     """The day's best player bets with the changes, best first. rows is every stat for
-    everyone that day, and the rules are the same as after an update."""
+    everyone that day, and the rules are the same as after an update. hidden holds the
+    player and stat of bets to leave out, so the next best ones move up."""
     points = {
         (row.game.id, row.projection.player_id): row.projection.season_average
         for row in rows
@@ -183,6 +187,7 @@ def rank_changed_bets(
         for item in map(changes.apply, rows)
         if item is not None
         and not item.is_questionable
+        and (item.projection.player_id, item.projection.stat) not in hidden
         and (kind == "all" or item.projection.stat in POPULAR_STATS)
     ]
     ranks = rank_best_bets(

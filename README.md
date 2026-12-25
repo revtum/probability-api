@@ -311,9 +311,11 @@ The front page and `/v2/predictions/best-bets` show, for one day:
   rules were chosen on 2023-24 and 2024-25. On later days, 1,729 of 2,340 picks were right
   (73.9%), and the model expected 75.9%. The older model, with a 60% minimum, got 69.7%.
   Part of the rise is the stricter minimum. The lines were season averages.
-- **Popular bets only**: the same rules for just points, rebounds, assists, threes and their
+- **Popular bets** (shown first): the same rules for just points, rebounds, assists, threes and their
   combinations, which most sportsbooks offer. On the same days, 1,527 of 2,142 were right
   (71.3%), and the model expected 75.6%.
+- **My sportsbook doesn't have this**: hides that bet until the day after the game, and the
+  next best pick takes its place. The site can't know what a sportsbook offers without odds.
 - **Your changes**: players you mark on a game's page change these lists too. Your browser
   remembers them until the day after the game.
 - **Why**: each card lists what moves the projection away from the player's average. These

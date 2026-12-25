@@ -9,7 +9,8 @@ import { Choices, DayTabs, Empty, Loading, Problem } from "@/components/ui";
 import { ValueBets } from "@/components/ValueBets";
 import { YourChanges } from "@/components/YourChanges";
 import { buildUrl, useApi } from "@/lib/api";
-import { day, easternDate, percent, timeAgo } from "@/lib/format";
+import { day, easternDate, percent, plural, timeAgo } from "@/lib/format";
+import { useHidden } from "@/lib/useHidden";
 import { lineupOf, useMarks } from "@/lib/useMarks";
 import { useStored } from "@/lib/useStored";
 import type {
@@ -25,16 +26,23 @@ import type {
 
 export default function TodayPage() {
   const [date, setDate] = useState("");
-  const [kind, setKind] = useStored<"all" | "popular">("bets", "all");
+  const [kind, setKind] = useStored<"all" | "popular">("bets", "popular");
   const { marks, clear } = useMarks();
   // Without a chosen date, the API picks the next day with games.
   const [nextDay, setNextDay] = useState("");
   const dayMarks = marks.filter((mark) => mark.gameDate === (date || nextDay));
   const lineup = lineupOf(dayMarks);
+  const { hidden, hide, showAgain } = useHidden();
+  const dayHidden = hidden.filter((bet) => bet.gameDate === (date || nextDay));
   const lineupFor = (matchId: number) =>
     lineupOf(dayMarks.filter((mark) => mark.matchId === matchId));
   const bets = useApi<Item<BestBets>>(
-    buildUrl("/v2/predictions/best-bets", { date, bets: kind, ...lineup }),
+    buildUrl("/v2/predictions/best-bets", {
+      date,
+      bets: kind,
+      ...lineup,
+      hide: dayHidden.map((bet) => `${bet.playerId}:${bet.stat}`).join(","),
+    }),
   );
   const body = bets.body?.data;
   const shown = body?.gameDate ?? null;
@@ -126,15 +134,25 @@ export default function TodayPage() {
             value={kind}
             onChange={setKind}
             options={[
+              { value: "popular", label: "Popular bets" },
               { value: "all", label: "All stats" },
-              { value: "popular", label: "Popular bets only" },
             ]}
           />
-          {kind === "popular" && (
-            <p className="mt-2 text-sm text-muted">
-              Points, rebounds, assists, threes and their combinations, which most sportsbooks
-              offer. The record above is for these bets.
-            </p>
+          <p className="mt-2 max-w-2xl text-sm text-muted">
+            {kind === "popular"
+              ? "Points, rebounds, assists, threes and their combinations, which most sportsbooks offer. The record above is for these bets."
+              : "Includes steals, blocks, turnovers, shots made and free throws made, which many sportsbooks don't offer."}{" "}
+            Can&apos;t find one? Choose &quot;My sportsbook doesn&apos;t have this&quot; on its card
+            to swap it for the next best pick.
+          </p>
+          {dayHidden.length > 0 && (
+            <button
+              type="button"
+              onClick={() => showAgain(shown)}
+              className="mt-2 text-sm underline hover:text-muted"
+            >
+              Bring back {plural(dayHidden.length, "hidden pick")}
+            </button>
           )}
         </div>
         {body.players.length === 0 && (
@@ -144,8 +162,11 @@ export default function TodayPage() {
           {players.map((item, index) => (
             <PickCard
               // The boxes start again when the odds arrive.
-              key={`${item.player.id}-${compared.body !== null}`}
+              key={`${item.player.id}-${item.stat}-${compared.body !== null}`}
               item={item}
+              onHide={() =>
+                hide({ playerId: item.player.id, stat: item.stat, gameDate: item.match.gameDate })
+              }
               sites={sitesFor(item.match.id, item.player.id, item.stat)}
               lineup={lineupFor(item.match.id)}
               rank={index + 1}
