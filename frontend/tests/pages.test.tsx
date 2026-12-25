@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import GamePage from "@/app/game/page";
 import MatchupPage from "@/app/matchup/page";
 import TodayPage from "@/app/page";
+import PicksPage from "@/app/picks/page";
 import PlayersPage from "@/app/players/page";
 import ResultsPage from "@/app/results/page";
 // Real responses saved from the API, so these tests fail if the two sides stop matching.
@@ -11,6 +12,7 @@ import examples from "../../app/routes/v2/examples.json";
 
 let requests: URL[];
 let failing: boolean;
+let sent: { method: string; path: string; body: unknown }[];
 
 const ANSWERS: Record<string, unknown> = {
   "/v2/predictions/upcoming": examples.upcoming,
@@ -21,6 +23,8 @@ const ANSWERS: Record<string, unknown> = {
   },
   "/v2/predictions/matchup": examples.matchup,
   "/v2/teams": examples.teams,
+  "/v2/picks": examples.picks,
+  "/v2/picks/summary": examples.pickSummary,
   "/v2/predictions/player-stats": examples.playerStats,
   "/v2/predictions/best-bets": examples.bestBets,
   "/v2/predictions/player-stats/line": examples.statLine,
@@ -32,8 +36,16 @@ const ANSWERS: Record<string, unknown> = {
 beforeEach(() => {
   requests = [];
   failing = false;
-  vi.stubGlobal("fetch", async (address: string) => {
+  sent = [];
+  vi.stubGlobal("fetch", async (address: string, options?: RequestInit) => {
     const url = new URL(address, "http://test");
+    if (options?.method) {
+      const body = options.body ? JSON.parse(String(options.body)) : null;
+      sent.push({ method: options.method, path: url.pathname, body });
+      return options.method === "DELETE"
+        ? new Response(null, { status: 204 })
+        : Response.json(examples.savedPick, { status: 201 });
+    }
     requests.push(url);
     if (failing) throw new TypeError("Failed to fetch");
     return Response.json(ANSWERS[url.pathname]);
@@ -57,7 +69,7 @@ it("shows the day's best picks and its games", async () => {
 
   expect(await screen.findByRole("heading", { name: players[0].player.name })).toBeTruthy();
   expect(screen.getByText(`${(players[0].confidence * 100).toFixed(0)}%`)).toBeTruthy();
-  expect(await screen.findByText(`Check odds for ${picked.shortName}`)).toBeTruthy();
+  expect(await screen.findByText(`Check odds or save ${picked.shortName}`)).toBeTruthy();
   const query = lastRequest("/v2/predictions/upcoming")?.searchParams;
   expect([query?.get("dateFrom"), query?.get("dateTo")]).toEqual([gameDate, gameDate]);
 });
@@ -243,4 +255,61 @@ it("shows how a projection changed", async () => {
 
   expect(await screen.findByText(/Was 18.5 before your changes/)).toBeTruthy();
   ANSWERS["/v2/predictions/player-stats/lineup"] = examples.lineup;
+});
+
+it("saves a pick with the line and odds that were typed", async () => {
+  render(<TodayPage />);
+  const [bet] = examples.bestBets.data.players.toSorted((a, b) => b.confidence - a.confidence);
+  const name = new RegExp(`Odds for ${bet.player.name}`);
+  await userEvent.type(await screen.findByLabelText(name), "-115");
+  const card = screen.getByLabelText(name).closest("li")!;
+  await userEvent.click(within(card).getByRole("button", { name: "Save this pick" }));
+
+  expect(await within(card).findByText(/Saved. See it in/)).toBeTruthy();
+  expect(sent).toEqual([
+    {
+      method: "POST",
+      path: "/v2/picks",
+      body: {
+        matchId: bet.match.id,
+        side: bet.pick,
+        playerId: bet.player.id,
+        stat: bet.stat,
+        line: bet.line,
+        americanOdds: -115,
+        out: [],
+        playing: [],
+      },
+    },
+  ]);
+});
+
+it("shows a small record as too early to tell, and deletes a pick", async () => {
+  const [pick] = examples.picks.data;
+  const won = { ...pick, result: "won", actual: 40, profitPer100: 90.91 };
+  ANSWERS["/v2/picks"] = { ...examples.picks, data: [won] };
+  ANSWERS["/v2/picks/summary"] = {
+    data: {
+      ...examples.pickSummary.data,
+      pending: 0,
+      correct: 1,
+      accuracy: 1,
+      accuracyLow: 0.2065,
+      accuracyHigh: 1,
+      expectedAccuracy: 0.6,
+      picksWithOdds: 1,
+      breakEvenAccuracy: 0.5238,
+      accuracyWithOdds: 1,
+      profitPer100: 90.91,
+    },
+  };
+  vi.stubGlobal("confirm", () => true);
+  render(<PicksPage />);
+
+  expect(await screen.findByText(/Too early to tell/)).toBeTruthy();
+  expect(await screen.findByText("✓ Right")).toBeTruthy();
+  await userEvent.click(screen.getByRole("button", { name: /^Delete/ }));
+  expect(sent).toEqual([{ method: "DELETE", path: `/v2/picks/${pick.id}`, body: null }]);
+  ANSWERS["/v2/picks"] = examples.picks;
+  ANSWERS["/v2/picks/summary"] = examples.pickSummary;
 });

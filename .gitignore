@@ -11,6 +11,9 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 
+# Written by scripts/auto_update.py
+logs/
+
 # Editor and OS files
 .vscode/
 .idea/

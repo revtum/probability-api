@@ -32,8 +32,13 @@ EXAMPLE_NAMES = {
     "/v2/predictions/player-stats/line": "statLine",
     "/v2/predictions/player-stats/lineup": "lineup",
     "/v2/predictions/player-stats/history": "statsHistory",
+    "/v2/picks": "picks",
+    "/v2/picks/summary": "pickSummary",
     "/v2/predictions/player-stats/performance": "statsPerformance",
 }
+
+# The answer to POST requests.
+POST_EXAMPLE_NAMES = {"/v2/picks": "savedPick"}
 
 
 def add_examples(app: FastAPI) -> None:
@@ -47,9 +52,13 @@ def add_examples(app: FastAPI) -> None:
     def openapi() -> dict[str, Any]:
         spec = build()
         examples = json.loads(EXAMPLES_PATH.read_text(encoding="utf-8"))
-        for path, name in EXAMPLE_NAMES.items():
-            success = spec["paths"][path]["get"]["responses"]["200"]
-            success["content"]["application/json"]["example"] = examples[name]
+        for method, status, names in (
+            ("get", "200", EXAMPLE_NAMES),
+            ("post", "201", POST_EXAMPLE_NAMES),
+        ):
+            for path, name in names.items():
+                success = spec["paths"][path][method]["responses"][status]
+                success["content"]["application/json"]["example"] = examples[name]
         return spec
 
     app.openapi = openapi

@@ -57,6 +57,8 @@ def get_best_bets(
         data=BestBets(
             game_date=date,
             available_dates=dates,
+            data_updated_at=queries.last_updated(session),
+            injury_report_date=queries.newest_injury_report(session),
             odds_loaded_at=max((row.odds.fetched_at for row in odds), default=None),
             cushion=CUSHION,
             value_bets=pick_value_bets(compare_odds(odds, current), PICKS_PER_DAY),

@@ -52,12 +52,13 @@ export function GameCard(props: {
           Player picks and who&apos;s out
         </Link>
       </div>
-      <CardDetails title={`Check odds for ${picked.shortName}`}>
+      <CardDetails title={`Check odds or save ${picked.shortName}`}>
         <OddsCheck
           label={`Odds for ${picked.name}`}
           win={prediction.confidence}
           tie={0}
           cushion={props.cushion}
+          pick={{ matchId: id, side: prediction.pick }}
         />
       </CardDetails>
     </li>

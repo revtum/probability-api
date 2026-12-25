@@ -8,7 +8,7 @@ import { SiteComparison } from "@/components/SiteComparison";
 import { DayTabs, Empty, Loading, Problem } from "@/components/ui";
 import { ValueBets } from "@/components/ValueBets";
 import { buildUrl, useApi } from "@/lib/api";
-import { day, percent } from "@/lib/format";
+import { day, easternDate, percent, timeAgo } from "@/lib/format";
 import type {
   BestBets,
   Item,
@@ -48,6 +48,7 @@ export default function TodayPage() {
         </h1>
         <DayTabs days={body.availableDates} value={shown} onChange={setDate} />
       </div>
+      <Freshness updated={body.dataUpdatedAt} report={body.injuryReportDate} />
 
       <dl className="mt-6 mb-10 grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-2">
         <Record
@@ -124,6 +125,22 @@ export default function TodayPage() {
         card to check them. <Link href="/results/" className="underline">See past results</Link>.
       </p>
     </div>
+  );
+}
+
+/** Old injury news is the easiest way to get bad picks, so say how old it is. */
+function Freshness({ updated, report }: { updated: string | null; report: string | null }) {
+  const isOld = report === null || report < easternDate(0);
+  return (
+    <p className="mt-3 text-sm text-muted">
+      {updated && `Data updated ${timeAgo(updated)}. `}
+      {report && `Injury report from ${day(report)}. `}
+      {isOld && (
+        <strong className="font-semibold text-ink">
+          Today&apos;s injury report isn&apos;t loaded, so check who&apos;s out yourself.
+        </strong>
+      )}
+    </p>
   );
 }
 

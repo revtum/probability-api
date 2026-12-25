@@ -64,6 +64,19 @@ It takes about 4 minutes. The injury report changes every morning, so run it on 
 .venv\Scripts\python -m app.sync.update
 ```
 
+To have Windows do this every day at 10:00 and 17:00, run this once. It starts Docker if
+needed, and catches up later if the computer was off. The output is in `logs/update.log`.
+
+```powershell
+.venv\Scripts\python -m scripts.auto_update --schedule
+```
+
+To stop the daily updates:
+
+```powershell
+.venv\Scripts\python -m scripts.auto_update --unschedule
+```
+
 ## Run
 
 The easy way is to double-click `start.cmd`. It opens Docker if needed, starts the
@@ -243,8 +256,9 @@ then `app.sync.players` to redo the projections:
 ### Marking players out
 
 Missing teammates turned out to matter far more than anything else that was tried. Open a
-game on the site and mark who is in or out, and every projection updates. The win chance
-doesn't change, because it only uses the injury report. Programs can use
+game on the site and mark who is in or out, and the win chance and every projection update. When the
+win model knew exactly who would play, it picked about 66.6% of later winners instead of
+65.7%, so the gain for winners is small. Programs can use
 `/v2/predictions/player-stats/lineup`.
 
 Tried and left out, because they didn't help: the opponent's missing players, game pace,
@@ -261,6 +275,19 @@ Limits:
 - Chances assume the player plays. Players need 10 past games, including 5 this season,
   and about 12 minutes a game.
 - Projections change only when you update the data.
+
+## Track your picks
+
+Open any card, type in the line and odds you see at a sportsbook, and choose "Save this
+pick". The My picks page scores it after the game, once the data updates. It compares your
+accuracy with what the model expected and with what your odds need to break even.
+
+- This is the only test against real sportsbook lines, so wait for about 200 finished picks.
+  Until then the record is mostly luck, and the page shows how wide the range is.
+- Picks can only be saved before a game starts, with the model's chance at that moment.
+- Nothing here places a bet.
+- Saved picks can't be loaded again from anywhere. They live in the Docker database, so
+  don't delete its volume.
 
 ## How best bets work
 
@@ -337,6 +364,7 @@ Its terms allow showing the odds, but not passing them on through a public API.
 - `migrations`: creates and changes database tables
 - `app/schemas`: the shape and rules of the JSON. `v2` has the frontend shapes
 - `app/presentation`: turns stored data into the v2 shapes
+- `scripts/auto_update.py`: updates in the background, and sets up the daily schedule
 - `app/routes`: the endpoints. `v2` has the frontend endpoints
 - `app/errors.py`: gives every error the same shape
 - `app/website.py`: serves the built website

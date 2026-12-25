@@ -26,8 +26,9 @@ class LineupPick(BestPlayerBet):
 
 
 class GameLineup(ApiModel):
-    match: PredictedMatch = Field(
-        description="Its win chances use the injury report. Your changes don't affect them."
+    match: PredictedMatch = Field(description="Its win chances include your changes.")
+    home_win_probability_before: float = Field(
+        description="The home team's chance without your changes."
     )
     roster: list[LineupPlayer] = Field(
         description="Both teams' regulars, most minutes first."

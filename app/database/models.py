@@ -187,6 +187,46 @@ class PlayerShare(Base):
     stat_share: Mapped[float]
 
 
+class LineupPlayer(Base):
+    """Someone on a team's roster before an upcoming game. Used to redo the win chance when
+    somebody is marked as out or playing."""
+
+    __tablename__ = "lineup_players"
+    __table_args__ = (UniqueConstraint("game_id", "player_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    game_id: Mapped[int] = mapped_column(ForeignKey("games.id"))
+    team_id: Mapped[int] = mapped_column(ForeignKey("teams.id"))
+    player_id: Mapped[int] = mapped_column(ForeignKey("players.id"))
+    usual_minutes: Mapped[float]
+    # Impact per minute compared with the league average.
+    rating: Mapped[float]
+    # Whether the win chance already counts on them.
+    is_expected: Mapped[bool]
+
+
+class SavedPick(Base):
+    """A pick the user wrote down before the game. Unlike the other tables, this can't be
+    loaded again, so updates never touch it."""
+
+    __tablename__ = "saved_picks"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    game_id: Mapped[int] = mapped_column(ForeignKey("games.id"))
+    # The player's team, or the team picked to win.
+    team_id: Mapped[int] = mapped_column(ForeignKey("teams.id"))
+    # These three are None for picks on who wins.
+    player_id: Mapped[int | None] = mapped_column(ForeignKey("players.id"))
+    stat: Mapped[str | None] = mapped_column(String(30))
+    line: Mapped[float | None]
+    # "win", "over" or "under".
+    side: Mapped[str] = mapped_column(String(5))
+    american_odds: Mapped[int | None]
+    # The model's chance when the pick was saved.
+    chance: Mapped[float]
+    saved_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True))
+
+
 class BettingOdds(Base):
     """One side of one bet at one sportsbook. Only the newest odds are kept."""
 

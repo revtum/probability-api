@@ -1591,8 +1591,8 @@ out or playing if you know more than the injury report.
 
 `GET /v2/predictions/player-stats/lineup`
 
-One upcoming game's players and picks. Mark players as out or playing to redo every
-projection, because knowing who is missing helps more than anything else.
+One upcoming game's players and picks. Mark players as out or playing to redo the win
+chance and every projection, because knowing who is missing helps more than anything else.
 
 Players who are out on the injury report have no projections, even if you say they're
 playing. Marking them still changes their teammates' projections.
@@ -1682,6 +1682,7 @@ playing. Marking them still changes their teammates' projections.
         ]
       }
     },
+    "homeWinProbabilityBefore": 0.427,
     "roster": [
       {
         "player": {
@@ -2005,6 +2006,8 @@ you're offered.
       "2026-12-25",
       "2026-12-26"
     ],
+    "dataUpdatedAt": "2026-12-24T23:57:47.385972Z",
+    "injuryReportDate": "2026-12-24",
     "oddsLoadedAt": null,
     "cushion": 0.05,
     "valueBets": [],
@@ -2255,6 +2258,170 @@ where it pays most. Best first. Questionable players are left out.
 
 </details>
 
+### List saved picks
+
+`GET /v2/picks`
+
+Your saved picks with their results, newest games first. Results appear after the
+next data update.
+
+| Parameter | Type | Default | Notes |
+|---|---|---|---|
+| `page` | whole number | `1` | (min 1, max 100000) |
+| `pageSize` | whole number | `20` | (min 1, max 100) |
+| `status` | `pending`, `finished` |  |  |
+
+**`data`:** list of [SavedPick](#savedpick)
+
+<details><summary>Example response (long lists shortened)</summary>
+
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "savedAt": "2026-12-25T00:59:48.644510Z",
+      "match": {
+        "id": 7123,
+        "gameDate": "2027-01-02",
+        "startsAt": "2027-01-03T01:00:00Z"
+      },
+      "player": {
+        "id": 457,
+        "name": "Shai Gilgeous-Alexander"
+      },
+      "team": {
+        "id": 22,
+        "name": "Oklahoma City Thunder",
+        "shortName": "Thunder",
+        "abbreviation": "OKC"
+      },
+      "opponent": {
+        "id": 21,
+        "name": "Utah Jazz",
+        "shortName": "Jazz",
+        "abbreviation": "UTA"
+      },
+      "isHome": true,
+      "stat": "points",
+      "pick": "over",
+      "line": 30.5,
+      "americanOdds": -110,
+      "chance": 0.6383,
+      "result": "pending",
+      "actual": null,
+      "profitPer100": null
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "pageSize": 20,
+    "totalItems": 1,
+    "totalPages": 1
+  }
+}
+```
+
+</details>
+
+### Save a pick
+
+`POST /v2/picks`
+
+Write down a pick before its game starts, with the model's chance at that moment.
+Saving the same pick again replaces its odds and chance. It doesn't place a bet.
+
+**Send:** [NewPick](#newpick) as JSON
+
+**`data`:** [SavedPick](#savedpick)
+
+<details><summary>Example response (long lists shortened)</summary>
+
+```json
+{
+  "data": {
+    "id": 1,
+    "savedAt": "2026-12-25T00:59:48.644510Z",
+    "match": {
+      "id": 7123,
+      "gameDate": "2027-01-02",
+      "startsAt": "2027-01-03T01:00:00Z"
+    },
+    "player": {
+      "id": 457,
+      "name": "Shai Gilgeous-Alexander"
+    },
+    "team": {
+      "id": 22,
+      "name": "Oklahoma City Thunder",
+      "shortName": "Thunder",
+      "abbreviation": "OKC"
+    },
+    "opponent": {
+      "id": 21,
+      "name": "Utah Jazz",
+      "shortName": "Jazz",
+      "abbreviation": "UTA"
+    },
+    "isHome": true,
+    "stat": "points",
+    "pick": "over",
+    "line": 30.5,
+    "americanOdds": -110,
+    "chance": 0.6383,
+    "result": "pending",
+    "actual": null,
+    "profitPer100": null
+  }
+}
+```
+
+</details>
+
+### Score saved picks
+
+`GET /v2/picks/summary`
+
+How often your picks were right, next to what the model expected and what your odds
+need. Small samples mostly show luck.
+
+**`data`:** [PickSummary](#picksummary)
+
+<details><summary>Example response (long lists shortened)</summary>
+
+```json
+{
+  "data": {
+    "saved": 1,
+    "pending": 1,
+    "correct": 0,
+    "wrong": 0,
+    "accuracy": null,
+    "accuracyLow": null,
+    "accuracyHigh": null,
+    "expectedAccuracy": null,
+    "picksWithOdds": 0,
+    "breakEvenAccuracy": null,
+    "accuracyWithOdds": null,
+    "profitPer100": null
+  }
+}
+```
+
+</details>
+
+### Delete a saved pick
+
+`DELETE /v2/picks/{pickId}`
+
+Remove a pick you saved by mistake. This can't be undone.
+
+| Parameter | Type | Default | Notes |
+|---|---|---|---|
+| `pickId` | whole number | required |  |
+
+The answer is empty, with status 204.
+
 ## Objects
 
 ### AnalyticsReport
@@ -2281,6 +2448,8 @@ where it pays most. Best first. Questionable players are left out.
 |---|---|---|
 | `gameDate` | date or null | Null if no games are coming up. |
 | `availableDates` | list of date | The next 7 days with games. |
+| `dataUpdatedAt` | UTC time or null | When games were last loaded. |
+| `injuryReportDate` | date or null | Old injury news makes picks worse, so update if this isn't today. |
 | `oddsLoadedAt` | UTC time or null | Null if no sportsbook odds are loaded for this day. |
 | `cushion` | number | Taken off the model's chance before calling a bet worth considering. |
 | `valueBets` | list of [ValueBet](#valuebet) | At most 10 bets the model expects to profit from, best first. Only covers the bets that odds were loaded for. |
@@ -2418,7 +2587,8 @@ One recent game, seen from one team's side.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `match` | [PredictedMatch](#predictedmatch) | Its win chances use the injury report. Your changes don't affect them. |
+| `match` | [PredictedMatch](#predictedmatch) | Its win chances include your changes. |
+| `homeWinProbabilityBefore` | number | The home team's chance without your changes. |
 | `roster` | list of [LineupPlayer](#lineupplayer) | Both teams' regulars, most minutes first. |
 | `picks` | list of [LineupPick](#lineuppick) |  |
 
@@ -2607,6 +2777,21 @@ Injured and suspended players, most-used first. Only for matches in the next 14 
 | `lineupWeight` | number | Rating points for each point of lineup quality above a team's usual, using only what is known before a match. 0 means players are ignored. |
 | `lineupLearningWeight` | number | The same, when learning from a result, using who really played. |
 
+### NewPick
+
+A pick on who wins needs only matchId and side. A player pick needs them all.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `matchId` | whole number |  |
+| `side` | `home`, `away`, `over`, `under` |  |
+| `playerId` | whole number or null |  |
+| `stat` | `points`, `rebounds`, `assists`, `threes`, `steals`, `blocks`, `turnovers`, `fieldGoals`, `freeThrows`, `pointsReboundsAssists`, `pointsRebounds`, `pointsAssists`, `reboundsAssists`, `stealsBlocks` or null |  |
+| `line` | number or null | The sportsbook's line. |
+| `americanOdds` | whole number or null | Such as -110 or 150. Needed for profit. |
+| `out` | list of whole number | Players you know are out. |
+| `playing` | list of whole number | Players you know are playing. |
+
 ### OddsComparison
 
 | Field | Type | Meaning |
@@ -2642,6 +2827,25 @@ Injured and suspended players, most-used first. Only for matches in the next 14 
 | `correct` | whole number |  |
 | `accuracy` | number or null |  |
 | `averageConfidence` | number or null | What the model expected. |
+
+### PickSummary
+
+How your picks did. Pushes and voids don't count as right or wrong.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `saved` | whole number |  |
+| `pending` | whole number |  |
+| `correct` | whole number |  |
+| `wrong` | whole number |  |
+| `accuracy` | number or null |  |
+| `accuracyLow` | number or null | With so few or many picks, the true rate is probably between these two. |
+| `accuracyHigh` | number or null |  |
+| `expectedAccuracy` | number or null | The model's average chance for the same picks. |
+| `picksWithOdds` | whole number | Finished picks that have odds. |
+| `breakEvenAccuracy` | number or null | How often picks at your odds must be right to not lose money. |
+| `accuracyWithOdds` | number or null | Compare this with breakEvenAccuracy, as it covers the same picks. |
+| `profitPer100` | number or null | Average profit per pick from betting 100 on each. |
 
 ### PlayerAbsence
 
@@ -2705,6 +2909,26 @@ An estimate for one match. Show predictionBasis near it.
 | `losses` | whole number |  |
 | `gamesPlayed` | whole number |  |
 | `winRate` | number or null | 0 to 1. Null if no games were played. |
+
+### SavedPick
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | whole number |  |
+| `savedAt` | UTC time |  |
+| `match` | [MatchRef](#matchref) |  |
+| `player` | [PlayerRef](#playerref) or null | Null for a pick on who wins. |
+| `team` | [TeamRef](#teamref) | The player's team, or the team picked to win. |
+| `opponent` | [TeamRef](#teamref) |  |
+| `isHome` | true/false |  |
+| `stat` | `points`, `rebounds`, `assists`, `threes`, `steals`, `blocks`, `turnovers`, `fieldGoals`, `freeThrows`, `pointsReboundsAssists`, `pointsRebounds`, `pointsAssists`, `reboundsAssists`, `stealsBlocks` or null |  |
+| `pick` | `win`, `over`, `under` |  |
+| `line` | number or null |  |
+| `americanOdds` | whole number or null |  |
+| `chance` | number | The model's chance when you saved it. |
+| `result` | `pending`, `won`, `lost`, `push`, `void` | push: exactly on the line. void: the player didn't play. |
+| `actual` | whole number or null | What the player really got. |
+| `profitPer100` | number or null | From a bet of 100. Null without odds, or until the game is finished. |
 
 ### Scoring
 

@@ -10,9 +10,11 @@ from app.calculations.best_bets import (
     MIN_SEASON_GAMES,
     average_alone,
 )
+from app.calculations.lineups import lineup_quality
 from app.calculations.player_model import adjust
 from app.calculations.player_stats import Stat, line_chances
 from app.database.models import Game, PlayerGame, PlayerShare, StatProjection
+from app.database.models import LineupPlayer as LineupPlayerRow
 from app.database.queries import StatRow
 from app.presentation.common import team_ref
 from app.presentation.player_stats import present_upcoming_stat
@@ -50,6 +52,27 @@ class LineupChanges:
         return adjust(
             row.projection, row.minutes_effect * minutes + row.share_effect * share
         )
+
+
+def win_edge_change(
+    game: Game, roster: Iterable[LineupPlayerRow], out: set[int], playing: set[int]
+) -> float:
+    """How much more the lineups favour the home team than the win chance already expects."""
+    teams = defaultdict(list)
+    for row in roster:
+        teams[row.team_id].append(row)
+
+    def change(team_id: int) -> float:
+        rows = teams[team_id]
+        old = lineup_quality((row.usual_minutes, row.rating) for row in rows if row.is_expected)
+        new = lineup_quality(
+            (row.usual_minutes, row.rating)
+            for row in rows
+            if row.player_id not in out and (row.is_expected or row.player_id in playing)
+        )
+        return 0 if old is None or new is None else new - old
+
+    return change(game.home_team_id) - change(game.away_team_id)
 
 
 def present_roster(

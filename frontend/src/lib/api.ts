@@ -25,6 +25,23 @@ export interface ApiState<T> {
   retry: () => void;
 }
 
+/** Save or delete something. Throws an error whose message can be shown. */
+export async function send<T>(method: "POST" | "DELETE", path: string, body?: object): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(BASE + path, {
+      method,
+      headers: body && { "Content-Type": "application/json" },
+      body: body && JSON.stringify(body),
+    });
+  } catch {
+    throw new Error("Can't reach the API. Check that it's running, then try again.");
+  }
+  const answer = response.status === 204 ? null : await response.json();
+  if (!response.ok) throw new Error(answer?.error?.message ?? "The request failed");
+  return answer;
+}
+
 /** Load an address, and load again when it changes. Pass null to load nothing. */
 export function useApi<T>(url: string | null): ApiState<T> {
   const [body, setBody] = useState<T | null>(null);

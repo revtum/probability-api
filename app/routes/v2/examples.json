@@ -1183,6 +1183,8 @@
         "2026-12-25",
         "2026-12-26"
       ],
+      "dataUpdatedAt": "2026-12-24T23:57:47.385972Z",
+      "injuryReportDate": "2026-12-24",
       "oddsLoadedAt": null,
       "cushion": 0.05,
       "valueBets": [],
@@ -1492,6 +1494,7 @@
           ]
         }
       },
+      "homeWinProbabilityBefore": 0.427,
       "roster": [
         {
           "player": {
@@ -1731,6 +1734,102 @@
           ]
         }
       ]
+    }
+  },
+  "savedPick": {
+    "data": {
+      "id": 1,
+      "savedAt": "2026-12-25T00:59:48.644510Z",
+      "match": {
+        "id": 7123,
+        "gameDate": "2027-01-02",
+        "startsAt": "2027-01-03T01:00:00Z"
+      },
+      "player": {
+        "id": 457,
+        "name": "Shai Gilgeous-Alexander"
+      },
+      "team": {
+        "id": 22,
+        "name": "Oklahoma City Thunder",
+        "shortName": "Thunder",
+        "abbreviation": "OKC"
+      },
+      "opponent": {
+        "id": 21,
+        "name": "Utah Jazz",
+        "shortName": "Jazz",
+        "abbreviation": "UTA"
+      },
+      "isHome": true,
+      "stat": "points",
+      "pick": "over",
+      "line": 30.5,
+      "americanOdds": -110,
+      "chance": 0.6383,
+      "result": "pending",
+      "actual": null,
+      "profitPer100": null
+    }
+  },
+  "picks": {
+    "data": [
+      {
+        "id": 1,
+        "savedAt": "2026-12-25T00:59:48.644510Z",
+        "match": {
+          "id": 7123,
+          "gameDate": "2027-01-02",
+          "startsAt": "2027-01-03T01:00:00Z"
+        },
+        "player": {
+          "id": 457,
+          "name": "Shai Gilgeous-Alexander"
+        },
+        "team": {
+          "id": 22,
+          "name": "Oklahoma City Thunder",
+          "shortName": "Thunder",
+          "abbreviation": "OKC"
+        },
+        "opponent": {
+          "id": 21,
+          "name": "Utah Jazz",
+          "shortName": "Jazz",
+          "abbreviation": "UTA"
+        },
+        "isHome": true,
+        "stat": "points",
+        "pick": "over",
+        "line": 30.5,
+        "americanOdds": -110,
+        "chance": 0.6383,
+        "result": "pending",
+        "actual": null,
+        "profitPer100": null
+      }
+    ],
+    "meta": {
+      "page": 1,
+      "pageSize": 20,
+      "totalItems": 1,
+      "totalPages": 1
+    }
+  },
+  "pickSummary": {
+    "data": {
+      "saved": 1,
+      "pending": 1,
+      "correct": 0,
+      "wrong": 0,
+      "accuracy": null,
+      "accuracyLow": null,
+      "accuracyHigh": null,
+      "expectedAccuracy": null,
+      "picksWithOdds": 0,
+      "breakEvenAccuracy": null,
+      "accuracyWithOdds": null,
+      "profitPer100": null
     }
   }
 }

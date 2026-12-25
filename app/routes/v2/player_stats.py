@@ -7,7 +7,12 @@ from fastapi import APIRouter, HTTPException, Query
 from app.database import queries
 from app.errors import InvalidParameterError
 from app.presentation.common import present_season
-from app.presentation.lineup import LineupChanges, present_lineup_picks, present_roster
+from app.presentation.lineup import (
+    LineupChanges,
+    present_lineup_picks,
+    present_roster,
+    win_edge_change,
+)
 from app.presentation.matches import present_predicted_match
 from app.presentation.player_stats import (
     present_checked_stat,
@@ -103,8 +108,8 @@ def check_line(
 def get_lineup(
     session: DatabaseSession, current: Current, params: Annotated[LineupParams, Query()]
 ) -> Item[GameLineup]:
-    """One upcoming game's players and picks. Mark players as out or playing to redo every
-    projection, because knowing who is missing helps more than anything else.
+    """One upcoming game's players and picks. Mark players as out or playing to redo the win
+    chance and every projection, because knowing who is missing helps more than anything else.
 
     Players who are out on the injury report have no projections, even if you say they're
     playing. Marking them still changes their teammates' projections.
@@ -118,9 +123,14 @@ def get_lineup(
     )
     _, rows = queries.search_stats(session, finished=False, match_id=game.id, limit=2000)
     recent = queries.recent_box_scores(session, {row.projection.player_id for row in rows})
+    edge_change = win_edge_change(
+        game, queries.list_lineup_players(session, game.id), params.out_ids, params.playing_ids
+    )
+    before = present_predicted_match(game, current).prediction
     return Item(
         data=GameLineup(
-            match=present_predicted_match(game, current),
+            match=present_predicted_match(game, current, edge_change),
+            home_win_probability_before=before.home_win_probability,
             roster=present_roster(game, shares, changes),
             picks=present_lineup_picks(rows, recent, changes),
         )

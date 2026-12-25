@@ -38,10 +38,13 @@ def present_match(game: Game) -> MatchSummary:
     return MatchSummary(**_summary_values(game))
 
 
-def present_predicted_match(game: Game, current: CurrentModel) -> PredictedMatch:
+def present_predicted_match(
+    game: Game, current: CurrentModel, edge_change: float = 0
+) -> PredictedMatch:
+    """edge_change is how much the user's own lineup news favours the home team."""
     return PredictedMatch(
         **_summary_values(game),
-        prediction=_prediction(game, current),
+        prediction=_prediction(game, current, edge_change),
         absences=_absences(game, current),
     )
 
@@ -118,7 +121,7 @@ def _match_team(team: Team, score: int | None) -> MatchTeam:
     return MatchTeam(**team_ref(team).model_dump(), score=score)
 
 
-def _prediction(game: Game, current: CurrentModel):
+def _prediction(game: Game, current: CurrentModel, edge_change: float = 0):
     # Ratings move toward average when a new season starts.
     current.model.begin_season(game.season)
     return present_prediction(
@@ -126,7 +129,7 @@ def _prediction(game: Game, current: CurrentModel):
         game.home_team_id,
         game.away_team_id,
         game.season_type == SeasonType.CUP,
-        current.lineup_edges.get(game.id, 0),
+        current.lineup_edges.get(game.id, 0) + edge_change,
     )
 
 

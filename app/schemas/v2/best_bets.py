@@ -81,6 +81,10 @@ class PickRecord(ApiModel):
 class BestBets(ApiModel):
     game_date: dt.date | None = Field(description="Null if no games are coming up.")
     available_dates: list[dt.date] = Field(description="The next 7 days with games.")
+    data_updated_at: UtcTime | None = Field(description="When games were last loaded.")
+    injury_report_date: dt.date | None = Field(
+        description="Old injury news makes picks worse, so update if this isn't today."
+    )
     odds_loaded_at: UtcTime | None = Field(
         description="Null if no sportsbook odds are loaded for this day."
     )

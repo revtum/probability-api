@@ -15,7 +15,14 @@ from sqlalchemy import delete, insert, select
 from sqlalchemy.exc import OperationalError, ProgrammingError
 from sqlalchemy.orm import Session
 
-from app.calculations.lineups import LineupGame, LineupTracker, PlayerLine, impact, lineup_changes
+from app.calculations.lineups import (
+    LineupChange,
+    LineupGame,
+    LineupTracker,
+    PlayerLine,
+    impact,
+    lineup_changes,
+)
 from app.calculations.player_stats import stat_values
 from app.database.connection import get_engine
 from app.database.models import (
@@ -23,6 +30,7 @@ from app.database.models import (
     Game,
     InjuryReport,
     Lineup,
+    LineupPlayer,
     Player,
     PlayerGame,
     PlayerShare,
@@ -31,7 +39,7 @@ from app.database.models import (
 )
 from app.providers.base import FINAL, OUT, SCHEDULED, PlayerProvider, ProviderError, SeasonType
 from app.providers.sportsdataverse import SportsDataverseClient
-from app.sync.player_stats import mark_best_bets, project_stats
+from app.sync.player_stats import DAYS_AHEAD, mark_best_bets, project_stats
 
 # Injuries are only listed for games this soon, because later ones are guesswork.
 DAYS_OF_ABSENCES = 14
@@ -209,9 +217,11 @@ def update_lineups(session: Session) -> int:
         {game.game_id: game.date for game in [*finished, *upcoming]},
         {(row["game_id"], row["player_id"]) for row in absences},
     )
-    changes |= lineup_changes(upcoming, out_by_date if reports else {}, tracker)
+    next_changes = lineup_changes(upcoming, out_by_date if reports else {}, tracker)
+    changes |= next_changes
 
     session.execute(delete(Lineup))
+    session.execute(delete(LineupPlayer))
     session.execute(delete(Absence))
     session.execute(delete(StatProjection))
     session.execute(delete(PlayerShare))
@@ -233,11 +243,38 @@ def update_lineups(session: Session) -> int:
             )
         ],
     )
+    _insert(session, LineupPlayer, _lineup_players(upcoming, next_changes, tracker))
     _insert(session, Absence, absences)
     _insert(session, StatProjection, stats.projections)
     _insert(session, PlayerShare, stats.shares)
     session.commit()
     return len(changes)
+
+
+def _lineup_players(
+    upcoming: list[LineupGame], changes: dict[int, LineupChange], tracker: LineupTracker
+) -> list[dict]:
+    """Everyone on both teams' rosters, for as many days as there are projections."""
+    rows = []
+    last_day = upcoming[0].date + dt.timedelta(days=DAYS_AHEAD) if upcoming else None
+    for game in upcoming:
+        if game.date > last_day:
+            break
+        change = changes[game.game_id]
+        expected = {*change.home_expected, *change.away_expected}
+        rows += [
+            {
+                "game_id": game.game_id,
+                "team_id": team_id,
+                "player_id": player_id,
+                "usual_minutes": tracker.ratings.usual_minutes(player_id),
+                "rating": tracker.ratings.rating(player_id),
+                "is_expected": player_id in expected,
+            }
+            for player_id, team_id in tracker.team_of.items()
+            if team_id in (game.home_team_id, game.away_team_id)
+        ]
+    return rows
 
 
 def _player_lines(session: Session) -> dict[tuple[int, int], list[PlayerLine]]:

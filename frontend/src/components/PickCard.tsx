@@ -84,7 +84,7 @@ export function PickCard(props: {
         {!isOwnLine && "Your line."}
       </p>
 
-      <CardDetails title="Check a sportsbook's line">
+      <CardDetails title="Check a line or save">
         <label className="mb-2 flex items-center justify-between gap-3">
           Sportsbook&apos;s line
           <input
@@ -109,6 +109,14 @@ export function PickCard(props: {
               win={win}
               tie={chances.tieProbability}
               cushion={props.cushion}
+              lineup={props.lineup}
+              pick={{
+                matchId: item.match.id,
+                side: chances.pick,
+                playerId: item.player.id,
+                stat: item.stat,
+                line,
+              }}
             />
             <p className="mt-2 tabular-nums">
               Over {percent(chances.overProbability, 1)}, under{" "}

@@ -170,6 +170,7 @@ export interface LineupPlayer {
 
 export interface GameLineup {
   match: PredictedMatch;
+  homeWinProbabilityBefore: number;
   roster: LineupPlayer[];
   picks: (BestPlayerBet & { projectionBefore: number; isStrong: boolean })[];
 }
@@ -211,6 +212,8 @@ export interface OddsComparison {
 export interface BestBets {
   gameDate: string | null;
   availableDates: string[];
+  dataUpdatedAt: string | null;
+  injuryReportDate: string | null;
   oddsLoadedAt: string | null;
   cushion: number;
   valueBets: ValueBet[];
@@ -222,6 +225,49 @@ export interface BestBets {
     accuracy: number | null;
     averageConfidence: number | null;
   };
+}
+
+export interface NewPick {
+  matchId: number;
+  side: "home" | "away" | "over" | "under";
+  playerId?: number;
+  stat?: Stat;
+  line?: number;
+}
+
+export type PickResult = "pending" | "won" | "lost" | "push" | "void";
+
+export interface SavedPick {
+  id: number;
+  savedAt: string;
+  match: { id: number; gameDate: string; startsAt: string | null };
+  player: { id: number; name: string } | null;
+  team: TeamRef;
+  opponent: TeamRef;
+  isHome: boolean;
+  stat: Stat | null;
+  pick: "win" | "over" | "under";
+  line: number | null;
+  americanOdds: number | null;
+  chance: number;
+  result: PickResult;
+  actual: number | null;
+  profitPer100: number | null;
+}
+
+export interface PickSummary {
+  saved: number;
+  pending: number;
+  correct: number;
+  wrong: number;
+  accuracy: number | null;
+  accuracyLow: number | null;
+  accuracyHigh: number | null;
+  expectedAccuracy: number | null;
+  picksWithOdds: number;
+  breakEvenAccuracy: number | null;
+  accuracyWithOdds: number | null;
+  profitPer100: number | null;
 }
 
 export interface PageMeta {

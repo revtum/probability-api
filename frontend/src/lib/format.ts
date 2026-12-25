@@ -34,6 +34,15 @@ export function localTime(startsAt: string | null): string {
   );
 }
 
+/** How long ago something happened, such as "3 hours ago". */
+export function timeAgo(time: string, now = new Date()): string {
+  const hours = Math.max(0, (now.getTime() - new Date(time).getTime()) / 3_600_000);
+  if (hours < 1) return "less than an hour ago";
+  return hours < 48
+    ? `${plural(Math.floor(hours), "hour")} ago`
+    : `${plural(Math.floor(hours / 24), "day")} ago`;
+}
+
 /** Today in New York plus some days, as "2026-12-25". NBA dates follow New York. */
 export function easternDate(daysAhead: number, now = new Date()): string {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(now);

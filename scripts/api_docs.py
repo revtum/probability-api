@@ -10,7 +10,11 @@ from pathlib import Path
 from typing import Any
 
 from fastapi.testclient import TestClient
+from sqlalchemy import delete
+from sqlalchemy.orm import Session
 
+from app.database.connection import get_engine, get_session
+from app.database.models import SavedPick
 from app.main import app
 from app.routes.v2.examples import EXAMPLES_PATH
 
@@ -126,9 +130,39 @@ def refresh_examples() -> None:
     examples = {
         name: _shorten(get(url or chosen[name])) for name, url in EXAMPLE_REQUESTS.items()
     }
+    examples |= _pick_examples(client, player)
     EXAMPLES_PATH.write_text(
         json.dumps(examples, indent=2) + "\n", encoding="utf-8", newline="\n"
     )
+
+
+def _pick_examples(client: TestClient, player: dict[str, Any]) -> dict[str, Any]:
+    """Save a pick to show the shape, then undo it all. Your own picks never end up in the
+    examples, and nothing in the database changes."""
+    with get_engine().connect() as connection, connection.begin() as transaction:
+        session = Session(connection, join_transaction_mode="create_savepoint")
+        app.dependency_overrides[get_session] = lambda: session
+        try:
+            session.execute(delete(SavedPick))
+            new = {
+                "matchId": player["match"]["id"],
+                "playerId": player["player"]["id"],
+                "stat": "points",
+                "side": player["pick"],
+                "line": player["line"],
+                "americanOdds": -110,
+            }
+            saved = client.post("/v2/picks", json=new)
+            saved.raise_for_status()
+            return {
+                "savedPick": saved.json(),
+                "picks": client.get("/v2/picks").json(),
+                "pickSummary": client.get("/v2/picks/summary").json(),
+            }
+        finally:
+            app.dependency_overrides.clear()
+            session.close()
+            transaction.rollback()
 
 
 def _shorten(value: Any) -> Any:
@@ -147,16 +181,29 @@ def render() -> str:
     parts = [INTRO.replace("%ERROR%", json.dumps(error, indent=2)), "## Endpoints\n"]
     used: list[str] = []
 
-    for path, operations in spec["paths"].items():
-        if not path.startswith("/v2"):
-            continue
-        operation = operations["get"]
-        success = operation["responses"]["200"]["content"]["application/json"]
-        wrapper = schemas[_ref_name(success["schema"])]["properties"]
-        parts.append(f"### {operation['summary']}\n\n`GET {path}`\n")
+    endpoints = [
+        (path, method, operation)
+        for path, operations in spec["paths"].items()
+        if path.startswith("/v2")
+        for method, operation in operations.items()
+    ]
+    for path, method, operation in endpoints:
+        parts.append(f"### {operation['summary']}\n\n`{method.upper()} {path}`\n")
         parts.append(operation["description"] + "\n")
         if operation.get("parameters"):
             parts.append(_parameter_table(operation["parameters"], schemas))
+        if "requestBody" in operation:
+            body = operation["requestBody"]["content"]["application/json"]["schema"]
+            parts.append(f"**Send:** {_type(body, schemas)} as JSON\n")
+            _collect(body, schemas, used)
+        success = next(
+            answer for status, answer in operation["responses"].items() if status[0] == "2"
+        )
+        if "content" not in success:
+            parts.append("The answer is empty, with status 204.\n")
+            continue
+        success = success["content"]["application/json"]
+        wrapper = schemas[_ref_name(success["schema"])]["properties"]
         parts.append(f"**`data`:** {_type(wrapper['data'], schemas)}\n")
         _collect(wrapper["data"], schemas, used)
         body = json.dumps(success["example"], indent=2)

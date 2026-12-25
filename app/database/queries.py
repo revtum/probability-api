@@ -13,10 +13,13 @@ from app.database.models import (
     Absence,
     BettingOdds,
     Game,
+    InjuryReport,
     Lineup,
+    LineupPlayer,
     Player,
     PlayerGame,
     PlayerShare,
+    SavedPick,
     StatProjection,
     Team,
 )
@@ -362,6 +365,16 @@ def search_stats(
     ]
 
 
+@dataclass(frozen=True)
+class SavedPickRow:
+    pick: SavedPick
+    game: Game
+    player_name: str | None
+    # None if the player didn't play, or the game isn't finished.
+    box_score: PlayerGame | None
+    has_player_stats: bool
+
+
 def has_started(game: Game, now: dt.datetime) -> bool:
     if game.start_time is None:
         return False
@@ -460,6 +473,14 @@ def list_shares(session: Session, game_id: int) -> list[tuple[PlayerShare, str]]
         .order_by(PlayerShare.id)
     )
     return [(share, name) for share, name in rows]
+
+
+def list_lineup_players(session: Session, game_id: int) -> list[LineupPlayer]:
+    return list(session.scalars(select(LineupPlayer).where(LineupPlayer.game_id == game_id)))
+
+
+def newest_injury_report(session: Session) -> dt.date | None:
+    return session.scalar(select(func.max(InjuryReport.date)))
 
 
 def get_projection(

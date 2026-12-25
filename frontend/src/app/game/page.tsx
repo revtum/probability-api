@@ -39,6 +39,7 @@ export default function GamePage() {
   const body = game.body?.data;
   if (!body) return <Loading cards={6} />;
   const { home, away, prediction, gameDate, startsAt } = body.match;
+  const winBefore = body.homeWinProbabilityBefore;
 
   const choose = (player: LineupPlayer, choice: Choice) =>
     setChoices((old) => {
@@ -68,7 +69,9 @@ export default function GamePage() {
           home={{ name: home.shortName, chance: prediction.homeWinProbability }}
         />
         <p className="mt-2 text-sm text-muted">
-          Chance to win, from the injury report. Your changes below only update player picks.
+          {winBefore !== prediction.homeWinProbability
+            ? `${home.shortName} had a ${percent(winBefore, 1)} chance before your changes.`
+            : "Chance to win, using the injury report. Mark players below to update it."}
         </p>
       </div>
 
@@ -88,7 +91,8 @@ export default function GamePage() {
           )}
         </div>
         <p className="mt-1 mb-5 max-w-2xl text-muted">
-          This is the biggest thing you can do to improve the picks. Lineups are usually confirmed
+          This is the biggest thing you can do to improve the picks. It updates the win chance and
+          every player. Lineups are usually confirmed
           about 30 minutes before a game.
         </p>
         <div className="grid gap-4 md:grid-cols-2">

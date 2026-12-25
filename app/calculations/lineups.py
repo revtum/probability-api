@@ -70,6 +70,9 @@ class LineupChange:
     # Using who really played.
     home_played: float | None
     away_played: float | None
+    # Who was expected to play before the game.
+    home_expected: tuple[int, ...] = ()
+    away_expected: tuple[int, ...] = ()
 
 
 def impact(
@@ -106,6 +109,20 @@ def impact(
     )
 
 
+def lineup_quality(players: Iterable[tuple[float, float]]) -> float | None:
+    """The average rating over a whole game, from each player's usual minutes and rating.
+    None if too little is known."""
+    counted = sorted(players, reverse=True)[:PLAYERS_COUNTED]
+    total = sum(minutes for minutes, _ in counted)
+    if total < GAME_MINUTES / 4:
+        return None
+    scale = min(MOST_EXTRA_MINUTES, GAME_MINUTES / total)
+    covered = min(GAME_MINUTES, scale * total)
+    known = sum(minutes * rating for minutes, rating in counted) / total * covered
+    # Minutes nobody covers go to unknown, below-average players.
+    return (known - (GAME_MINUTES - covered) * BELOW_AVERAGE) / 48
+
+
 class PlayerRatings:
     """Every player's rating and usual minutes, updated after each game."""
 
@@ -130,17 +147,7 @@ class PlayerRatings:
 
     def lineup_quality(self, player_ids: Iterable[int]) -> float | None:
         """The average rating over a whole game, or None if too little is known."""
-        players = sorted(
-            ((self.usual_minutes(item), self.rating(item)) for item in player_ids), reverse=True
-        )[:PLAYERS_COUNTED]
-        total = sum(minutes for minutes, _ in players)
-        if total < GAME_MINUTES / 4:
-            return None
-        scale = min(MOST_EXTRA_MINUTES, GAME_MINUTES / total)
-        covered = min(GAME_MINUTES, scale * total)
-        known = sum(minutes * rating for minutes, rating in players) / total * covered
-        # Minutes nobody covers go to unknown, below-average players.
-        return (known - (GAME_MINUTES - covered) * BELOW_AVERAGE) / 48
+        return lineup_quality((self.usual_minutes(item), self.rating(item)) for item in player_ids)
 
     def learn(self, players: list[PlayerLine]) -> None:
         for line in players:
@@ -180,11 +187,8 @@ class LineupTracker:
             ):
                 memory.clear()
 
-    def expected_change(self, team_id: int, out: set[int] | None) -> float | None:
-        """Judge the lineup before a game. out is the injury report, if there is one."""
-        return self._change(team_id, self.expected_players(team_id, out))
-
     def expected_players(self, team_id: int, out: set[int] | None) -> list[int]:
+        """Who should play. out is the injury report, if there is one."""
         if out is None:
             return self._last_players.get(team_id, [])
         roster = [player for player, team in self.team_of.items() if team == team_id]
@@ -200,8 +204,11 @@ class LineupTracker:
         self._were_out.update(player for player in roster if player in out)
         return expected
 
-    def played_change(self, team_id: int, players: list[PlayerLine]) -> float | None:
-        return self._change(team_id, [line.player_id for line in players])
+    def change(self, team_id: int, player_ids: list[int]) -> float | None:
+        """How these players compare with the team's usual lineup."""
+        usual = self._usual_quality.get(team_id)
+        quality = self.ratings.lineup_quality(player_ids)
+        return None if usual is None or quality is None else quality - usual
 
     def learn(self, team_id: int, players: list[PlayerLine]) -> None:
         player_ids = [line.player_id for line in players]
@@ -216,11 +223,6 @@ class LineupTracker:
             self._last_seen[player_id] = self._games_played[team_id]
             self._were_out.discard(player_id)
         self._last_players[team_id] = player_ids
-
-    def _change(self, team_id: int, player_ids: list[int]) -> float | None:
-        usual = self._usual_quality.get(team_id)
-        quality = self.ratings.lineup_quality(player_ids)
-        return None if usual is None or quality is None else quality - usual
 
 
 def lineup_changes(
@@ -242,12 +244,18 @@ def lineup_changes(
             (game.home_team_id, game.home_players),
             (game.away_team_id, game.away_players),
         )
-        before = [tracker.expected_change(team_id, out) for team_id, _ in sides]
+        expected = [tracker.expected_players(team_id, out) for team_id, _ in sides]
+        before = [
+            tracker.change(team_id, players)
+            for (team_id, _), players in zip(sides, expected, strict=True)
+        ]
         played = [
-            None if players is None else tracker.played_change(team_id, players)
+            None
+            if players is None
+            else tracker.change(team_id, [line.player_id for line in players])
             for team_id, players in sides
         ]
-        result[game.game_id] = LineupChange(*before, *played)
+        result[game.game_id] = LineupChange(*before, *played, *map(tuple, expected))
         for team_id, players in sides:
             if players is not None:
                 tracker.learn(team_id, players)

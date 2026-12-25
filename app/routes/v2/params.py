@@ -170,6 +170,10 @@ class LineupParams(NoParams):
         return _read_ids(self.playing) - self.out_ids
 
 
+class PicksParams(PageParams):
+    status: Literal["pending", "finished"] | None = None
+
+
 class StatLineParams(LineupParams):
     stat: Stat
     player_id: int = Field(ge=1, le=MAX_ID)
