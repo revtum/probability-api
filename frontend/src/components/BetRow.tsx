@@ -1,11 +1,12 @@
 "use client";
 
 import { type ReactNode, useState } from "react";
-import { betValue, lowestOdds, money, parseOdds } from "@/lib/bets";
+import { betValue, lowestOdds, parseOdds } from "@/lib/bets";
 import { american, localTime, percent } from "@/lib/format";
 import { STATS, statName } from "@/lib/stats";
 import type { BestPlayerBet, PredictedMatch } from "@/lib/types";
 import { useLine } from "@/lib/useLine";
+import { Verdict } from "./Verdict";
 
 const INPUT =
   "h-[38px] w-24 rounded-md border border-line bg-surface px-3 text-right text-ink tabular-nums";
@@ -127,27 +128,17 @@ function OddsCheck(props: { label: string; win: number; tie: number; cushion: nu
         {text !== "" && odds === null && "Use American odds, such as -110 or +150."}
         {odds !== null && (
           <Verdict
+            verdict={
+              betValue(cautiousWin, props.tie, odds) > 0
+                ? "consider"
+                : betValue(props.win, props.tie, odds) > 0
+                  ? "close"
+                  : "skip"
+            }
             value={betValue(props.win, props.tie, odds)}
-            cautious={betValue(cautiousWin, props.tie, odds)}
           />
         )}
       </p>
-    </>
-  );
-}
-
-export function Verdict({ value, cautious }: { value: number; cautious: number }) {
-  const [word, style] =
-    cautious > 0
-      ? ["Worth considering", "text-good"]
-      : value > 0
-        ? ["Close call", "text-ink"]
-        : ["Skip it", "text-bad"];
-  return (
-    <>
-      <strong className={`font-semibold ${style}`}>{word}.</strong>{" "}
-      <span className="tabular-nums">{money(value)}</span> per $100 bet on average, if the model is
-      right.
     </>
   );
 }

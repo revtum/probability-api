@@ -138,6 +138,10 @@ class BestBetsParams(NoParams):
     )
 
 
+class CompareOddsParams(PageParams, BestBetsParams):
+    page_size: int = Field(100, ge=1, le=500)
+
+
 class StatLineParams(NoParams):
     stat: Stat
     match_id: int = Field(ge=1, le=MAX_ID)

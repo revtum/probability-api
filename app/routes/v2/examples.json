@@ -1398,6 +1398,15 @@
       }
     }
   },
+  "compareOdds": {
+    "data": [],
+    "meta": {
+      "page": 1,
+      "pageSize": 1,
+      "totalItems": 0,
+      "totalPages": 0
+    }
+  },
   "statLine": {
     "data": {
       "stat": "points",

@@ -7,14 +7,14 @@ from fastapi import APIRouter, Query
 
 from app.calculations.best_bets import CUSHION, MIN_CHANCE, PICKS_PER_DAY, average_alone
 from app.database import queries
-from app.presentation.best_bets import present_value_bets
+from app.presentation.best_bets import compare_odds, pick_value_bets
 from app.presentation.matches import present_predicted_match
 from app.presentation.player_stats import present_upcoming_stat
 from app.providers.base import SCHEDULED
 from app.routes.dependencies import Current, DatabaseSession, Now, Today
-from app.routes.v2.params import BestBetsParams
-from app.schemas.v2.best_bets import BestBets, BestPlayerBet, PickRecord
-from app.schemas.v2.common import Item
+from app.routes.v2.params import BestBetsParams, CompareOddsParams
+from app.schemas.v2.best_bets import BestBets, BestPlayerBet, OddsComparison, PickRecord
+from app.schemas.v2.common import Item, ItemList
 
 router = APIRouter(prefix="/predictions/best-bets", tags=["v2 best bets"])
 
@@ -51,10 +51,7 @@ def get_best_bets(
         winners = [match for match in matches if match.prediction.confidence >= MIN_CHANCE]
         winners.sort(key=lambda match: -match.prediction.confidence)
         players = _players(session, date, now)
-        odds = [
-            row for row in queries.list_odds(session, date)
-            if not queries.has_started(row.game, now)
-        ]
+        odds = _odds(session, date, now)
     picks, correct, confidence = queries.best_bets_record(session)
     return Item(
         data=BestBets(
@@ -62,7 +59,7 @@ def get_best_bets(
             available_dates=dates,
             odds_loaded_at=max((row.odds.fetched_at for row in odds), default=None),
             cushion=CUSHION,
-            value_bets=present_value_bets(odds, current, PICKS_PER_DAY),
+            value_bets=pick_value_bets(compare_odds(odds, current), PICKS_PER_DAY),
             winners=winners,
             players=players,
             player_record=PickRecord(
@@ -73,6 +70,31 @@ def get_best_bets(
             ),
         )
     )
+
+
+@router.get(
+    "/compare",
+    summary="Compare sportsbooks",
+)
+def compare_sportsbooks(
+    session: DatabaseSession,
+    current: Current,
+    today: Today,
+    now: Now,
+    params: Annotated[CompareOddsParams, Query()],
+) -> ItemList[OddsComparison]:
+    """Every loaded bet for a day, with each sportsbook's line and odds, the best side and
+    where it pays most. Best first. Questionable players are left out."""
+    dates = queries.scheduled_dates(session, today, today + dt.timedelta(days=6), now)
+    date = params.date or (dates[0] if dates else None)
+    comparisons = compare_odds(_odds(session, date, now), current) if date else []
+    page = comparisons[params.offset : params.offset + params.page_size]
+    return ItemList(data=page, meta=params.meta(len(comparisons)))
+
+
+def _odds(session: DatabaseSession, date: dt.date, now: dt.datetime) -> list[queries.OddsRow]:
+    rows = queries.list_odds(session, date)
+    return [row for row in rows if not queries.has_started(row.game, now)]
 
 
 def _players(session: DatabaseSession, date: dt.date, now: dt.datetime) -> list[BestPlayerBet]:

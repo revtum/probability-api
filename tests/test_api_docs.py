@@ -40,6 +40,7 @@ def test_every_endpoint_has_a_purpose_and_example(path):
         ("performance", Item[predictions.Performance]),
         ("playerStats", ItemList[player_stats.UpcomingPlayerStat]),
         ("bestBets", Item[best_bets.BestBets]),
+        ("compareOdds", ItemList[best_bets.OddsComparison]),
         ("statLine", Item[player_stats.StatLine]),
         ("statsHistory", ItemList[player_stats.CheckedPlayerStat]),
         ("statsPerformance", Item[player_stats.StatsPerformance]),

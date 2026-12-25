@@ -175,6 +175,23 @@ export interface ValueBet {
   marketChance: number | null;
   valuePer100: number;
   cautiousValuePer100: number;
+  verdict: BetVerdict;
+}
+
+export type BetVerdict = "strong" | "consider" | "close" | "skip";
+
+export interface SiteOdds {
+  bookmaker: string;
+  line: number | null;
+  overOdds: number | null;
+  underOdds: number | null;
+  homeOdds: number | null;
+  awayOdds: number | null;
+}
+
+export interface OddsComparison {
+  bet: ValueBet;
+  sites: SiteOdds[];
 }
 
 export interface BestBets {

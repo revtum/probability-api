@@ -98,6 +98,7 @@ EXAMPLE_REQUESTS = {
     "performance": "/v2/predictions/performance",
     "playerStats": "/v2/predictions/player-stats?stat=points&sort=-projection&pageSize=1",
     "bestBets": "/v2/predictions/best-bets",
+    "compareOdds": "/v2/predictions/best-bets/compare?pageSize=1",
     "statLine": None,  # the player in the example above
     "statsHistory": "/v2/predictions/player-stats/history?stat=rebounds&pageSize=1",
     "statsPerformance": "/v2/predictions/player-stats/performance",

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { PlayerBetRow, WinnerRow } from "@/components/BetRow";
+import { SiteComparison } from "@/components/SiteComparison";
 import { Empty, Loading, PageHeading, Problem, Select } from "@/components/ui";
 import { ValueBets } from "@/components/ValueBets";
 import { buildUrl, useApi } from "@/lib/api";
@@ -36,7 +37,10 @@ export default function BestBetsPage() {
             </div>
           )}
           {body.oddsLoadedAt ? (
-            <ValueBets bets={body.valueBets} loadedAt={body.oddsLoadedAt} />
+            <>
+              <ValueBets bets={body.valueBets} loadedAt={body.oddsLoadedAt} />
+              {body.gameDate && <SiteComparison key={body.gameDate} date={body.gameDate} />}
+            </>
           ) : (
             <p className="mb-10 max-w-2xl rounded-md border border-line bg-surface p-4">
               No sportsbook odds are loaded for this day. Type in the odds you see to check a pick.
@@ -85,7 +89,8 @@ export default function BestBetsPage() {
           </div>
           <p className="mt-10 max-w-2xl text-sm text-muted">
             &quot;Worth considering&quot; means the bet still pays after taking{" "}
-            {percent(body.cushion)} off the model&apos;s chance. These are estimates, and any bet can
+            {percent(body.cushion)} off the model&apos;s chance. &quot;Strongest kind&quot; means the other sites&apos; prices agree too.
+            These are estimates, and any bet can
             lose. Only bet what you can afford to lose. If it stops being fun, call 1-800-GAMBLER in
             the US.
           </p>

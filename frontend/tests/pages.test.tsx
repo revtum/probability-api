@@ -190,13 +190,23 @@ it("lists bets at real sportsbook odds, and warns about big disagreements", asyn
     marketChance: 0.45,
     valuePer100: 54,
     cautiousValuePer100: 43,
+    verdict: "strong",
+  };
+  const skipped = { ...valueBet, player: { id: 0, name: "Skip Him" }, verdict: "skip" };
+  const site = { bookmaker: "Other Book", line: 9.5, overOdds: 105, underOdds: null, homeOdds: null, awayOdds: null };
+  ANSWERS["/v2/predictions/best-bets/compare"] = {
+    data: [valueBet, skipped].map((item) => ({ bet: item, sites: [site] })),
   };
   const loaded = { oddsLoadedAt: "2026-12-25T15:00:00Z", valueBets: [valueBet] };
   ANSWERS["/v2/predictions/best-bets"] = { data: { ...examples.bestBets.data, ...loaded } };
   render(<BestBetsPage />);
 
-  expect(await screen.findByText("+120")).toBeTruthy();
-  expect(screen.getByText(/Test Book/)).toBeTruthy();
+  expect((await screen.findAllByText("+120")).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/Test Book/).length).toBeGreaterThan(0);
+  expect(await screen.findByText("Other Book")).toBeTruthy();
+  expect(screen.queryByText("Skip Him")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Skips too" }));
+  expect(screen.getByText("Skip Him")).toBeTruthy();
   expect(screen.getByText(/Big disagreement/)).toBeTruthy();
   ANSWERS["/v2/predictions/best-bets"] = examples.bestBets;
 });

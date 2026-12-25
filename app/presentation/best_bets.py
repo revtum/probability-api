@@ -3,35 +3,73 @@
 from collections import defaultdict
 from collections.abc import Iterable
 
-from app.calculations.best_bets import CUSHION, Quote, bet_value, market_chances
+from app.calculations.best_bets import (
+    CUSHION,
+    MIN_BOOKMAKERS,
+    MarketChance,
+    Quote,
+    bet_value,
+    market_chances,
+    verdict,
+)
 from app.calculations.player_stats import Stat, line_chances
 from app.database.models import BettingOdds, StatProjection
 from app.database.queries import OddsRow
 from app.predictions.service import CurrentModel
 from app.presentation.matches import present_predicted_match
 from app.presentation.common import team_ref
-from app.schemas.v2.best_bets import ValueBet
+from app.schemas.v2.best_bets import OddsComparison, SiteOdds, ValueBet
 from app.schemas.v2.player_stats import MatchRef, PlayerRef
 
 
-def present_value_bets(
-    rows: Iterable[OddsRow], current: CurrentModel, limit: int
-) -> list[ValueBet]:
-    """Bets the model expects to profit from, best first. Each team or player appears at
-    most once. Questionable players are left out."""
-    by_subject = defaultdict(list)
+def compare_odds(rows: Iterable[OddsRow], current: CurrentModel) -> list[OddsComparison]:
+    """The model's side of every bet on offer, at the site where it pays best. Best first.
+    Questionable players are left out."""
+    by_bet = defaultdict(list)
     for row in rows:
-        by_subject[row.odds.game_id, row.odds.player_id].append(row)
+        by_bet[row.odds.game_id, row.odds.player_id, row.odds.stat].append(row)
 
-    best = []
-    for (game_id, player_id), group in by_subject.items():
+    comparisons = []
+    for (game_id, player_id, _), group in by_bet.items():
         injured = {absence.player_id for absence, _ in current.absences.get(game_id, [])}
-        if player_id is None or player_id not in injured:
-            bets = _bets(group, current)
-            if bets:
-                best.append(max(bets, key=lambda bet: bet.cautious_value_per_100))
-    best = [bet for bet in best if bet.value_per_100 > 0]
-    return sorted(best, key=lambda bet: -bet.cautious_value_per_100)[:limit]
+        if player_id is not None and player_id in injured:
+            continue
+        best = max(_bets(group, current), key=lambda bet: bet.cautious_value_per_100)
+        comparisons.append(OddsComparison(bet=best, sites=_sites(group)))
+    return sorted(comparisons, key=lambda item: _order(item.bet))
+
+
+def pick_value_bets(comparisons: list[OddsComparison], limit: int) -> list[ValueBet]:
+    """The best bets, with each game's winner and each player at most once."""
+    chosen = {}
+    for item in comparisons:
+        bet = item.bet
+        if bet.verdict != "skip":
+            chosen.setdefault((bet.match.id, bet.player and bet.player.id), bet)
+    return list(chosen.values())[:limit]
+
+
+def _order(bet: ValueBet) -> tuple[bool, float]:
+    return bet.verdict != "strong", -bet.cautious_value_per_100
+
+
+def _sites(rows: list[OddsRow]) -> list[SiteOdds]:
+    sites = defaultdict(dict)
+    for row in rows:
+        sites[row.odds.bookmaker, row.odds.line][row.odds.side] = row.odds.american_odds
+    return [
+        SiteOdds(
+            bookmaker=bookmaker,
+            line=line,
+            over_odds=odds.get("over"),
+            under_odds=odds.get("under"),
+            home_odds=odds.get("home"),
+            away_odds=odds.get("away"),
+        )
+        for (bookmaker, line), odds in sorted(
+            sites.items(), key=lambda item: (item[0][1] or 0, item[0][0])
+        )
+    ]
 
 
 def _bets(rows: list[OddsRow], current: CurrentModel) -> list[ValueBet]:
@@ -69,7 +107,7 @@ def _chance(
     return (chances.over if odds.side == "over" else chances.under), chances.tie
 
 
-def _present(row: OddsRow, chance: float, tie: float, market: float | None) -> ValueBet:
+def _present(row: OddsRow, chance: float, tie: float, market: MarketChance | None) -> ValueBet:
     odds, game = row.odds, row.game
     if row.projection is None:
         is_home = odds.side == "home"
@@ -77,6 +115,10 @@ def _present(row: OddsRow, chance: float, tie: float, market: float | None) -> V
         is_home = row.projection.team_id == game.home_team_id
     value = bet_value(chance, tie, odds.american_odds)
     cautious = bet_value(max(chance - CUSHION, 0), tie, odds.american_odds)
+    market_value = None
+    if market is not None and market.bookmakers >= MIN_BOOKMAKERS:
+        # Their chance ignores ties, so it only covers bets that aren't refunded.
+        market_value = bet_value(market.chance * (1 - tie), tie, odds.american_odds)
     return ValueBet(
         match=MatchRef(id=game.id, game_date=game.date, starts_at=game.start_time),
         player=PlayerRef(id=odds.player_id, name=row.player_name) if odds.player_id else None,
@@ -91,8 +133,9 @@ def _present(row: OddsRow, chance: float, tie: float, market: float | None) -> V
         updated_at=odds.updated_at,
         chance=round(chance, 4),
         tie_probability=round(tie, 4),
-        market_chance=None if market is None else round(market, 4),
+        market_chance=None if market is None else round(market.chance, 4),
         value_per_100=round(value, 2),
         cautious_value_per_100=round(cautious, 2),
-        verdict="consider" if cautious > 0 else "close",
+        market_value_per_100=None if market_value is None else round(market_value, 2),
+        verdict=verdict(value, cautious, market_value),
     )

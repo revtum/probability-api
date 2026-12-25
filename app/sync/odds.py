@@ -2,10 +2,11 @@
 
 Run with: .venv\\Scripts\\python -m app.sync.odds
 
-The free plan has 500 credits a month. A run uses 1 for game winners and at most 10 for
-players, because it only asks about the games and stats in that day's best picks.
+The free plan has 500 credits a month. A run uses 1 for game winners, then 1 for each stat
+in each game. It never spends more than an even share of what's left for the month.
 """
 
+import calendar
 import datetime as dt
 import re
 import sys
@@ -27,6 +28,14 @@ from app.providers.base import SCHEDULED, ProviderError
 from app.providers.the_odds_api import Offer, TheOddsApiClient
 
 NEW_YORK = ZoneInfo("America/New_York")
+# Loaded for every game if there are enough credits, after the stats in the best picks.
+EXTRA_STATS = (
+    Stat.POINTS,
+    Stat.REBOUNDS,
+    Stat.ASSISTS,
+    Stat.POINTS_REBOUNDS_ASSISTS,
+    Stat.THREES,
+)
 TEAM_NAMES = {"losangelesclippers": "laclippers"}
 
 
@@ -60,12 +69,16 @@ def sync_odds(session: Session, provider: TheOddsApiClient, now: dt.datetime) ->
     events = provider.fetch_winner_odds(max(start, now), start + dt.timedelta(days=1))
 
     stats, players = _best_bet_stats(session, date), _players(session, date)
-    rows, matched, unknown = [], 0, set()
+    matched = []
     for event in events:
         game = wanted.get((_team(event.home_team), _team(event.away_team)))
-        if game is None or event.start_time <= now:
-            continue
-        matched += 1
+        if game is not None and event.start_time > now:
+            matched.append((event, game))
+    stats = choose_stats(
+        [game.id for _, game in matched], stats, daily_share(provider.credits_left, today)
+    )
+    rows, unknown = [], set()
+    for event, game in matched:
         for offer in event.offers:
             side = "home" if _team(offer.name) == _team(event.home_team) else "away"
             rows.append(_row(game.id, None, side, offer, now))
@@ -81,7 +94,27 @@ def sync_odds(session: Session, provider: TheOddsApiClient, now: dt.datetime) ->
     if rows:
         session.execute(insert(BettingOdds), rows)
     session.commit()
-    return OddsResult(date, matched, len(rows), sorted(unknown))
+    return OddsResult(date, len(matched), len(rows), sorted(unknown))
+
+
+def daily_share(credits_left: int | None, today: dt.date) -> int:
+    """How many credits today can use. They reset on the first of the month."""
+    if credits_left is None:
+        return 0
+    days_in_month = calendar.monthrange(today.year, today.month)[1]
+    return credits_left // (days_in_month - today.day + 1)
+
+
+def choose_stats(
+    game_ids: list[int], best: dict[int, set[Stat]], credits: int
+) -> dict[int, set[Stat]]:
+    """Which stats to load for each game: the best picks first, then the popular ones."""
+    wanted = [(game, stat) for game in game_ids for stat in sorted(best.get(game, ()))]
+    wanted += [(game, stat) for stat in EXTRA_STATS for game in game_ids]
+    chosen = defaultdict(set)
+    for game, stat in list(dict.fromkeys(wanted))[:credits]:
+        chosen[game].add(stat)
+    return chosen
 
 
 def plain_name(name: str) -> str:

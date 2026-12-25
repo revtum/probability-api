@@ -1,4 +1,4 @@
-import { Verdict } from "@/components/BetRow";
+import { Verdict } from "@/components/Verdict";
 import { Empty } from "@/components/ui";
 import { american, day, localTime, percent } from "@/lib/format";
 import { statName } from "@/lib/stats";
@@ -46,7 +46,7 @@ export function ValueBets({ bets, loadedAt }: { bets: ValueBet[]; loadedAt: stri
                 {bet.marketChance !== null && `, sportsbooks say ${percent(bet.marketChance)}`}
               </p>
               <p className="text-ink">
-                <Verdict value={bet.valuePer100} cautious={bet.cautiousValuePer100} />
+                <Verdict verdict={bet.verdict} value={bet.valuePer100} />
               </p>
               {bet.marketChance !== null && bet.chance - bet.marketChance > BIG_GAP && (
                 <p className="text-ink">

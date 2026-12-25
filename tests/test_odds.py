@@ -6,12 +6,12 @@ import httpx
 import pytest
 from sqlalchemy import select, update
 
-from app.calculations.best_bets import Quote, bet_value, market_chances
+from app.calculations.best_bets import MarketChance, Quote, bet_value, market_chances, verdict
 from app.calculations.player_stats import Stat
 from app.database.models import BettingOdds, Game, StatProjection
 from app.providers.base import ProviderError
 from app.providers.the_odds_api import MARKETS, TheOddsApiClient
-from app.sync.odds import plain_name, sync_odds
+from app.sync.odds import choose_stats, daily_share, plain_name, sync_odds
 from tests.test_best_bets import NOW, client  # noqa: F401
 from tests.test_sync_players import TODAY, games, injury, load  # noqa: F401
 
@@ -32,7 +32,37 @@ def test_the_sportsbooks_own_chance_leaves_out_their_margin():
     quotes = [Quote("A", "over", -110), Quote("A", "under", -110), Quote("B", "over", 300)]
 
     # B is ignored, because its margin is unknown without the other side.
-    assert market_chances(quotes) == pytest.approx({"over": 0.5, "under": 0.5})
+    assert market_chances(quotes) == {
+        "over": MarketChance(0.5, 1), "under": MarketChance(0.5, 1),
+    }
+
+
+@pytest.mark.parametrize(
+    ("values", "expected"),
+    [
+        ((-1, -9, 5), "skip"), ((3, -2, 5), "close"), ((9, 2, None), "consider"),
+        ((9, 2, -1), "consider"), ((9, 2, 1), "strong"),
+    ],
+)
+def test_verdicts(values, expected):
+    assert verdict(*values) == expected
+
+
+def test_credits_are_shared_over_the_rest_of_the_month():
+    assert daily_share(480, dt.date(2025, 11, 25)) == 80
+    assert daily_share(499, dt.date(2025, 12, 1)) == 16
+    assert daily_share(5, dt.date(2025, 12, 31)) == 5
+    assert daily_share(None, dt.date(2025, 12, 31)) == 0
+
+
+def test_best_picks_are_loaded_before_popular_stats():
+    best = {1: {Stat.STEALS}, 2: {Stat.POINTS}}
+
+    assert choose_stats([1, 2], best, 0) == {}
+    assert choose_stats([1, 2], best, 2) == best
+    assert choose_stats([1, 2], best, 4) == {
+        1: {Stat.STEALS, Stat.POINTS, Stat.REBOUNDS}, 2: {Stat.POINTS},
+    }
 
 
 @pytest.mark.parametrize(
@@ -55,7 +85,9 @@ def book(key, outcomes, title="Book A"):
     }
 
 
-def fake_provider(session, player_outcomes, winner_prices=(-110, -110), requests=None):
+def fake_provider(
+    session, player_outcomes, winner_prices=(-110, -110), requests=None, more_books=()
+):
     game = session.scalars(select(Game).where(Game.date == TODAY)).one()
     home, away = game.home_team.full_name, game.away_team.full_name
     event = {
@@ -67,7 +99,7 @@ def fake_provider(session, player_outcomes, winner_prices=(-110, -110), requests
         if requests is not None:
             requests.append(request.url)
         if request.url.path.endswith("/events/event1/odds"):
-            body = event | {"bookmakers": [book("player_points", player_outcomes)]}
+            body = event | {"bookmakers": [book("player_points", player_outcomes), *more_books]}
         else:
             prices = zip((home, away), winner_prices, strict=True)
             outcomes = [{"name": name, "price": price} for name, price in prices]
@@ -112,7 +144,9 @@ def test_odds_are_compared_with_predictions(client, session):  # noqa: F811
 
     assert (result.date, result.games, result.offers) == (TODAY, 1, 4)
     assert result.unknown_players == ["Somebody Else"]
-    assert [url.params["markets"] for url in requests] == ["h2h", "player_points"]
+    winner_request, player_request = requests
+    assert winner_request.params["markets"] == "h2h"
+    assert "player_points" in player_request.params["markets"].split(",")
     assert body["oddsLoadedAt"] is not None
     player, winner = body["valueBets"]
     assert (player["player"]["name"], player["pick"], player["line"]) == ("BBB 0", "over", 20.5)
@@ -169,3 +203,37 @@ def test_problems_are_explained_without_showing_the_key(status, left, message):
     with pytest.raises(ProviderError, match=message) as error:
         provider.fetch_winner_odds(NOW, NOW)
     assert "made-up-key" not in str(error.value)
+
+
+def test_every_site_is_compared(client, session):  # noqa: F811
+    choose_points(session)
+    prices = [side("Over", "BBB 0", 30.5, -110), side("Under", "BBB 0", 30.5, -110)]
+    better = [side("Over", "BBB 0", 30.5, 130), side("Under", "BBB 0", 30.5, -160)]
+    more = [book("player_points", prices, "Book B"), book("player_points", better, "Book C")]
+    sync_odds(session, fake_provider(session, prices, more_books=more), NOW)
+
+    response = client.get("/v2/predictions/best-bets/compare")
+    found = {
+        (item["bet"]["player"] or {}).get("name"): item for item in response.json()["data"]
+    }
+    bet, sites = found["BBB 0"]["bet"], found["BBB 0"]["sites"]
+
+    assert response.json()["meta"]["totalItems"] == 2
+    assert [(site["bookmaker"], site["overOdds"], site["underOdds"]) for site in sites] == [
+        ("Book A", -110, -110), ("Book B", -110, -110), ("Book C", 130, -160),
+    ]
+    assert (bet["pick"], bet["bookmaker"], bet["americanOdds"]) == ("over", "Book C", 130)
+    # Books A and B say 50% and C says 41.4%, so 47.1% on average. At +130 that pays.
+    assert bet["marketChance"] == pytest.approx(0.4712, abs=1e-3)
+    assert bet["marketValuePer100"] > 0
+    assert bet["verdict"] == "strong"
+
+
+def test_skips_are_listed_too(client, session):  # noqa: F811
+    choose_points(session)
+    outcomes = [side("Over", "BBB 0", 39.5, -300), side("Under", "BBB 0", 39.5, -300)]
+    sync_odds(session, fake_provider(session, outcomes, winner_prices=(-900, -900)), NOW)
+
+    data = client.get("/v2/predictions/best-bets/compare").json()["data"]
+
+    assert [item["bet"]["verdict"] for item in data] == ["skip", "skip"]

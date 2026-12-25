@@ -249,7 +249,10 @@ The Best Bets page and `/v2/predictions/best-bets` show, for one day:
 
 - **Best value at real odds**, if sportsbook odds are loaded. Each bet uses the best price
   found, next to the model's chance and the sportsbooks' own chance. "Worth considering"
-  means it still pays after taking 5 points off the model's chance.
+  means it still pays after taking 5 points off the model's chance. "Strongest kind" means
+  the average chance from at least 3 sportsbooks says it pays too.
+- **Compare every site**: over, under or skip for every bet with loaded odds, and what each
+  sportsbook offers.
 - **Strongest player picks**: up to 10, one per player, with at least a 60% chance. They are
   ranked by how much more likely they are than the season average alone suggests. This
   ranking was chosen on 2022-23 to 2024-25. On later days, 1,653 of 2,371 picks were right
@@ -276,8 +279,11 @@ After that, load newer odds with:
 .venv\Scripts\python -m app.sync.odds
 ```
 
-A run uses at most 11 credits, so once a day is safe. `app.sync.update` includes it. It loads
-the next day with games, and only the games and stats in that day's strongest player picks.
+A run never uses more than an even share of the credits left for the month, and
+`app.sync.update` includes it. It loads the next day with games: winners and the strongest
+player picks first, then points, rebounds, assists, points + rebounds + assists and threes
+for every game while the day's share lasts. The free plan leaves out some sportsbooks,
+such as Caesars and Fanatics.
 Its terms allow showing the odds, but not passing them on through a public API.
 
 ## Good to know

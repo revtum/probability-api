@@ -1995,6 +1995,37 @@ you're offered.
 
 </details>
 
+### Compare sportsbooks
+
+`GET /v2/predictions/best-bets/compare`
+
+Every loaded bet for a day, with each sportsbook's line and odds, the best side and
+where it pays most. Best first. Questionable players are left out.
+
+| Parameter | Type | Default | Notes |
+|---|---|---|---|
+| `date` | date |  | Defaults to the next day with games, from today in New York. |
+| `page` | whole number | `1` | (min 1, max 100000) |
+| `pageSize` | whole number | `100` | (min 1, max 500) |
+
+**`data`:** list of [OddsComparison](#oddscomparison)
+
+<details><summary>Example response (long lists shortened)</summary>
+
+```json
+{
+  "data": [],
+  "meta": {
+    "page": 1,
+    "pageSize": 1,
+    "totalItems": 0,
+    "totalPages": 0
+  }
+}
+```
+
+</details>
+
 ## Objects
 
 ### AnalyticsReport
@@ -2304,6 +2335,13 @@ Injured and suspended players, most-used first. Only for matches in the next 14 
 | `lineupWeight` | number | Rating points for each point of lineup quality above a team's usual, using only what is known before a match. 0 means players are ignored. |
 | `lineupLearningWeight` | number | The same, when learning from a result, using who really played. |
 
+### OddsComparison
+
+| Field | Type | Meaning |
+|---|---|---|
+| `bet` | [ValueBet](#valuebet) | The best side, line and site, even if it's a skip. |
+| `sites` | list of [SiteOdds](#siteodds) |  |
+
 ### PageMeta
 
 | Field | Type | Meaning |
@@ -2419,6 +2457,19 @@ An estimate for one match. Show predictionBasis near it.
 | `gamesTested` | whole number | Sample size. |
 | `accuracy` | number | Share of winners picked correctly, 0 to 1. |
 | `baselineAccuracy` | number | The same, always picking the home team. |
+
+### SiteOdds
+
+American odds at one sportsbook. Null for sides that don't apply or aren't offered.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `bookmaker` | text |  |
+| `line` | number or null |  |
+| `overOdds` | whole number or null |  |
+| `underOdds` | whole number or null |  |
+| `homeOdds` | whole number or null |  |
+| `awayOdds` | whole number or null |  |
 
 ### StandingRow
 
@@ -2595,7 +2646,8 @@ A bet at the best sportsbook price found.
 | `marketChance` | number or null | The sportsbooks' own chance, averaged, without their margin. If the model is far above it, the sportsbooks may know something it doesn't. |
 | `valuePer100` | number | Average profit from betting 100, if the model's chance is right. |
 | `cautiousValuePer100` | number | The same after taking the cushion off the model's chance. |
-| `verdict` | `consider`, `close` | "consider" if it stays profitable after the cushion. |
+| `marketValuePer100` | number or null | The same using the sportsbooks' average chance instead of the model's. Above 0 means this site pays more than the others think it should. Null with fewer than 3 sportsbooks. |
+| `verdict` | `strong`, `consider`, `close`, `skip` | "consider" if it stays profitable after the cushion, and "strong" if the other sportsbooks' prices agree. "close" only pays without the cushion. |
 
 ### WinsLosses
 

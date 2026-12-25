@@ -23,6 +23,8 @@ MIN_POINTS_AVERAGE = 10
 # Past best bets won a little less often than expected, and sportsbooks know things the
 # model doesn't. So a bet has to stay profitable with this much taken off its chance.
 CUSHION = 0.05
+# Fewer sportsbooks than this say little about what the whole market thinks.
+MIN_BOOKMAKERS = 3
 
 
 @dataclass(frozen=True)
@@ -70,13 +72,29 @@ class Quote:
     american_odds: int
 
 
+@dataclass(frozen=True)
+class MarketChance:
+    chance: float
+    bookmakers: int
+
+
 def bet_value(win: float, tie: float, american_odds: int) -> float:
     """The average profit from betting 100, or loss if negative. A tie returns the stake."""
     profit = float(to_decimal(OddsFormat.AMERICAN, american_odds)) - 1
     return 100 * (win * profit - (1 - win - tie))
 
 
-def market_chances(quotes: Iterable[Quote]) -> dict[str, float]:
+def verdict(value: float, cautious: float, market_value: float | None) -> str:
+    """value uses the model's chance, cautious takes the cushion off it, and market_value
+    uses the sportsbooks' own average chance."""
+    if value <= 0:
+        return "skip"
+    if cautious <= 0:
+        return "close"
+    return "strong" if market_value is not None and market_value > 0 else "consider"
+
+
+def market_chances(quotes: Iterable[Quote]) -> dict[str, MarketChance]:
     """What sportsbooks think each side's chance is, without their margin. Averages every
     sportsbook that offers both sides."""
     by_bookmaker = defaultdict(dict)
@@ -90,7 +108,9 @@ def market_chances(quotes: Iterable[Quote]) -> dict[str, float]:
             fair = remove_margin(list(sides.values())).fair_probabilities
             for side, chance in zip(sides, fair, strict=True):
                 chances[side].append(float(chance))
-    return {side: mean(values) for side, values in chances.items()}
+    return {
+        side: MarketChance(mean(values), len(values)) for side, values in chances.items()
+    }
 
 
 @lru_cache(maxsize=100_000)

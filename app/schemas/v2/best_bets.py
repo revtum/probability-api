@@ -44,9 +44,31 @@ class ValueBet(ApiModel):
     cautious_value_per_100: float = Field(
         description="The same after taking the cushion off the model's chance."
     )
-    verdict: Literal["consider", "close"] = Field(
-        description='"consider" if it stays profitable after the cushion.'
+    market_value_per_100: float | None = Field(
+        description="The same using the sportsbooks' average chance instead of the model's. "
+        "Above 0 means this site pays more than the others think it should. Null with "
+        "fewer than 3 sportsbooks."
     )
+    verdict: Literal["strong", "consider", "close", "skip"] = Field(
+        description='"consider" if it stays profitable after the cushion, and "strong" if '
+        'the other sportsbooks\' prices agree. "close" only pays without the cushion.'
+    )
+
+
+class SiteOdds(ApiModel):
+    """American odds at one sportsbook. Null for sides that don't apply or aren't offered."""
+
+    bookmaker: str
+    line: float | None
+    over_odds: int | None
+    under_odds: int | None
+    home_odds: int | None
+    away_odds: int | None
+
+
+class OddsComparison(ApiModel):
+    bet: ValueBet = Field(description="The best side, line and site, even if it's a skip.")
+    sites: list[SiteOdds]
 
 
 class PickRecord(ApiModel):
