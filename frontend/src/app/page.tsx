@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { GameCard } from "@/components/GameCard";
+import { InjuryNews } from "@/components/InjuryNews";
 import { PickCard, PickGrid } from "@/components/PickCard";
 import { SiteComparison } from "@/components/SiteComparison";
 import { Choices, DayTabs, Empty, Loading, Problem } from "@/components/ui";
@@ -15,6 +16,7 @@ import { lineupOf, useMarks } from "@/lib/useMarks";
 import { useStored } from "@/lib/useStored";
 import type {
   BestBets,
+  DayRoster,
   Item,
   ItemList,
   OddsComparison,
@@ -27,7 +29,7 @@ import type {
 export default function TodayPage() {
   const [date, setDate] = useState("");
   const [kind, setKind] = useStored<"all" | "popular">("bets", "popular");
-  const { marks, clear } = useMarks();
+  const { marks, toggle, clear } = useMarks();
   // Without a chosen date, the API picks the next day with games.
   const [nextDay, setNextDay] = useState("");
   const dayMarks = marks.filter((mark) => mark.gameDate === (date || nextDay));
@@ -57,6 +59,9 @@ export default function TodayPage() {
         pageSize: 100,
         ...lineup,
       }),
+  );
+  const roster = useApi<Item<DayRoster>>(
+    shown && buildUrl("/v2/predictions/player-stats/roster", { date: shown }),
   );
   const stats = useApi<Item<StatsPerformance>>(
     buildUrl("/v2/predictions/player-stats/performance"),
@@ -113,6 +118,17 @@ export default function TodayPage() {
         />
       </dl>
 
+      {roster.body && (
+        <InjuryNews
+          key={`news-${shown}`}
+          players={roster.body.data.players}
+          marks={dayMarks}
+          onChoose={({ player, matchId }, choice) =>
+            toggle({ playerId: player.id, name: player.name, matchId, gameDate: shown, choice })
+          }
+        />
+      )}
+
       {body.oddsLoadedAt && (
         <>
           <ValueBets bets={body.valueBets} loadedAt={body.oddsLoadedAt} />
@@ -167,6 +183,15 @@ export default function TodayPage() {
               onHide={() =>
                 hide({ playerId: item.player.id, stat: item.stat, gameDate: item.match.gameDate })
               }
+              onOut={() =>
+                toggle({
+                  playerId: item.player.id,
+                  name: item.player.name,
+                  matchId: item.match.id,
+                  gameDate: item.match.gameDate,
+                  choice: "out",
+                })
+              }
               sites={sitesFor(item.match.id, item.player.id, item.stat)}
               lineup={lineupFor(item.match.id)}
               rank={index + 1}
@@ -184,7 +209,7 @@ export default function TodayPage() {
           Games
         </h2>
         <p className="mt-1 mb-5 max-w-2xl text-muted">
-          Heard that someone is out? Open the game and mark them. This page updates too.
+          Open a game to see its full lineups and every pick.
         </p>
         {games.error && <Problem message={games.error} onRetry={games.retry} />}
         {games.loading && !games.body && <Loading cards={3} />}

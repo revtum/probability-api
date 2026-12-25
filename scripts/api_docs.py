@@ -106,6 +106,7 @@ EXAMPLE_REQUESTS = {
     "compareOdds": "/v2/predictions/best-bets/compare?pageSize=1",
     "statLine": None,  # the player in the example above
     "lineup": None,  # the next match
+    "roster": None,  # the day of the next match
     "statsHistory": "/v2/predictions/player-stats/history?stat=rebounds&pageSize=1",
     "statsPerformance": "/v2/predictions/player-stats/performance",
 }
@@ -124,6 +125,7 @@ def refresh_examples() -> None:
     chosen = {
         "match": f"/v2/matches/{upcoming[0]['id']}",
         "lineup": f"/v2/predictions/player-stats/lineup?matchId={upcoming[0]['id']}",
+        "roster": f"/v2/predictions/player-stats/roster?date={upcoming[0]['gameDate']}",
         "statLine": f"/v2/predictions/player-stats/line?stat=points&matchId={player['match']['id']}"
         f"&playerId={player['player']['id']}&line=25",
     }

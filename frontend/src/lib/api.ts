@@ -56,7 +56,13 @@ export async function load<T>(url: string, signal?: AbortSignal): Promise<T> {
   return json;
 }
 
-/** Load an address, and load again when it changes. Pass null to load nothing. */
+/** How often an open page checks for new data. */
+const REFRESH_MS = 5 * 60_000;
+/** Coming back to the page checks too, unless it just did. */
+const FRESH_MS = 60_000;
+
+/** Load an address, and load again when it changes. Open pages also check for new data by
+ * themselves. Pass null to load nothing. */
 export function useApi<T>(url: string | null): ApiState<T> {
   const [body, setBody] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -87,6 +93,34 @@ export function useApi<T>(url: string | null): ApiState<T> {
       });
     return () => controller.abort();
   }, [url, attempt]);
+
+  useEffect(() => {
+    if (url === null) return;
+    const controller = new AbortController();
+    let checked = Date.now();
+    const refresh = (after: number) => {
+      if (document.hidden || Date.now() - checked < after) return;
+      checked = Date.now();
+      load<T>(url, controller.signal)
+        .then((json) => {
+          if (controller.signal.aborted) return;
+          setBody(json);
+          setError(null);
+        })
+        // Keep showing what's there. The next check may work.
+        .catch(() => {});
+    };
+    const timer = setInterval(() => refresh(0), REFRESH_MS);
+    const onReturn = () => refresh(FRESH_MS);
+    document.addEventListener("visibilitychange", onReturn);
+    window.addEventListener("focus", onReturn);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onReturn);
+      window.removeEventListener("focus", onReturn);
+    };
+  }, [url]);
 
   const retry = useCallback(() => setAttempt((count) => count + 1), []);
   return { body, error, loading, retry };

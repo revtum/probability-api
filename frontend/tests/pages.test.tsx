@@ -30,6 +30,7 @@ const ANSWERS: Record<string, unknown> = {
   "/v2/predictions/best-bets": examples.bestBets,
   "/v2/predictions/player-stats/line": examples.statLine,
   "/v2/predictions/player-stats/lineup": examples.lineup,
+  "/v2/predictions/player-stats/roster": examples.roster,
   "/v2/predictions/player-stats/history": examples.statsHistory,
   "/v2/predictions/player-stats/performance": examples.statsPerformance,
 };
@@ -425,6 +426,79 @@ it("forgets marks once their game is over", async () => {
   await screen.findByText("Best player picks");
   expect(screen.queryByText(/Old Mark/)).toBeNull();
   ANSWERS["/v2/predictions/best-bets"] = examples.bestBets;
+});
+
+it("marks injury news on the front page, for anyone playing that day", async () => {
+  const gameDate = "2099-01-01";
+  const [doubtful, regular] = examples.roster.data.players;
+  ANSWERS["/v2/predictions/best-bets"] = { data: { ...examples.bestBets.data, gameDate } };
+  ANSWERS["/v2/predictions/player-stats/roster"] = {
+    data: {
+      gameDate,
+      players: [
+        { ...doubtful, status: "questionable", missProbability: 0.5, usualMinutes: 30 },
+        { ...regular, status: "playing", missProbability: 0 },
+      ],
+    },
+  };
+  render(<TodayPage />);
+  const asked = () => lastRequest("/v2/predictions/best-bets")?.searchParams;
+
+  const inDoubt = await screen.findByRole("group", { name: doubtful.player.name });
+  await userEvent.click(within(inDoubt).getByRole("button", { name: "In" }));
+  expect(asked()?.get("playing")).toBe(String(doubtful.player.id));
+
+  // Others only show up in a search.
+  expect(screen.queryByRole("group", { name: regular.player.name })).toBeNull();
+  await userEvent.type(screen.getByLabelText("Find a player"), regular.player.name.toUpperCase());
+  const found = await screen.findByRole("group", { name: regular.player.name });
+  await userEvent.click(within(found).getByRole("button", { name: "Out" }));
+  expect(asked()?.get("out")).toBe(String(regular.player.id));
+  ANSWERS["/v2/predictions/player-stats/roster"] = examples.roster;
+  ANSWERS["/v2/predictions/best-bets"] = examples.bestBets;
+});
+
+it("takes a player out straight from a pick", async () => {
+  const gameDate = "2099-01-01";
+  const [bet] = examples.bestBets.data.players;
+  const players = [{ ...bet, match: { ...bet.match, gameDate } }];
+  ANSWERS["/v2/predictions/best-bets"] = {
+    data: { ...examples.bestBets.data, gameDate, players },
+  };
+  render(<TodayPage />);
+  await userEvent.click(
+    await screen.findByRole("button", { name: `${bet.player.name} is out` }),
+  );
+  expect(lastRequest("/v2/predictions/best-bets")?.searchParams.get("out")).toBe(
+    String(bet.player.id),
+  );
+  ANSWERS["/v2/predictions/best-bets"] = examples.bestBets;
+});
+
+it("checks for new data while a page stays open", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    render(<TodayPage />);
+    await screen.findByText("Best player picks");
+    const count = () =>
+      requests.filter((url) => url.pathname === "/v2/predictions/best-bets").length;
+    const before = count();
+    fireEvent.focus(window);
+    expect(count()).toBe(before);
+
+    failing = true;
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(count()).toBe(before + 1);
+    // A failed check leaves the picks on the page.
+    expect(screen.getByText("Best player picks")).toBeTruthy();
+
+    failing = false;
+    await vi.advanceTimersByTimeAsync(2 * 60_000);
+    fireEvent.focus(window);
+    expect(count()).toBe(before + 2);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("starts with popular bets, and remembers another choice", async () => {

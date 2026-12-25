@@ -324,6 +324,9 @@ The front page and `/v2/predictions/best-bets` show, for one day:
   had been looked at before, so they are no longer a completely fresh test.
 - **My sportsbook doesn't have this**: hides that bet until the day after the game, and the
   next best pick takes its place. The site can't know what a sportsbook offers without odds.
+- **Injury news**: the free injury report comes out once a day, at about 1 a.m. Eastern. Players
+  in doubt have In and Out buttons on the front page, and you can search for anyone else.
+- **Open pages check for new data** every 5 minutes, and when you come back to them.
 - **Your changes**: players you mark on a game's page change these lists too. Your browser
   remembers them until the day after the game.
 - **Why**: each card lists what moves the projection away from the player's average. These

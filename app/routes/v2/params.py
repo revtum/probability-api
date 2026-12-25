@@ -164,6 +164,10 @@ class StatsHistoryParams(PageParams, StatsPerformanceParams):
 HIDDEN_BET = rf"\d{{1,9}}:({'|'.join(Stat)})"
 
 
+class RosterParams(NoParams):
+    date: dt.date = Field(description="A gameDate.")
+
+
 class DayParams(NoParams):
     date: dt.date | None = Field(
         None, description="Defaults to the next day with games, from today in New York."

@@ -1,5 +1,6 @@
 """v2 endpoints for player stats, over or under a line."""
 
+from collections import defaultdict
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query
@@ -21,16 +22,17 @@ from app.presentation.player_stats import (
     present_upcoming_stat,
 )
 from app.providers.base import SCHEDULED
-from app.routes.dependencies import Current, DatabaseSession, Today
+from app.routes.dependencies import Current, DatabaseSession, Now, Today
 from app.routes.v2.params import (
     LineupParams,
+    RosterParams,
     StatLineParams,
     StatsHistoryParams,
     StatsPerformanceParams,
     UpcomingStatsParams,
 )
 from app.schemas.v2.common import Item, ItemList
-from app.schemas.v2.lineup import GameLineup
+from app.schemas.v2.lineup import DayRoster, GameLineup, RosterPlayer
 from app.schemas.v2.player_stats import (
     CheckedPlayerStat,
     StatLine,
@@ -99,6 +101,36 @@ def check_line(
         shares = [share for share, _ in queries.list_shares(session, {params.match_id})]
         value = LineupChanges(shares, params.out_ids, params.playing_ids).projection(projection)
     return Item(data=present_line(params.stat, value, params.line))
+
+
+@router.get(
+    "/roster",
+    summary="List who may play on a day",
+)
+def get_day_roster(
+    session: DatabaseSession, now: Now, params: Annotated[RosterParams, Query()]
+) -> Item[DayRoster]:
+    """Every team's regulars for a day, with their status on the injury report. Use the IDs
+    in `out` and `playing` on other endpoints when you know something newer."""
+    _, games = queries.search_games(
+        session,
+        statuses={SCHEDULED},
+        date_from=params.date,
+        date_to=params.date,
+        limit=100,
+    )
+    games = [game for game in games if not queries.has_started(game, now)]
+    by_game = defaultdict(list)
+    for share, name in queries.list_shares(session, {game.id for game in games}):
+        by_game[share.game_id].append((share, name))
+    unchanged = LineupChanges([], set(), set())
+    players = [
+        RosterPlayer(**player.model_dump(), match_id=game.id)
+        for game in games
+        for player in present_roster(game, by_game[game.id], unchanged)
+    ]
+    players.sort(key=lambda item: -item.usual_minutes)
+    return Item(data=DayRoster(game_date=params.date, players=players))
 
 
 @router.get(

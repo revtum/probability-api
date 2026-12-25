@@ -1,5 +1,6 @@
 """v2 response for a game's picks when you say who plays."""
 
+import datetime as dt
 from typing import Literal
 
 from pydantic import Field
@@ -17,6 +18,17 @@ class LineupPlayer(ApiModel):
     status: Literal["playing", "questionable", "out"]
     miss_probability: float = Field(
         description="From the injury report and recent absences, or 0 or 1 if you said."
+    )
+
+
+class RosterPlayer(LineupPlayer):
+    match_id: int
+
+
+class DayRoster(ApiModel):
+    game_date: dt.date
+    players: list[RosterPlayer] = Field(
+        description="Regulars in games that haven't started, most minutes first."
     )
 
 

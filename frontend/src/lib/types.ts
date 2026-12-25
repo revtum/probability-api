@@ -177,6 +177,15 @@ export interface LineupPlayer {
   missProbability: number;
 }
 
+export interface RosterPlayer extends LineupPlayer {
+  matchId: number;
+}
+
+export interface DayRoster {
+  gameDate: string;
+  players: RosterPlayer[];
+}
+
 export interface GameLineup {
   match: PredictedMatch;
   homeWinProbabilityBefore: number;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { day, groupFor, localTime, percent, plural } from "@/lib/format";
 import { statName } from "@/lib/stats";
 import type { ConfidenceGroup, SiteOdds, UpcomingPlayerStat } from "@/lib/types";
@@ -22,6 +22,8 @@ export function PickCard(props: {
   sites?: SiteOdds[];
   /** Swaps this pick for the next best one. */
   onHide?: () => void;
+  /** Marks the player as out, which redoes every pick. */
+  onOut?: () => void;
 }) {
   const { item } = props;
   const [rows, setRows] = useState(() =>
@@ -116,14 +118,11 @@ export function PickCard(props: {
           pick={{ matchId: item.match.id, playerId: item.player.id, stat: item.stat }}
         />
         {error && <p className="mt-3 text-sm">{error}</p>}
+        {props.onOut && (
+          <CardButton onClick={props.onOut}>{item.player.name} is out</CardButton>
+        )}
         {props.onHide && (
-          <button
-            type="button"
-            onClick={props.onHide}
-            className="mt-2 w-full py-1.5 text-sm text-muted underline hover:text-ink"
-          >
-            My sportsbook doesn&apos;t have this
-          </button>
+          <CardButton onClick={props.onHide}>My sportsbook doesn&apos;t have this</CardButton>
         )}
       </div>
     </li>
@@ -141,4 +140,16 @@ function Fact({ name, value, strong }: { name: string; value: string; strong?: b
 
 export function PickGrid({ children }: { children: React.ReactNode }) {
   return <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{children}</ul>;
+}
+
+function CardButton(props: { onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={props.onClick}
+      className="mt-2 w-full py-1.5 text-sm text-muted underline hover:text-ink"
+    >
+      {props.children}
+    </button>
+  );
 }

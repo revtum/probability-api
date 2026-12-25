@@ -196,6 +196,23 @@ def test_a_line_can_use_the_same_changes(client):
     assert without["overProbability"] > normal["overProbability"]
 
 
+def test_the_day_roster_matches_each_games_lineup(client):
+    def roster(date):
+        response = client.get(f"{URL}/roster", params={"date": date})
+        assert response.status_code == 200, response.text
+        return response.json()["data"]["players"]
+
+    one_game = lineup(client)
+    players = roster(TODAY.isoformat())
+
+    assert {item.pop("matchId") for item in players} == {one_game["match"]["id"]}
+    assert {item["player"]["name"]: item for item in players} == {
+        item["player"]["name"]: item for item in one_game["roster"]
+    }
+    assert roster("2030-01-01") == []
+    assert client.get(f"{URL}/roster").status_code == 422
+
+
 def test_only_upcoming_matches_have_a_lineup(client):
     assert client.get(f"{URL}/lineup", params={"matchId": 1}).status_code == 404
     wrong = client.get(f"{URL}/lineup", params={"matchId": 1, "out": "1,x"})

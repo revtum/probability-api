@@ -1681,6 +1681,45 @@
       ]
     }
   },
+  "roster": {
+    "data": {
+      "gameDate": "2026-12-26",
+      "players": [
+        {
+          "player": {
+            "id": 74,
+            "name": "Devin Booker"
+          },
+          "team": {
+            "id": 25,
+            "name": "Phoenix Suns",
+            "shortName": "Suns",
+            "abbreviation": "PHX"
+          },
+          "usualMinutes": 35.1,
+          "status": "playing",
+          "missProbability": 0.0,
+          "matchId": 7069
+        },
+        {
+          "player": {
+            "id": 974,
+            "name": "Cooper Flagg"
+          },
+          "team": {
+            "id": 30,
+            "name": "Dallas Mavericks",
+            "shortName": "Mavericks",
+            "abbreviation": "DAL"
+          },
+          "usualMinutes": 34.9,
+          "status": "playing",
+          "missProbability": 0.0,
+          "matchId": 7069
+        }
+      ]
+    }
+  },
   "statsHistory": {
     "data": [
       {

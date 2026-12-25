@@ -43,6 +43,7 @@ def test_every_endpoint_has_a_purpose_and_example(path):
         ("playerStats", ItemList[player_stats.UpcomingPlayerStat]),
         ("bestBets", Item[best_bets.BestBets]),
         ("lineup", Item[lineup.GameLineup]),
+        ("roster", Item[lineup.DayRoster]),
         ("picks", ItemList[picks.SavedPick]),
         ("savedPick", Item[picks.SavedPick]),
         ("pickSummary", Item[picks.PickSummary]),

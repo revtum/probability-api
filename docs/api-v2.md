@@ -1602,6 +1602,65 @@ out or playing if you know more than the injury report.
 
 </details>
 
+### List who may play on a day
+
+`GET /v2/predictions/player-stats/roster`
+
+Every team's regulars for a day, with their status on the injury report. Use the IDs
+in `out` and `playing` on other endpoints when you know something newer.
+
+| Parameter | Type | Default | Notes |
+|---|---|---|---|
+| `date` | date | required | A gameDate. |
+
+**`data`:** [DayRoster](#dayroster)
+
+<details><summary>Example response (long lists shortened)</summary>
+
+```json
+{
+  "data": {
+    "gameDate": "2026-12-26",
+    "players": [
+      {
+        "player": {
+          "id": 74,
+          "name": "Devin Booker"
+        },
+        "team": {
+          "id": 25,
+          "name": "Phoenix Suns",
+          "shortName": "Suns",
+          "abbreviation": "PHX"
+        },
+        "usualMinutes": 35.1,
+        "status": "playing",
+        "missProbability": 0.0,
+        "matchId": 7069
+      },
+      {
+        "player": {
+          "id": 974,
+          "name": "Cooper Flagg"
+        },
+        "team": {
+          "id": 30,
+          "name": "Dallas Mavericks",
+          "shortName": "Mavericks",
+          "abbreviation": "DAL"
+        },
+        "usualMinutes": 34.9,
+        "status": "playing",
+        "missProbability": 0.0,
+        "matchId": 7069
+      }
+    ]
+  }
+}
+```
+
+</details>
+
 ### Say who is out
 
 `GET /v2/predictions/player-stats/lineup`
@@ -2640,6 +2699,13 @@ How often picks with similar confidence were right.
 | `accuracy` | number |  |
 | `averageConfidence` | number | A well-judged model has this close to accuracy. |
 
+### DayRoster
+
+| Field | Type | Meaning |
+|---|---|---|
+| `gameDate` | date |  |
+| `players` | list of [RosterPlayer](#rosterplayer) | Regulars in games that haven't started, most minutes first. |
+
 ### FormGame
 
 One recent game, seen from one team's side.
@@ -2992,6 +3058,17 @@ One thing that moves a projection away from the season average.
 | `losses` | whole number |  |
 | `gamesPlayed` | whole number |  |
 | `winRate` | number or null | 0 to 1. Null if no games were played. |
+
+### RosterPlayer
+
+| Field | Type | Meaning |
+|---|---|---|
+| `player` | [PlayerRef](#playerref) |  |
+| `team` | [TeamRef](#teamref) |  |
+| `usualMinutes` | number |  |
+| `status` | `playing`, `questionable`, `out` |  |
+| `missProbability` | number | From the injury report and recent absences, or 0 or 1 if you said. |
+| `matchId` | whole number |  |
 
 ### SavedPick
 

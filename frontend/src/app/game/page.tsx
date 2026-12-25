@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ChanceBar } from "@/components/ChanceBar";
 import { PickCard, PickGrid } from "@/components/PickCard";
+import { PlayingChoice } from "@/components/PlayingChoice";
 import { TeamBadge } from "@/components/TeamBadge";
 import { Choices, Empty, Loading, Problem, Search, Select } from "@/components/ui";
 import { buildUrl, useApi } from "@/lib/api";
@@ -130,23 +131,11 @@ function Roster(props: {
                   `, ${percent(item.missProbability)} chance of missing it`}
               </span>
             </div>
-            <div
-              role="group"
-              aria-label={item.player.name}
-              className="flex shrink-0 rounded-md border border-line p-0.5 text-sm"
-            >
-              {(["playing", "out"] as const).map((choice) => (
-                <button
-                  key={choice}
-                  type="button"
-                  aria-pressed={item.status === choice}
-                  onClick={() => props.onChoose(item, choice)}
-                  className={`rounded px-2.5 py-1 font-medium text-muted hover:text-ink ${choice === "out" ? "aria-pressed:bg-bad aria-pressed:text-page" : "aria-pressed:bg-raised aria-pressed:text-ink"}`}
-                >
-                  {choice === "out" ? "Out" : "In"}
-                </button>
-              ))}
-            </div>
+            <PlayingChoice
+              name={item.player.name}
+              status={item.status}
+              onChoose={(choice) => props.onChoose(item, choice)}
+            />
           </li>
         ))}
       </ul>
