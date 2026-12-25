@@ -303,6 +303,9 @@ The front page and `/v2/predictions/best-bets` show, for one day:
   the average chance from at least 3 sportsbooks says it pays too.
 - **Compare every site**: over, under or skip for every bet with loaded odds, and what each
   sportsbook offers.
+- **Over or under, and where?** on each card: type in each site's line and odds, and it says
+  which side to take, which sportsbook is best for it, or to skip. If odds are loaded, the
+  boxes fill themselves in.
 - **Best player picks**: up to 10, one per player, with at least a 70% chance. They are
   chosen by how much more likely they are than the season average alone suggests. These
   rules were chosen on 2023-24 and 2024-25. On later days, 1,729 of 2,340 picks were right

@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { useState } from "react";
 import { groupFor, localTime, percent, plural } from "@/lib/format";
-import type { ConfidenceGroup, PlayerAbsence, PredictedMatch } from "@/lib/types";
+import type { ConfidenceGroup, PlayerAbsence, PredictedMatch, SiteOdds } from "@/lib/types";
 import type { LineupChoice } from "@/lib/useLine";
 import { ChanceBar } from "./ChanceBar";
-import { CardDetails, OddsCheck } from "./OddsCheck";
+import { CardDetails, firstRows, OddsCheck } from "./OddsCheck";
 import { TeamBadge } from "./TeamBadge";
 
 /** One game: who is likely to win, who is missing, and a link to its player picks. */
@@ -12,8 +13,13 @@ export function GameCard(props: {
   groups: ConfidenceGroup[];
   cushion: number;
   lineup?: LineupChoice;
+  /** Every sportsbook's odds, if they were loaded. */
+  sites?: SiteOdds[];
 }) {
   const { home, away, prediction, startsAt, id, absences } = props.match;
+  const [rows, setRows] = useState(() =>
+    firstRows(props.sites, null, (site) => [site.awayOdds, site.homeOdds]),
+  );
   const isHomePick = prediction.pick === "home";
   const picked = isHomePick ? home : away;
   const group = groupFor(prediction.confidence, props.groups);
@@ -54,13 +60,23 @@ export function GameCard(props: {
           Player picks and who&apos;s out
         </Link>
       </div>
-      <CardDetails title={`Check odds or save ${picked.shortName}`}>
+      <CardDetails title="Who to take, and where">
         <OddsCheck
-          label={`Odds for ${picked.name}`}
-          win={prediction.confidence}
-          tie={0}
+          label={`${away.shortName} at ${home.shortName}`}
+          rows={rows}
+          onChange={setRows}
+          sides={[
+            { side: "away", name: away.shortName },
+            { side: "home", name: home.shortName },
+          ]}
+          chancesFor={() => ({
+            wins: [prediction.awayWinProbability, prediction.homeWinProbability],
+            tie: 0,
+          })}
+          say={(side) => `the ${(side === 0 ? away : home).shortName}`}
+          hasLine={false}
           cushion={props.cushion}
-          pick={{ matchId: id, side: prediction.pick }}
+          pick={{ matchId: id }}
           lineup={props.lineup}
         />
       </CardDetails>

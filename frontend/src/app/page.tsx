@@ -16,8 +16,10 @@ import type {
   BestBets,
   Item,
   ItemList,
+  OddsComparison,
   Performance,
   PredictedMatch,
+  Stat,
   StatsPerformance,
 } from "@/lib/types";
 
@@ -51,6 +53,20 @@ export default function TodayPage() {
   const stats = useApi<Item<StatsPerformance>>(
     buildUrl("/v2/predictions/player-stats/performance"),
   );
+  const compared = useApi<ItemList<OddsComparison>>(
+    body?.oddsLoadedAt && shown
+      ? buildUrl("/v2/predictions/best-bets/compare", { date: shown, pageSize: 500 })
+      : null,
+  );
+  /** Every site's odds for a player's stat, or for who wins if there's no player. */
+  const sitesFor = (matchId: number, playerId?: number, stat?: Stat) =>
+    compared.body?.data
+      .find(
+        ({ bet }) =>
+          bet.match.id === matchId &&
+          bet.player?.id === playerId &&
+          (bet.stat ?? undefined) === stat,
+      )?.sites;
   const winners = useApi<Item<Performance>>(buildUrl("/v2/predictions/performance"));
 
   if (bets.error) return <Problem message={bets.error} onRetry={bets.retry} />;
@@ -127,8 +143,10 @@ export default function TodayPage() {
         <PickGrid key={shown}>
           {players.map((item, index) => (
             <PickCard
-              key={item.player.id}
+              // The boxes start again when the odds arrive.
+              key={`${item.player.id}-${compared.body !== null}`}
               item={item}
+              sites={sitesFor(item.match.id, item.player.id, item.stat)}
               lineup={lineupFor(item.match.id)}
               rank={index + 1}
               cushion={body.cushion}
@@ -152,8 +170,9 @@ export default function TodayPage() {
         <ul className="grid gap-4 md:grid-cols-2">
           {games.body?.data.map((match) => (
             <GameCard
-              key={match.id}
+              key={`${match.id}-${compared.body !== null}`}
               match={match}
+              sites={sitesFor(match.id)}
               lineup={lineupFor(match.id)}
               cushion={body.cushion}
               groups={winners.body?.data.byConfidence ?? []}
@@ -162,8 +181,8 @@ export default function TodayPage() {
         </ul>
       </section>
       <p className="mt-10 text-sm text-muted">
-        A likely pick isn&apos;t always a good bet: the odds have to pay enough for the risk. Open a
-        card to check them. <Link href="/results/" className="underline">See past results</Link>.
+        A likely pick isn&apos;t always a good bet: the odds have to pay enough for the risk.
+        That&apos;s why a card can say 80% and still tell you to skip. <Link href="/results/" className="underline">See past results</Link>.
       </p>
     </div>
   );

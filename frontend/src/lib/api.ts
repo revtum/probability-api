@@ -42,6 +42,20 @@ export async function send<T>(method: "POST" | "DELETE", path: string, body?: ob
   return answer;
 }
 
+/** Load an address once. Throws an error whose message can be shown. */
+export async function load<T>(url: string, signal?: AbortSignal): Promise<T> {
+  let json;
+  let response: Response;
+  try {
+    response = await fetch(url, { signal });
+    json = await response.json();
+  } catch {
+    throw new Error("Can't reach the API. Check that it's running, then try again.");
+  }
+  if (!response.ok) throw new Error(json.error?.message ?? "The request failed");
+  return json;
+}
+
 /** Load an address, and load again when it changes. Pass null to load nothing. */
 export function useApi<T>(url: string | null): ApiState<T> {
   const [body, setBody] = useState<T | null>(null);
@@ -60,23 +74,15 @@ export function useApi<T>(url: string | null): ApiState<T> {
     const controller = new AbortController();
     setLoading(true);
     setError(null);
-    fetch(url, { signal: controller.signal })
-      .then(async (response) => {
-        const json = await response.json();
-        if (!response.ok) throw new Error(json.error?.message ?? "The request failed");
+    load<T>(url, controller.signal)
+      .then((json) => {
         setBody(json);
         setLoading(false);
       })
-      .catch((problem: unknown) => {
+      .catch((problem: Error) => {
         if (controller.signal.aborted) return;
-        // Browsers report an unreachable server as a TypeError.
-        const unreachable = problem instanceof TypeError || problem instanceof SyntaxError;
         setBody(null);
-        setError(
-          unreachable
-            ? "Can't reach the API. Check that it's running, then try again."
-            : (problem as Error).message,
-        );
+        setError(problem.message);
         setLoading(false);
       });
     return () => controller.abort();

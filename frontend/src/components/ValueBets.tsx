@@ -1,3 +1,4 @@
+import { BookBadge } from "@/components/BookBadge";
 import { Verdict } from "@/components/Verdict";
 import { Empty } from "@/components/ui";
 import { american, day, localTime, percent } from "@/lib/format";
@@ -37,7 +38,8 @@ export function ValueBets({ bets, loadedAt }: { bets: ValueBet[]; loadedAt: stri
                 <strong className="font-semibold">{bet.player?.name ?? bet.team.name}</strong>
                 {bet.stat ? ` ${bet.pick} ${bet.line} ${statName(bet.stat)}` : " to win"}
               </p>
-              <p>
+              <p className="my-1 flex items-center gap-2">
+                <BookBadge name={bet.bookmaker} />
                 {bet.bookmaker} · {bet.team.shortName} {bet.isHome ? "vs" : "at"}{" "}
                 {bet.opponent.shortName}, {localTime(bet.match.startsAt)}
               </p>

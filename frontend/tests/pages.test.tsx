@@ -70,7 +70,7 @@ it("shows the day's best picks and its games", async () => {
 
   expect(await screen.findByRole("heading", { name: players[0].player.name })).toBeTruthy();
   expect(screen.getByText(`${(players[0].confidence * 100).toFixed(0)}%`)).toBeTruthy();
-  expect(await screen.findByText(`Check odds or save ${picked.shortName}`)).toBeTruthy();
+  expect(await screen.findByRole("button", { name: `Save the ${picked.shortName}`, hidden: true })).toBeTruthy();
   const query = lastRequest("/v2/predictions/upcoming")?.searchParams;
   expect([query?.get("dateFrom"), query?.get("dateTo")]).toEqual([gameDate, gameDate]);
 });
@@ -142,19 +142,21 @@ it("names important players who are out or questionable", async () => {
 it("shows a player's pick, then checks a line typed by the user", async () => {
   render(<PlayersPage />);
   const [item] = examples.playerStats.data;
-  const input = await screen.findByLabelText(`Points line for ${item.player.name}`);
-  expect(screen.getByText(heading(item.pick, item.line))).toBeTruthy();
+  const name = `FanDuel line for ${item.player.name} points`;
+  const input = await screen.findByLabelText(name);
+  const card = input.closest("li")!;
+  expect(within(card).getByText(heading(item.pick, item.line))).toBeTruthy();
   expect(lastRequest("/v2/predictions/player-stats/line")).toBeUndefined();
-  expect(await screen.findByText(/Past picks like this/)).toBeTruthy();
+  expect(await within(card).findByText(/Past picks like this/)).toBeTruthy();
 
   await userEvent.clear(input);
-  expect(screen.getByText(/Use a line from/)).toBeTruthy();
-  expect(screen.queryByText(heading(item.pick, item.line))).toBeNull();
+  expect(within(card).getByText(/Use a line from/)).toBeTruthy();
 
-  const { line, pick } = examples.statLine.data;
+  const { line, pick, overProbability, underProbability } = examples.statLine.data;
   await userEvent.type(input, String(line));
-  expect(await screen.findByText(heading(pick, line))).toBeTruthy();
-  expect(screen.queryByText(/Past picks like this/)).toBeNull();
+  const chance = Math.max(overProbability, underProbability);
+  const leaning = `leans ${pick} ${line} (${(chance * 100).toFixed(0)}%)`;
+  await waitFor(() => expect(card.textContent).toContain(leaning));
   const query = lastRequest("/v2/predictions/player-stats/line")?.searchParams;
   expect([query?.get("playerId"), query?.get("line")]).toEqual([
     String(item.player.id),
@@ -187,16 +189,77 @@ it("changes the stat, and compares every stat", async () => {
   expect(await screen.findByText("How good is each stat?")).toBeTruthy();
 });
 
-it("says whether typed odds are worth it", async () => {
+it("says which side to take and where, or to skip", async () => {
   render(<TodayPage />);
   const [bet] = examples.bestBets.data.players;
-  const input = await screen.findByLabelText(new RegExp(`Odds for ${bet.player.name}`));
+  const [favourite, other] = bet.pick === "over" ? ["Over", "Under"] : ["Under", "Over"];
+  const box = (book: string, side: string) =>
+    screen.findByLabelText(new RegExp(`^${book} ${side} odds for ${bet.player.name}`));
+  const card = (await box("FanDuel", "Over")).closest("li")!;
+  expect(within(card).getByText(/The model leans/)).toBeTruthy();
 
-  await userEvent.type(input, "+300");
-  expect(screen.getByText("Worth considering.")).toBeTruthy();
-  await userEvent.clear(input);
-  await userEvent.type(input, "-5000");
-  expect(screen.getByText("Skip it.")).toBeTruthy();
+  await userEvent.type(await box("FanDuel", favourite), "-110");
+  await userEvent.type(await box("FanDuel", other), "-110");
+  await userEvent.type(await box("DraftKings", favourite), "+105");
+  expect(within(card).getByText(`Take ${bet.pick} ${bet.line}`)).toBeTruthy();
+  expect(within(card).getByText("DraftKings +105")).toBeTruthy();
+  expect(within(card).getByText(/sportsbooks about 50%/)).toBeTruthy();
+
+  for (const book of ["FanDuel", "DraftKings"]) {
+    await userEvent.clear(await box(book, favourite));
+    await userEvent.type(await box(book, favourite), "-5000");
+  }
+  expect(within(card).getByText("Skip this one")).toBeTruthy();
+});
+
+it("adds a sportsbook, and can change which one a row is", async () => {
+  render(<TodayPage />);
+  const [bet] = examples.bestBets.data.players;
+  const find = (label: string) => new RegExp(`^${label} for ${bet.player.name}`);
+  const card = (await screen.findByLabelText(find("Sportsbook 1"))).closest("li")!;
+
+  await userEvent.click(within(card).getByRole("button", { name: "Add a sportsbook" }));
+  expect(within(card).getByLabelText(find("BetMGM Over odds"))).toBeTruthy();
+  await userEvent.selectOptions(within(card).getByLabelText(find("Sportsbook 3")), "Caesars");
+  expect(within(card).getByLabelText(find("Caesars Over odds"))).toBeTruthy();
+});
+
+it("fills in every site's line and odds when they're loaded", async () => {
+  const [bet] = examples.bestBets.data.players;
+  const site = (bookmaker: string, overOdds: number, underOdds: number) => ({
+    bookmaker,
+    line: bet.line,
+    overOdds,
+    underOdds,
+    homeOdds: null,
+    awayOdds: null,
+  });
+  const loaded = {
+    ...bet,
+    americanOdds: -145,
+    bookmaker: "FanDuel",
+    chance: 0.7,
+    marketChance: null,
+    valuePer100: 1,
+    cautiousValuePer100: 1,
+    verdict: "consider",
+  };
+  const sites = ["FanDuel", "DraftKings", "BetMGM", "Caesars"].map((name, index) =>
+    site(name, 115 + index, -145 - index),
+  );
+  ANSWERS["/v2/predictions/best-bets/compare"] = { data: [{ bet: loaded, sites }] };
+  ANSWERS["/v2/predictions/best-bets"] = {
+    data: { ...examples.bestBets.data, oddsLoadedAt: "2026-12-25T15:00:00Z" },
+  };
+  render(<TodayPage />);
+
+  const box = (label: string) =>
+    screen.getByLabelText<HTMLInputElement>(new RegExp(`^${label} odds for ${bet.player.name}`));
+  await waitFor(() => expect(box("BetMGM Over").value).toBe("+117"));
+  expect(box("FanDuel Under").value).toBe("-145");
+  await userEvent.click(screen.getByRole("button", { name: "Show all 4 sportsbook lines" }));
+  expect(box("Caesars Under").value).toBe("-148");
+  ANSWERS["/v2/predictions/best-bets"] = examples.bestBets;
 });
 
 it("lists bets at real sportsbook odds, and warns about big disagreements", async () => {
@@ -222,7 +285,7 @@ it("lists bets at real sportsbook odds, and warns about big disagreements", asyn
 
   expect((await screen.findAllByText("+120")).length).toBeGreaterThan(0);
   expect(screen.getAllByText(/Test Book/).length).toBeGreaterThan(0);
-  expect(await screen.findByText("Other Book")).toBeTruthy();
+  expect((await screen.findAllByText("Other Book")).length).toBeGreaterThan(0);
   expect(screen.queryByText("Skip Him")).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Skips too" }));
   expect(screen.getByText("Skip Him")).toBeTruthy();
@@ -267,10 +330,11 @@ it("shows how a projection changed", async () => {
 it("saves a pick with the line and odds that were typed", async () => {
   render(<TodayPage />);
   const [bet] = examples.bestBets.data.players.toSorted((a, b) => b.confidence - a.confidence);
-  const name = new RegExp(`Odds for ${bet.player.name}`);
+  const side = bet.pick === "over" ? "Over" : "Under";
+  const name = new RegExp(`^FanDuel ${side} odds for ${bet.player.name}`);
   await userEvent.type(await screen.findByLabelText(name), "-115");
   const card = screen.getByLabelText(name).closest("li")!;
-  await userEvent.click(within(card).getByRole("button", { name: "Save this pick" }));
+  await userEvent.click(within(card).getByRole("button", { name: `Save ${bet.pick} ${bet.line}` }));
 
   expect(await within(card).findByText(/Saved. See it in/)).toBeTruthy();
   expect(sent).toEqual([

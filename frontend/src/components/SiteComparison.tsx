@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { BookBadge } from "@/components/BookBadge";
 import { Verdict } from "@/components/Verdict";
 import { Choices, Empty, Loading, Problem, Search, Select } from "@/components/ui";
 import { buildUrl, useApi } from "@/lib/api";
@@ -92,8 +93,9 @@ function Comparison({ bet, sites }: OddsComparison) {
         {isSkip ? (
           <span className="text-muted">Skip</span>
         ) : (
-          <span>
-            <strong className="font-semibold uppercase">{pick}</strong> at {bet.bookmaker}{" "}
+          <span className="flex flex-wrap items-center gap-x-2">
+            <strong className="font-semibold uppercase">{pick}</strong> at{" "}
+            <BookBadge name={bet.bookmaker} /> {bet.bookmaker}{" "}
             <span className="tabular-nums">{american(bet.americanOdds)}</span>
           </span>
         )}
@@ -144,6 +146,9 @@ function SiteTable({ sites, bet }: { sites: SiteOdds[]; bet: ValueBet }) {
             return (
               <tr key={`${site.bookmaker}-${site.line}`} className="border-t border-line">
                 <th className={`py-1.5 text-left ${isBest ? "font-semibold" : "font-normal"}`}>
+                  <span className="mr-2 align-middle">
+                    <BookBadge name={site.bookmaker} />
+                  </span>
                   {site.bookmaker}
                   {isBest && " (best)"}
                 </th>
