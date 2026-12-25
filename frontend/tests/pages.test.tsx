@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import BestBetsPage from "@/app/best-bets/page";
 import MatchupPage from "@/app/matchup/page";
 import PicksPage from "@/app/page";
 import PlayersPage from "@/app/players/page";
@@ -21,6 +22,7 @@ const ANSWERS: Record<string, unknown> = {
   "/v2/predictions/matchup": examples.matchup,
   "/v2/teams": examples.teams,
   "/v2/predictions/player-stats": examples.playerStats,
+  "/v2/predictions/best-bets": examples.bestBets,
   "/v2/predictions/player-stats/line": examples.statLine,
   "/v2/predictions/player-stats/history": examples.statsHistory,
   "/v2/predictions/player-stats/performance": examples.statsPerformance,
@@ -164,4 +166,37 @@ it("changes the stat, and compares every stat", async () => {
   expect(asked()).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Past results" }));
   expect(await screen.findByText("How good is each stat?")).toBeTruthy();
+});
+
+it("says whether typed odds are worth it", async () => {
+  render(<BestBetsPage />);
+  const [bet] = examples.bestBets.data.players;
+  const input = await screen.findByLabelText(`Odds for ${bet.player.name}`);
+
+  await userEvent.type(input, "+300");
+  expect(screen.getByText("Worth considering.")).toBeTruthy();
+  await userEvent.clear(input);
+  await userEvent.type(input, "-5000");
+  expect(screen.getByText("Skip it.")).toBeTruthy();
+});
+
+it("lists bets at real sportsbook odds, and warns about big disagreements", async () => {
+  const [bet] = examples.bestBets.data.players;
+  const valueBet = {
+    ...bet,
+    americanOdds: 120,
+    bookmaker: "Test Book",
+    chance: 0.7,
+    marketChance: 0.45,
+    valuePer100: 54,
+    cautiousValuePer100: 43,
+  };
+  const loaded = { oddsLoadedAt: "2026-12-25T15:00:00Z", valueBets: [valueBet] };
+  ANSWERS["/v2/predictions/best-bets"] = { data: { ...examples.bestBets.data, ...loaded } };
+  render(<BestBetsPage />);
+
+  expect(await screen.findByText("+120")).toBeTruthy();
+  expect(screen.getByText(/Test Book/)).toBeTruthy();
+  expect(screen.getByText(/Big disagreement/)).toBeTruthy();
+  ANSWERS["/v2/predictions/best-bets"] = examples.bestBets;
 });

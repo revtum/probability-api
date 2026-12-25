@@ -4,8 +4,9 @@ projections can be checked."""
 import datetime as dt
 from collections.abc import Iterator
 
+from app.calculations.best_bets import Candidate, rank_best_bets
 from app.calculations.lineups import LineupGame, LineupTracker
-from app.calculations.player_stats import StatsModel, line_chances, starting_line
+from app.calculations.player_stats import Stat, StatsModel, line_chances, starting_line
 
 # Earlier seasons were used to choose the settings, so checking them wouldn't be fair.
 FIRST_CHECKED_SEASON = 2025
@@ -58,6 +59,33 @@ def project_stats(
                     yield from _rows(model, game, team_id, opponent_id, player_id, {})
 
 
+def mark_best_bets(
+    rows: list[dict], dates: dict[int, dt.date], injured: set[tuple[int, int]]
+) -> None:
+    """Fill in best_bet_rank. Players who may not play are left out."""
+    points_averages = {
+        (row["game_id"], row["player_id"]): row["season_average"]
+        for row in rows
+        if row["stat"] == Stat.POINTS
+    }
+    healthy = [row for row in rows if (row["game_id"], row["player_id"]) not in injured]
+    ranks = rank_best_bets(
+        Candidate(
+            date=dates[row["game_id"]],
+            player_id=row["player_id"],
+            stat=row["stat"],
+            season_average=row["season_average"],
+            line=row["line"],
+            over_probability=row["over_probability"],
+            season_games=row["season_games"],
+            points_average=points_averages[row["game_id"], row["player_id"]],
+        )
+        for row in healthy
+    )
+    for position, rank in ranks.items():
+        healthy[position]["best_bet_rank"] = rank
+
+
 def _rows(
     model: StatsModel,
     game: LineupGame,
@@ -80,5 +108,6 @@ def _rows(
             "season_games": projection.games_played,
             "line": line,
             "over_probability": line_chances(stat, projection.value, line).over,
+            "best_bet_rank": None,
             "actual": actual.get(stat),
         }

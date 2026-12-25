@@ -78,8 +78,7 @@ const { latestResults, upcomingMatches, standings } = body.data;
 
 ## What isn't available
 
-Bookmakers' lines for players aren't loaded, so player stats start from the player's own
-average. There are no endpoints for match events or full box scores yet.
+Player stats use the player's own average as the line. Only best bets use sportsbook odds. There are no endpoints for match events or full box scores yet.
 Only the NBA is loaded.
 """
 
@@ -98,6 +97,7 @@ EXAMPLE_REQUESTS = {
     "history": "/v2/predictions/history?pageSize=1",
     "performance": "/v2/predictions/performance",
     "playerStats": "/v2/predictions/player-stats?stat=points&sort=-projection&pageSize=1",
+    "bestBets": "/v2/predictions/best-bets",
     "statLine": None,  # the player in the example above
     "statsHistory": "/v2/predictions/player-stats/history?stat=rebounds&pageSize=1",
     "statsPerformance": "/v2/predictions/player-stats/performance",

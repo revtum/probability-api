@@ -24,5 +24,10 @@ def get_today() -> dt.date:
     return dt.datetime.now(ZoneInfo("America/New_York")).date()
 
 
+def get_now() -> dt.datetime:
+    return dt.datetime.now(dt.UTC)
+
+
 Current = Annotated[CurrentModel, Depends(get_current_model)]
 Today = Annotated[dt.date, Depends(get_today)]
+Now = Annotated[dt.datetime, Depends(get_now)]

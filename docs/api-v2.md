@@ -71,8 +71,7 @@ const { latestResults, upcomingMatches, standings } = body.data;
 
 ## What isn't available
 
-Bookmakers' lines for players aren't loaded, so player stats start from the player's own
-average. There are no endpoints for match events or full box scores yet.
+Player stats use the player's own average as the line. Only best bets use sportsbook odds. There are no endpoints for match events or full box scores yet.
 Only the NBA is loaded.
 
 ## Endpoints
@@ -99,7 +98,7 @@ Latest results, upcoming matches with predictions, and standings in one request.
       "year": 2026,
       "label": "2026-27"
     },
-    "dataUpdatedAt": "2026-12-24T21:45:36.723856Z",
+    "dataUpdatedAt": "2026-12-24T23:57:47.385972Z",
     "latestResults": [
       {
         "id": 7057,
@@ -1750,6 +1749,252 @@ Real lines are harder to beat.
 
 </details>
 
+### Get a day's best picks
+
+`GET /v2/predictions/best-bets`
+
+The most likely winners, and the player picks that say the most beyond a player's
+average. Questionable players are left out.
+
+A likely pick is only a good bet if the odds pay enough. If sportsbook odds are loaded,
+`valueBets` compares them with the model. Otherwise, compare each pick with the odds
+you're offered.
+
+| Parameter | Type | Default | Notes |
+|---|---|---|---|
+| `date` | date |  | Defaults to the next day with games, from today in New York. |
+
+**`data`:** [BestBets](#bestbets)
+
+<details><summary>Example response (long lists shortened)</summary>
+
+```json
+{
+  "data": {
+    "gameDate": "2026-12-25",
+    "availableDates": [
+      "2026-12-25",
+      "2026-12-26"
+    ],
+    "oddsLoadedAt": null,
+    "cushion": 0.05,
+    "valueBets": [],
+    "winners": [
+      {
+        "id": 7060,
+        "sport": "basketball",
+        "competition": {
+          "id": "nba",
+          "name": "NBA"
+        },
+        "season": {
+          "year": 2026,
+          "label": "2026-27"
+        },
+        "stage": "regular_season",
+        "status": "scheduled",
+        "gameDate": "2026-12-25",
+        "startsAt": "2026-12-25T22:00:00Z",
+        "home": {
+          "id": 1,
+          "name": "Los Angeles Lakers",
+          "shortName": "Lakers",
+          "abbreviation": "LAL",
+          "score": null
+        },
+        "away": {
+          "id": 18,
+          "name": "Philadelphia 76ers",
+          "shortName": "76ers",
+          "abbreviation": "PHI",
+          "score": null
+        },
+        "winner": null,
+        "prediction": {
+          "pick": "home",
+          "confidence": 0.7226,
+          "homeWinProbability": 0.7226,
+          "awayWinProbability": 0.2774,
+          "homeFairDecimalOdds": 1.384,
+          "awayFairDecimalOdds": 3.605,
+          "homeFairAmericanOdds": -261,
+          "awayFairAmericanOdds": 261,
+          "homeRating": 1609.2,
+          "awayRating": 1502.9,
+          "homeGamesUsed": 479,
+          "awayGamesUsed": 482
+        },
+        "absences": {
+          "home": [
+            {
+              "playerName": "Luka Doncic",
+              "status": "questionable",
+              "reason": "Quadriceps",
+              "usualMinutes": 36.5,
+              "reportDate": "2026-12-24"
+            }
+          ],
+          "away": [
+            {
+              "playerName": "Joel Embiid",
+              "status": "out",
+              "reason": "Ankle",
+              "usualMinutes": 33.5,
+              "reportDate": "2026-12-24"
+            }
+          ]
+        }
+      },
+      {
+        "id": 7059,
+        "sport": "basketball",
+        "competition": {
+          "id": "nba",
+          "name": "NBA"
+        },
+        "season": {
+          "year": 2026,
+          "label": "2026-27"
+        },
+        "stage": "regular_season",
+        "status": "scheduled",
+        "gameDate": "2026-12-25",
+        "startsAt": "2026-12-25T19:30:00Z",
+        "home": {
+          "id": 12,
+          "name": "Boston Celtics",
+          "shortName": "Celtics",
+          "abbreviation": "BOS",
+          "score": null
+        },
+        "away": {
+          "id": 28,
+          "name": "Miami Heat",
+          "shortName": "Heat",
+          "abbreviation": "MIA",
+          "score": null
+        },
+        "winner": null,
+        "prediction": {
+          "pick": "home",
+          "confidence": 0.7012,
+          "homeWinProbability": 0.7012,
+          "awayWinProbability": 0.2988,
+          "homeFairDecimalOdds": 1.426,
+          "awayFairDecimalOdds": 3.347,
+          "homeFairAmericanOdds": -235,
+          "awayFairAmericanOdds": 235,
+          "homeRating": 1660.9,
+          "awayRating": 1522.6,
+          "homeGamesUsed": 522,
+          "awayGamesUsed": 497
+        },
+        "absences": {
+          "home": [],
+          "away": []
+        }
+      }
+    ],
+    "players": [
+      {
+        "stat": "rebounds",
+        "player": {
+          "id": 267,
+          "name": "Rui Hachimura"
+        },
+        "match": {
+          "id": 7062,
+          "gameDate": "2026-12-25",
+          "startsAt": "2026-12-26T03:30:00Z"
+        },
+        "team": {
+          "id": 26,
+          "name": "Denver Nuggets",
+          "shortName": "Nuggets",
+          "abbreviation": "DEN"
+        },
+        "opponent": {
+          "id": 2,
+          "name": "Golden State Warriors",
+          "shortName": "Warriors",
+          "abbreviation": "GSW"
+        },
+        "isHome": false,
+        "projection": 4.4,
+        "seasonAverage": 6.1,
+        "seasonGames": 25,
+        "line": 6.5,
+        "pick": "under",
+        "confidence": 0.8149,
+        "overProbability": 0.1851,
+        "underProbability": 0.8149,
+        "isQuestionable": false,
+        "likelyRange": {
+          "low": 1,
+          "high": 8
+        },
+        "recentGames": [
+          6,
+          4
+        ],
+        "averageAloneProbability": 0.5915
+      },
+      {
+        "stat": "pointsReboundsAssists",
+        "player": {
+          "id": 56,
+          "name": "Giannis Antetokounmpo"
+        },
+        "match": {
+          "id": 7059,
+          "gameDate": "2026-12-25",
+          "startsAt": "2026-12-25T19:30:00Z"
+        },
+        "team": {
+          "id": 28,
+          "name": "Miami Heat",
+          "shortName": "Heat",
+          "abbreviation": "MIA"
+        },
+        "opponent": {
+          "id": 12,
+          "name": "Boston Celtics",
+          "shortName": "Celtics",
+          "abbreviation": "BOS"
+        },
+        "isHome": false,
+        "projection": 38.4,
+        "seasonAverage": 45.3,
+        "seasonGames": 28,
+        "line": 45.5,
+        "pick": "under",
+        "confidence": 0.7375,
+        "overProbability": 0.2625,
+        "underProbability": 0.7375,
+        "isQuestionable": false,
+        "likelyRange": {
+          "low": 23,
+          "high": 55
+        },
+        "recentGames": [
+          40,
+          37
+        ],
+        "averageAloneProbability": 0.5409
+      }
+    ],
+    "playerRecord": {
+      "picks": 2371,
+      "correct": 1653,
+      "accuracy": 0.6972,
+      "averageConfidence": 0.7141
+    }
+  }
+}
+```
+
+</details>
+
 ## Objects
 
 ### AnalyticsReport
@@ -1769,6 +2014,42 @@ Real lines are harder to beat.
 | `dataThrough` | date | Date of the latest result used. |
 | `gamesUsed` | whole number |  |
 | `trackRecord` | list of [SeasonTrackRecord](#seasontrackrecord) |  |
+
+### BestBets
+
+| Field | Type | Meaning |
+|---|---|---|
+| `gameDate` | date or null | Null if no games are coming up. |
+| `availableDates` | list of date | The next 7 days with games. |
+| `oddsLoadedAt` | UTC time or null | Null if no sportsbook odds are loaded for this day. |
+| `cushion` | number | Taken off the model's chance before calling a bet worth considering. |
+| `valueBets` | list of [ValueBet](#valuebet) | At most 10 bets the model expects to profit from, best first. Only covers the bets that odds were loaded for. |
+| `winners` | list of [PredictedMatch](#predictedmatch) | Teams with at least a 60% chance, most likely first. |
+| `players` | list of [BestPlayerBet](#bestplayerbet) | At most 10, one per player. |
+| `playerRecord` | [PickRecord](#pickrecord) | How past days' player lists did, with the season average as the line. |
+
+### BestPlayerBet
+
+| Field | Type | Meaning |
+|---|---|---|
+| `stat` | `points`, `rebounds`, `assists`, `threes`, `steals`, `blocks`, `turnovers`, `fieldGoals`, `freeThrows`, `pointsReboundsAssists`, `pointsRebounds`, `pointsAssists`, `reboundsAssists`, `stealsBlocks` |  |
+| `player` | [PlayerRef](#playerref) |  |
+| `match` | [MatchRef](#matchref) |  |
+| `team` | [TeamRef](#teamref) |  |
+| `opponent` | [TeamRef](#teamref) |  |
+| `isHome` | true/false |  |
+| `projection` | number | The expected average. |
+| `seasonAverage` | number |  |
+| `seasonGames` | whole number | Sample size: the player's games this season. |
+| `line` | number | Just above the player's season average. It isn't a bookmaker's line. |
+| `pick` | `over`, `under` | The more likely side of the line. |
+| `confidence` | number | The picked side's chance, 0.5 to 1. |
+| `overProbability` | number |  |
+| `underProbability` | number |  |
+| `isQuestionable` | true/false | On the injury report, but may play. |
+| `likelyRange` | [StatRange](#statrange) | Where the player lands at least 8 times out of 10. |
+| `recentGames` | list of whole number | The stat in the last 5 games, newest first. |
+| `averageAloneProbability` | number | The same pick's chance if all you knew was the season average. The list puts the biggest differences first. |
 
 ### CalibrationGroup
 
@@ -2043,6 +2324,15 @@ Injured and suspended players, most-used first. Only for matches in the next 14 
 | `homeTeamAccuracy` | number or null | Score from always picking the home team, for comparison. |
 | `byConfidence` | list of [ConfidenceGroup](#confidencegroup) |  |
 
+### PickRecord
+
+| Field | Type | Meaning |
+|---|---|---|
+| `picks` | whole number | Sample size. |
+| `correct` | whole number |  |
+| `accuracy` | number or null |  |
+| `averageConfidence` | number or null | What the model expected. |
+
 ### PlayerAbsence
 
 | Field | Type | Meaning |
@@ -2282,6 +2572,30 @@ The few details needed wherever a team is mentioned.
 | `isQuestionable` | true/false | On the injury report, but may play. |
 | `likelyRange` | [StatRange](#statrange) | Where the player lands at least 8 times out of 10. |
 | `recentGames` | list of whole number | The stat in the last 5 games, newest first. |
+
+### ValueBet
+
+A bet at the best sportsbook price found.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `match` | [MatchRef](#matchref) |  |
+| `player` | [PlayerRef](#playerref) or null | Null for bets on who wins. |
+| `team` | [TeamRef](#teamref) |  |
+| `opponent` | [TeamRef](#teamref) |  |
+| `isHome` | true/false |  |
+| `stat` | `points`, `rebounds`, `assists`, `threes`, `steals`, `blocks`, `turnovers`, `fieldGoals`, `freeThrows`, `pointsReboundsAssists`, `pointsRebounds`, `pointsAssists`, `reboundsAssists`, `stealsBlocks` or null |  |
+| `pick` | `win`, `over`, `under` |  |
+| `line` | number or null |  |
+| `americanOdds` | whole number |  |
+| `bookmaker` | text |  |
+| `updatedAt` | UTC time | When the sportsbook last changed the odds. |
+| `chance` | number | The model's chance of winning the bet. |
+| `tieProbability` | number | Exactly the line, so the stake is returned. |
+| `marketChance` | number or null | The sportsbooks' own chance, averaged, without their margin. If the model is far above it, the sportsbooks may know something it doesn't. |
+| `valuePer100` | number | Average profit from betting 100, if the model's chance is right. |
+| `cautiousValuePer100` | number | The same after taking the cushion off the model's chance. |
+| `verdict` | `consider`, `close` | "consider" if it stays profitable after the cushion. |
 
 ### WinsLosses
 

@@ -132,6 +132,12 @@ class StatsHistoryParams(PageParams, StatsPerformanceParams):
     sort: Literal["startsAt", "-startsAt", "-confidence"] = "-startsAt"
 
 
+class BestBetsParams(NoParams):
+    date: dt.date | None = Field(
+        None, description="Defaults to the next day with games, from today in New York."
+    )
+
+
 class StatLineParams(NoParams):
     stat: Stat
     match_id: int = Field(ge=1, le=MAX_ID)

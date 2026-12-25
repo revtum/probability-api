@@ -1,33 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { buildUrl, useApi } from "@/lib/api";
 import { day, groupFor, localTime, percent, plural } from "@/lib/format";
 import { STATS, statName } from "@/lib/stats";
-import type { ConfidenceGroup, Item, StatLine, UpcomingPlayerStat } from "@/lib/types";
-
-const isValidLine = (line: number) => line >= 0.5 && line <= 100 && Number.isInteger(line * 2);
+import type { ConfidenceGroup, UpcomingPlayerStat } from "@/lib/types";
+import { useLine } from "@/lib/useLine";
 
 /** One stat for one player in one game, with a box for trying another line. */
 export function PlayerRow(props: { item: UpcomingPlayerStat; groups: ConfidenceGroup[] }) {
   const { item } = props;
-  const [text, setText] = useState(String(item.line));
-  const line = Number(text);
-  const isValid = isValidLine(line);
-  const isOwnLine = line === item.line;
-  const custom = useApi<Item<StatLine>>(
-    isValid && !isOwnLine
-      ? buildUrl("/v2/predictions/player-stats/line", {
-          stat: item.stat,
-          matchId: item.match.id,
-          playerId: item.player.id,
-          line,
-        })
-      : null,
-  );
-  // Never show the chances of an older line next to a newer one.
-  const checked = custom.body?.data.line === line ? custom.body.data : null;
-  const chances = !isValid ? null : isOwnLine ? { ...item, tieProbability: 0 } : checked;
+  const { text, setText, line, isValid, isOwnLine, chances, error } = useLine(item);
   const confidence = chances ? Math.max(chances.overProbability, chances.underProbability) : null;
   // Past picks all used the player's average as the line, so they say little about others.
   const group = isOwnLine ? groupFor(item.confidence, props.groups) : undefined;
@@ -84,7 +65,7 @@ export function PlayerRow(props: { item: UpcomingPlayerStat; groups: ConfidenceG
         </label>
         <div aria-live="polite" className="mt-2 text-sm">
           {!isValid && <p>Use a line from 0.5 to 100, such as 24.5.</p>}
-          {isValid && custom.error && <p>{custom.error}</p>}
+          {isValid && error && <p>{error}</p>}
           {chances && (
             <>
               <p className="flex justify-between tabular-nums">

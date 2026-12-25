@@ -27,6 +27,7 @@ EXAMPLE_NAMES = {
     "/v2/predictions/history": "history",
     "/v2/predictions/performance": "performance",
     "/v2/predictions/player-stats": "playerStats",
+    "/v2/predictions/best-bets": "bestBets",
     "/v2/predictions/player-stats/line": "statLine",
     "/v2/predictions/player-stats/history": "statsHistory",
     "/v2/predictions/player-stats/performance": "statsPerformance",

@@ -57,7 +57,7 @@ To load particular seasons, add the years they started, such as `2024` for
 2024-25. Loading a season again updates it without creating duplicates.
 `docker compose stop` stops the database and keeps its data.
 
-To bring everything up to date (scores, player stats, injuries and predictions), run this.
+To bring everything up to date (scores, player stats, injuries, sportsbook odds and predictions), run this.
 It takes about 4 minutes. The injury report changes every morning, so run it on game day:
 
 ```powershell
@@ -242,6 +242,36 @@ Limits:
 - Chances assume the player plays. Players need 10 past games, including 5 this season,
   and about 12 minutes a game.
 - Projections change only when you update the data.
+
+## How best bets work
+
+The Best Bets page and `/v2/predictions/best-bets` show, for one day:
+
+- **Best value at real odds**, if sportsbook odds are loaded. Each bet uses the best price
+  found, next to the model's chance and the sportsbooks' own chance. "Worth considering"
+  means it still pays after taking 5 points off the model's chance.
+- **Strongest player picks**: up to 10, one per player, with at least a 60% chance. They are
+  ranked by how much more likely they are than the season average alone suggests. This
+  ranking was chosen on 2022-23 to 2024-25. On later days, 1,653 of 2,371 picks were right
+  (69.7%), and the model expected 71.4%. The lines were season averages.
+- **Most likely winners**: teams with at least a 60% chance.
+
+Nothing here has been tested against real sportsbook odds, so there is no evidence that it
+makes money. When the model and the sportsbooks disagree a lot, the model is often the one
+that's wrong.
+
+### Load sportsbook odds
+
+Odds come from [The Odds API](https://the-odds-api.com). Its free plan has 500 credits a
+month. Get a free key, add it to `.env` as `ODDS_API_KEY`, then run:
+
+```powershell
+.venv\Scripts\python -m app.sync.odds
+```
+
+A run uses at most 11 credits, so once a day is safe. `app.sync.update` includes it. It loads
+the next day with games, and only the games and stats in that day's strongest player picks.
+Its terms allow showing the odds, but not passing them on through a public API.
 
 ## Good to know
 

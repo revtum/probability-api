@@ -12,6 +12,7 @@ class Settings(BaseSettings):
 
     # SecretStr prints as ********** so secrets don't end up in logs by accident.
     balldontlie_api_key: SecretStr = SecretStr("")
+    odds_api_key: SecretStr = SecretStr("")
     postgres_password: SecretStr
     postgres_user: str = "probability"
     postgres_db: str = "probability"

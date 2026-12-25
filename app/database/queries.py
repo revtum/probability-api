@@ -11,6 +11,7 @@ from app.calculations.elo import FinishedGame
 from app.calculations.team_stats import GameResult
 from app.database.models import (
     Absence,
+    BettingOdds,
     Game,
     Lineup,
     Player,
@@ -306,6 +307,7 @@ def search_stats(
     player: str | None = None,
     correct: bool | None = None,
     min_confidence: float = 0.5,
+    best_bets: bool = False,
 ) -> tuple[int, list[StatRow]]:
     """Stat projections that match every filter: how many, and one page of them."""
     row = StatProjection
@@ -318,6 +320,8 @@ def search_stats(
         )
         .where(row.actual.is_not(None) if finished else Game.status == SCHEDULED)
     )
+    if best_bets:
+        query = query.where(row.best_bet_rank.is_not(None))
     if stat is not None:
         query = query.where(row.stat == stat)
     if season is not None:
@@ -342,6 +346,7 @@ def search_stats(
         "-startsAt": (Game.date.desc(), row.game_id.desc(), row.projection.desc()),
         "-confidence": (_confidence().desc(),),
         "-projection": (row.projection.desc(),),
+        "bestBetRank": (Game.date, row.best_bet_rank),
     }[sort]
     total = session.scalar(select(func.count()).select_from(query.subquery()))
     found = session.execute(
@@ -354,6 +359,70 @@ def search_stats(
         StatRow(projection, name, game, absence is not None)
         for projection, name, game, absence in found
     ]
+
+
+def has_started(game: Game, now: dt.datetime) -> bool:
+    if game.start_time is None:
+        return False
+    start = game.start_time
+    # SQLite forgets the time zone, which is always UTC.
+    return (start if start.tzinfo else start.replace(tzinfo=dt.UTC)) <= now
+
+
+def scheduled_dates(
+    session: Session, first: dt.date, last: dt.date, now: dt.datetime
+) -> list[dt.date]:
+    """Days with games that haven't started."""
+    games = session.scalars(
+        select(Game).where(Game.status == SCHEDULED, Game.date.between(first, last))
+    )
+    return sorted({game.date for game in games if not has_started(game, now)})
+
+
+@dataclass(frozen=True)
+class OddsRow:
+    odds: BettingOdds
+    game: Game
+    # None for bets on who wins.
+    projection: StatProjection | None
+    player_name: str | None
+
+
+def list_odds(session: Session, date: dt.date) -> list[OddsRow]:
+    """Sportsbook odds for a day's scheduled games. Player odds need a projection."""
+    row, projection = BettingOdds, StatProjection
+    found = session.execute(
+        select(row, Game, projection, Player.name)
+        .join(Game, Game.id == row.game_id)
+        .outerjoin(Player, Player.id == row.player_id)
+        .outerjoin(
+            projection,
+            (projection.game_id == row.game_id)
+            & (projection.player_id == row.player_id)
+            & (projection.stat == row.stat),
+        )
+        .options(joinedload(Game.home_team), joinedload(Game.away_team))
+        .where(
+            Game.status == SCHEDULED,
+            Game.date == date,
+            or_(row.player_id.is_(None), projection.id.is_not(None)),
+        )
+        .order_by(row.id)
+    )
+    return [OddsRow(*item) for item in found]
+
+
+def best_bets_record(session: Session) -> tuple[int, int, float]:
+    """How many past best bets there were, how many were right, and the average chance."""
+    row = StatProjection
+    picks, correct, confidence = session.execute(
+        select(
+            func.count(),
+            func.sum(case((_was_correct(), 1), else_=0)),
+            func.avg(_confidence()),
+        ).where(row.best_bet_rank.is_not(None), row.actual.is_not(None))
+    ).one()
+    return picks, correct or 0, confidence or 0
 
 
 def recent_box_scores(session: Session, player_ids: set[int]) -> dict[int, list[PlayerGame]]:

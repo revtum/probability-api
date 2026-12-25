@@ -158,5 +158,27 @@ class StatProjection(Base):
     # The line shown first, just above the season average, and the chance of beating it.
     line: Mapped[float]
     over_probability: Mapped[float]
+    # 1 for the day's most useful pick, and None if it isn't one of them.
+    best_bet_rank: Mapped[int | None]
     # Copied here so past projections are quick to check. None until the game is finished.
     actual: Mapped[int | None]
+
+
+class BettingOdds(Base):
+    """One side of one bet at one sportsbook. Only the newest odds are kept."""
+
+    __tablename__ = "betting_odds"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    game_id: Mapped[int] = mapped_column(ForeignKey("games.id"), index=True)
+    # These three are None for bets on who wins.
+    player_id: Mapped[int | None] = mapped_column(ForeignKey("players.id"))
+    stat: Mapped[str | None] = mapped_column(String(30))
+    line: Mapped[float | None]
+    # "home" or "away", or "over" or "under".
+    side: Mapped[str] = mapped_column(String(5))
+    american_odds: Mapped[int]
+    bookmaker: Mapped[str] = mapped_column(String(100))
+    # When the sportsbook last changed them, and when they were loaded.
+    updated_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True))
+    fetched_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True))

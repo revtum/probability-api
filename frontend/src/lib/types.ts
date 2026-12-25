@@ -156,6 +156,43 @@ export interface StatsPerformance {
   stats: StatPerformance[];
 }
 
+export interface BestPlayerBet extends UpcomingPlayerStat {
+  averageAloneProbability: number;
+}
+
+export interface ValueBet {
+  match: { id: number; gameDate: string; startsAt: string | null };
+  player: { id: number; name: string } | null;
+  team: TeamRef;
+  opponent: TeamRef;
+  isHome: boolean;
+  stat: Stat | null;
+  pick: "win" | "over" | "under";
+  line: number | null;
+  americanOdds: number;
+  bookmaker: string;
+  chance: number;
+  marketChance: number | null;
+  valuePer100: number;
+  cautiousValuePer100: number;
+}
+
+export interface BestBets {
+  gameDate: string | null;
+  availableDates: string[];
+  oddsLoadedAt: string | null;
+  cushion: number;
+  valueBets: ValueBet[];
+  winners: PredictedMatch[];
+  players: BestPlayerBet[];
+  playerRecord: {
+    picks: number;
+    correct: number;
+    accuracy: number | null;
+    averageConfidence: number | null;
+  };
+}
+
 export interface PageMeta {
   page: number;
   pageSize: number;

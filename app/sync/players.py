@@ -30,7 +30,7 @@ from app.database.models import (
 )
 from app.providers.base import FINAL, OUT, SCHEDULED, PlayerProvider, ProviderError
 from app.providers.sportsdataverse import SportsDataverseClient
-from app.sync.player_stats import project_stats
+from app.sync.player_stats import mark_best_bets, project_stats
 
 # Injuries are only listed for games this soon, because later ones are guesswork.
 DAYS_OF_ABSENCES = 14
@@ -181,6 +181,11 @@ def update_lineups(session: Session) -> int:
         if upcoming and finished and upcoming[0].season == finished[-1].season:
             absences = _list_absences(upcoming, latest, newest, tracker)
     projections = list(project_stats(finished, upcoming, out_by_date, tracker))
+    mark_best_bets(
+        projections,
+        {game.game_id: game.date for game in [*finished, *upcoming]},
+        {(row["game_id"], row["player_id"]) for row in absences},
+    )
     changes |= lineup_changes(upcoming, out_by_date if reports else {}, tracker)
 
     session.execute(delete(Lineup))

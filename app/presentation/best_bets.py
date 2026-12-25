@@ -1,0 +1,98 @@
+"""Compares predictions with sportsbook odds."""
+
+from collections import defaultdict
+from collections.abc import Iterable
+
+from app.calculations.best_bets import CUSHION, Quote, bet_value, market_chances
+from app.calculations.player_stats import Stat, line_chances
+from app.database.models import BettingOdds, StatProjection
+from app.database.queries import OddsRow
+from app.predictions.service import CurrentModel
+from app.presentation.matches import present_predicted_match
+from app.presentation.common import team_ref
+from app.schemas.v2.best_bets import ValueBet
+from app.schemas.v2.player_stats import MatchRef, PlayerRef
+
+
+def present_value_bets(
+    rows: Iterable[OddsRow], current: CurrentModel, limit: int
+) -> list[ValueBet]:
+    """Bets the model expects to profit from, best first. Each team or player appears at
+    most once. Questionable players are left out."""
+    by_subject = defaultdict(list)
+    for row in rows:
+        by_subject[row.odds.game_id, row.odds.player_id].append(row)
+
+    best = []
+    for (game_id, player_id), group in by_subject.items():
+        injured = {absence.player_id for absence, _ in current.absences.get(game_id, [])}
+        if player_id is None or player_id not in injured:
+            bets = _bets(group, current)
+            if bets:
+                best.append(max(bets, key=lambda bet: bet.cautious_value_per_100))
+    best = [bet for bet in best if bet.value_per_100 > 0]
+    return sorted(best, key=lambda bet: -bet.cautious_value_per_100)[:limit]
+
+
+def _bets(rows: list[OddsRow], current: CurrentModel) -> list[ValueBet]:
+    """The best price for each side of each line."""
+    by_line = defaultdict(list)
+    for row in rows:
+        by_line[row.odds.stat, row.odds.line].append(row)
+    bets = []
+    for offers in by_line.values():
+        market = market_chances(
+            Quote(row.odds.bookmaker, row.odds.side, row.odds.american_odds) for row in offers
+        )
+        best_price = {}
+        for row in offers:
+            side = row.odds.side
+            if side not in best_price or row.odds.american_odds > (
+                best_price[side].odds.american_odds
+            ):
+                best_price[side] = row
+        for side, row in best_price.items():
+            chance, tie = _chance(row.odds, row.projection, row, current)
+            bets.append(_present(row, chance, tie, market.get(side)))
+    return bets
+
+
+def _chance(
+    odds: BettingOdds, projection: StatProjection | None, row: OddsRow, current: CurrentModel
+) -> tuple[float, float]:
+    """The model's chance of winning the bet, and of getting the money back."""
+    if projection is None:
+        prediction = present_predicted_match(row.game, current).prediction
+        home = prediction.home_win_probability
+        return (home if odds.side == "home" else 1 - home), 0
+    chances = line_chances(Stat(projection.stat), projection.projection, odds.line)
+    return (chances.over if odds.side == "over" else chances.under), chances.tie
+
+
+def _present(row: OddsRow, chance: float, tie: float, market: float | None) -> ValueBet:
+    odds, game = row.odds, row.game
+    if row.projection is None:
+        is_home = odds.side == "home"
+    else:
+        is_home = row.projection.team_id == game.home_team_id
+    value = bet_value(chance, tie, odds.american_odds)
+    cautious = bet_value(max(chance - CUSHION, 0), tie, odds.american_odds)
+    return ValueBet(
+        match=MatchRef(id=game.id, game_date=game.date, starts_at=game.start_time),
+        player=PlayerRef(id=odds.player_id, name=row.player_name) if odds.player_id else None,
+        team=team_ref(game.home_team if is_home else game.away_team),
+        opponent=team_ref(game.away_team if is_home else game.home_team),
+        is_home=is_home,
+        stat=odds.stat,
+        pick="win" if odds.player_id is None else odds.side,
+        line=odds.line,
+        american_odds=odds.american_odds,
+        bookmaker=odds.bookmaker,
+        updated_at=odds.updated_at,
+        chance=round(chance, 4),
+        tie_probability=round(tie, 4),
+        market_chance=None if market is None else round(market, 4),
+        value_per_100=round(value, 2),
+        cautious_value_per_100=round(cautious, 2),
+        verdict="consider" if cautious > 0 else "close",
+    )
