@@ -40,7 +40,7 @@ def ranks(*candidates):
 
 def test_the_most_surprising_pick_comes_first():
     # Under 0.5 blocks is very likely, but the average alone already says so.
-    obvious = candidate(1, over=0.08, stat="blocks", average=0.1)
+    obvious = candidate(1, over=0.28, stat="blocks", average=0.5)
     useful = candidate(2, over=0.75)
 
     assert ranks(obvious, useful) == {1: 1, 0: 2}
@@ -58,6 +58,14 @@ def test_only_one_pick_per_player_each_day():
 )
 def test_weak_or_uncertain_picks_are_left_out(changes):
     assert ranks(candidate(1, **changes)) == {}
+
+
+def test_stats_a_player_hardly_ever_gets_are_left_out():
+    # Sportsbooks don't offer threes for a center who averages 0.04 of them.
+    never = candidate(1, over=0.05, stat="threes", average=0.04)
+    sometimes = candidate(2, over=0.25, stat="threes", average=0.5)
+
+    assert ranks(never, sometimes) == {1: 1}
 
 
 def test_unders_count_too():

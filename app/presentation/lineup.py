@@ -9,6 +9,7 @@ from app.calculations.best_bets import (
     MIN_CHANCE,
     MIN_POINTS_AVERAGE,
     MIN_SEASON_GAMES,
+    MIN_STAT_AVERAGE,
     POPULAR_STATS,
     Candidate,
     average_alone,
@@ -159,6 +160,7 @@ def present_lineup_picks(
                     and not changed.is_questionable
                     and old.season_games >= MIN_SEASON_GAMES
                     and points.get(old.player_id, 0) >= MIN_POINTS_AVERAGE
+                    and old.season_average >= MIN_STAT_AVERAGE
                 ),
             )
         )

@@ -33,6 +33,8 @@ POPULAR_STATS = {
 }
 # Sportsbooks mostly offer lines for regular scorers.
 MIN_POINTS_AVERAGE = 10
+# They rarely offer a stat that a player hardly ever gets, such as a center's threes.
+MIN_STAT_AVERAGE = 0.5
 # Past best bets won a little less often than expected, and sportsbooks know things the
 # model doesn't. So a bet has to stay profitable with this much taken off its chance.
 CUSHION = 0.05
@@ -62,6 +64,7 @@ def rank_best_bets(candidates: Iterable[Candidate]) -> dict[int, int]:
             chance >= MIN_CHANCE
             and item.season_games >= MIN_SEASON_GAMES
             and item.points_average >= MIN_POINTS_AVERAGE
+            and item.season_average >= MIN_STAT_AVERAGE
         ):
             alone = average_alone(
                 item.stat, item.season_average, item.line, item.over_probability >= 0.5
