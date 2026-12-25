@@ -263,7 +263,14 @@ that's wrong.
 ### Load sportsbook odds
 
 Odds come from [The Odds API](https://the-odds-api.com). Its free plan has 500 credits a
-month. Get a free key, add it to `.env` as `ODDS_API_KEY`, then run:
+month. Get a free key, then run this and paste it. It saves the key in `.env` and loads the
+odds:
+
+```powershell
+.venv\Scripts\python -m scripts.odds_key
+```
+
+After that, load newer odds with:
 
 ```powershell
 .venv\Scripts\python -m app.sync.odds
