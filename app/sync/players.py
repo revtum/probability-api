@@ -37,6 +37,7 @@ from app.database.models import (
     StatProjection,
     Team,
 )
+from app.database.queries import store_stat_records
 from app.providers.base import FINAL, OUT, SCHEDULED, PlayerProvider, ProviderError, SeasonType
 from app.providers.sportsdataverse import SportsDataverseClient
 from app.sync.player_stats import DAYS_AHEAD, mark_best_bets, project_stats
@@ -247,6 +248,7 @@ def update_lineups(session: Session) -> int:
     _insert(session, Absence, absences)
     _insert(session, StatProjection, stats.projections)
     _insert(session, PlayerShare, stats.shares)
+    store_stat_records(session)
     session.commit()
     return len(changes)
 

@@ -2,7 +2,7 @@
 
 import datetime as dt
 
-from sqlalchemy import DateTime, ForeignKey, MetaData, String, UniqueConstraint
+from sqlalchemy import DateTime, ForeignKey, Index, MetaData, String, UniqueConstraint, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -145,7 +145,19 @@ class StatProjection(Base):
     upcoming games and for past games in seasons not used to choose the settings."""
 
     __tablename__ = "stat_projections"
-    __table_args__ = (UniqueConstraint("game_id", "player_id", "stat"),)
+    __table_args__ = (
+        UniqueConstraint("game_id", "player_id", "stat"),
+        # Only a few rows have a rank, so these make finding them quick.
+        *(
+            Index(
+                f"ix_stat_projections_{column}",
+                column,
+                postgresql_where=text(f"{column} IS NOT NULL"),
+                sqlite_where=text(f"{column} IS NOT NULL"),
+            )
+            for column in ("best_bet_rank", "popular_bet_rank")
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     game_id: Mapped[int] = mapped_column(ForeignKey("games.id"))
@@ -176,6 +188,26 @@ class StatProjection(Base):
     season_minutes: Mapped[float | None]
     # Copied here so past projections are quick to check. None until the game is finished.
     actual: Mapped[int | None]
+
+
+class StatRecord(Base):
+    """How one stat's past projections turned out, for one season and group of confidence.
+    Added up after each load, because there are hundreds of thousands of projections."""
+
+    __tablename__ = "stat_records"
+    __table_args__ = (UniqueConstraint("season", "stat", "group"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    season: Mapped[int]
+    stat: Mapped[str] = mapped_column(String(30))
+    # 0 for 50-60%, 1 for 60-70% and so on.
+    group: Mapped[int]
+    picks: Mapped[int]
+    correct: Mapped[int]
+    went_over: Mapped[int]
+    total_confidence: Mapped[float]
+    total_miss: Mapped[float]
+    total_average_miss: Mapped[float]
 
 
 class PlayerShare(Base):

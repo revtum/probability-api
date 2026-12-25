@@ -5,7 +5,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Literal
 
-from sqlalchemy import and_, case, func, or_, select, text
+from sqlalchemy import and_, case, delete, func, insert, or_, select, text
 from sqlalchemy.orm import Session, aliased, joinedload
 
 from app.calculations.elo import FinishedGame
@@ -22,6 +22,7 @@ from app.database.models import (
     PlayerShare,
     SavedPick,
     StatProjection,
+    StatRecord,
     Team,
 )
 from app.providers.base import FINAL, SCHEDULED, SeasonType
@@ -132,9 +133,13 @@ def list_absences(session: Session) -> dict[int, list[tuple[Absence, str]]]:
     return result
 
 
-def list_finished_games(session: Session) -> list[FinishedGame]:
-    """Every finished game, oldest first, in the form the rating model uses."""
-    edges = lineup_edges(session)
+def list_finished_games(
+    session: Session, edges: dict[int, tuple[float, float]] | None = None
+) -> list[FinishedGame]:
+    """Every finished game, oldest first, in the form the rating model uses. Pass edges if
+    you already have the result of lineup_edges."""
+    if edges is None:
+        edges = lineup_edges(session)
     rows = session.execute(
         select(
             Game.season,
@@ -279,6 +284,17 @@ class StatRow:
     player_name: str
     game: Game
     is_questionable: bool
+
+
+# The columns of stat_records that can be added together.
+RECORD_TOTALS = (
+    "picks",
+    "correct",
+    "went_over",
+    "total_confidence",
+    "total_miss",
+    "total_average_miss",
+)
 
 
 @dataclass(frozen=True)
@@ -508,24 +524,32 @@ def get_projection(
 
 def stat_seasons(session: Session) -> list[int]:
     """Seasons with finished games that have projections."""
-    has_projections = (
-        select(StatProjection.id)
-        .where(StatProjection.game_id == Game.id, StatProjection.actual.is_not(None))
-        .exists()
-    )
     return list(
-        session.scalars(
-            select(Game.season).where(has_projections).distinct().order_by(Game.season)
-        )
+        session.scalars(select(StatRecord.season).distinct().order_by(StatRecord.season))
     )
 
 
 def list_stat_results(session: Session, season: int | None) -> list[StatResults]:
+    row = StatRecord
+    totals = (getattr(row, name) for name in RECORD_TOTALS)
+    query = (
+        select(row.stat, row.group, *(func.sum(total) for total in totals))
+        .group_by(row.stat, row.group)
+        .order_by(row.stat, row.group)
+    )
+    if season is not None:
+        query = query.where(row.season == season)
+    return [StatResults(*result) for result in session.execute(query)]
+
+
+def store_stat_records(session: Session) -> None:
+    """Add up how past projections did, and replace the stored totals."""
     row = StatProjection
     confidence = _confidence()
     group = case(*((confidence < 0.6 + 0.1 * n, n) for n in range(4)), else_=4)
-    query = (
+    totals = (
         select(
+            Game.season,
             row.stat,
             group,
             func.count(),
@@ -535,14 +559,15 @@ def list_stat_results(session: Session, season: int | None) -> list[StatResults]
             func.sum(func.abs(row.actual - row.projection)),
             func.sum(func.abs(row.actual - row.season_average)),
         )
+        .join(Game, Game.id == row.game_id)
         .where(row.actual.is_not(None))
         # By position, because databases don't see that the two expressions are the same.
-        .group_by(row.stat, text("2"))
-        .order_by(row.stat, text("2"))
+        .group_by(Game.season, row.stat, text("3"))
     )
-    if season is not None:
-        query = query.join(Game, Game.id == row.game_id).where(Game.season == season)
-    return [StatResults(*result) for result in session.execute(query)]
+    session.execute(delete(StatRecord))
+    session.execute(
+        insert(StatRecord).from_select(["season", "stat", "group", *RECORD_TOTALS], totals)
+    )
 
 
 def _confidence():

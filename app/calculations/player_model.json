@@ -2,7 +2,7 @@
  "points": {
   "spread_base": 6.8757,
   "spread_power": -0.4107,
-  "trust": 0.839,
+  "trust": 0.761,
   "start": -1.151,
   "weights": {
    "minutes_quick": 0.39734,
@@ -57,7 +57,7 @@
  "rebounds": {
   "spread_base": 0.352,
   "spread_power": 0.1049,
-  "trust": 0.966,
+  "trust": 0.889,
   "start": -1.70431,
   "weights": {
    "minutes_quick": 0.4572,
@@ -108,7 +108,7 @@
  "assists": {
   "spread_base": 0.2177,
   "spread_power": 0.0586,
-  "trust": 0.924,
+  "trust": 0.879,
   "start": -1.90447,
   "weights": {
    "minutes_quick": 0.45582,
@@ -159,7 +159,7 @@
  "threes": {
   "spread_base": 0.2114,
   "spread_power": -0.1962,
-  "trust": 0.981,
+  "trust": 0.869,
   "start": -2.5803,
   "weights": {
    "minutes_quick": 0.33392,
@@ -214,7 +214,7 @@
  "steals": {
   "spread_base": 0.0671,
   "spread_power": -0.7283,
-  "trust": 0.923,
+  "trust": 0.883,
   "start": -3.17766,
   "weights": {
    "minutes_quick": 0.32777,
@@ -265,7 +265,7 @@
  "blocks": {
   "spread_base": 0.1311,
   "spread_power": 0.6536,
-  "trust": 1.0,
+  "trust": 0.868,
   "start": -3.47784,
   "weights": {
    "minutes_quick": 0.26844,
@@ -316,7 +316,7 @@
  "turnovers": {
   "spread_base": 0.0285,
   "spread_power": -0.8596,
-  "trust": 0.961,
+  "trust": 0.947,
   "start": -2.67873,
   "weights": {
    "minutes_quick": 0.37182,
@@ -367,7 +367,7 @@
  "fieldGoals": {
   "spread_base": 0.7775,
   "spread_power": -0.7403,
-  "trust": 0.888,
+  "trust": 0.784,
   "start": -1.79817,
   "weights": {
    "minutes_quick": 0.40958,
@@ -422,7 +422,7 @@
  "freeThrows": {
   "spread_base": 1.2767,
   "spread_power": -0.1107,
-  "trust": 0.895,
+  "trust": 0.805,
   "start": -2.79292,
   "weights": {
    "minutes_quick": 0.38211,
@@ -477,7 +477,7 @@
  "pointsReboundsAssists": {
   "spread_base": 11.1858,
   "spread_power": -0.5175,
-  "trust": 0.895,
+  "trust": 0.772,
   "start": -0.70833,
   "weights": {
    "minutes_quick": 0.42298,
@@ -533,7 +533,7 @@
  "pointsRebounds": {
   "spread_base": 9.0456,
   "spread_power": -0.4681,
-  "trust": 0.887,
+  "trust": 0.775,
   "start": -0.8486,
   "weights": {
    "minutes_quick": 0.41713,
@@ -589,7 +589,7 @@
  "pointsAssists": {
   "spread_base": 7.1372,
   "spread_power": -0.4244,
-  "trust": 0.859,
+  "trust": 0.773,
   "start": -0.94251,
   "weights": {
    "minutes_quick": 0.40941,
@@ -645,7 +645,7 @@
  "reboundsAssists": {
   "spread_base": 1.1053,
   "spread_power": -0.2962,
-  "trust": 0.931,
+  "trust": 0.862,
   "start": -1.27346,
   "weights": {
    "minutes_quick": 0.46537,
@@ -697,7 +697,7 @@
  "stealsBlocks": {
   "spread_base": 0.1448,
   "spread_power": -0.1344,
-  "trust": 0.945,
+  "trust": 0.928,
   "start": -2.69664,
   "weights": {
    "minutes_quick": 0.33383,

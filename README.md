@@ -261,7 +261,8 @@ win model knew exactly who would play, it picked about 66.6% of later winners in
 65.7%, so the gain for winners is small. Programs can use
 `/v2/predictions/player-stats/lineup`.
 
-Tried and left out, because they didn't help: the opponent's missing players, game pace,
+Tried and left out, because they didn't help: learning from guessed instead of known
+absences, the opponent's missing players, game pace,
 starting or coming off the bench, and a separate spread for each player.
 
 Limits:
@@ -308,15 +309,19 @@ The front page and `/v2/predictions/best-bets` show, for one day:
   boxes fill themselves in.
 - **Best player picks**: up to 10, one per player, with at least a 70% chance. They are
   chosen by how much more likely they are than the season average alone suggests. These
-  rules were chosen on 2023-24 and 2024-25. On later days, 1,705 of 2,306 picks were right
-  (73.9%), and the model expected 75.8%. The older model, with a 60% minimum, got 69.7%.
+  rules were chosen on 2023-24 and 2024-25. On later days, 1,669 of 2,263 picks were right
+  (73.8%), and the model expected 75.3%. The older model, with a 60% minimum, got 69.7%.
   Part of the rise is the stricter minimum. The lines were season averages.
 - **Popular bets** (shown first): the same rules for just points, rebounds, assists, threes and their
-  combinations, which most sportsbooks offer. On the same days, 1,445 of 2,050 were right
-  (70.5%), and the model expected 74.7%.
+  combinations, which most sportsbooks offer. On the same days, 1,313 of 1,798 were right
+  (73.0%), and the model expected 74.1%.
 - **Left out**: any stat a player averages less than 0.5 of, such as a center's threes,
   because sportsbooks rarely offer those. This was added later, so the numbers above were
-  worked out again. It removed easy picks, so the popular record went down from 71.3%.
+  worked out again. It removed easy picks, so the popular record went down from 71.3% to 70.5%.
+- **More honest chances**: chances are pulled toward 50% by an amount learned from regular
+  scorers in 2023-24 and 2024-25, instead of from everyone. That moved the popular record
+  from 70.5% (74.7% expected) to 73.0% (74.1% expected), with fewer picks. The later days
+  had been looked at before, so they are no longer a completely fresh test.
 - **My sportsbook doesn't have this**: hides that bet until the day after the game, and the
   next best pick takes its place. The site can't know what a sportsbook offers without odds.
 - **Your changes**: players you mark on a game's page change these lists too. Your browser

@@ -9,7 +9,7 @@ from app.calculations.lineups import LineupGame, LineupTracker, PlayerLine
 from app.calculations.player_facts import MISS_CHANCES, STATS, FactsTracker
 from app.calculations.player_model import adjust, project
 from app.calculations.player_stats import SETTINGS, Stat, stat_values
-from app.predictions.train_players import Examples, collect, learn
+from app.predictions.train_players import Examples, collect, fit_trust, learn
 from app.sync.player_stats import project_stats
 
 START = dt.date(2025, 11, 1)
@@ -186,3 +186,10 @@ def test_a_changed_fact_shows_up_in_its_own_reason(field, value, reason):
         }
         assert change[reason] == pytest.approx(np.log(new.value / old.value), abs=1e-9)
         assert all(abs(change[name]) < 1e-9 for name in change if name != reason)
+
+
+def test_trust_is_lower_when_the_chances_were_too_sure():
+    # 80% chances that happened 70% of the time: log(0.7 / 0.3) / log(0.8 / 0.2) = 0.611.
+    happened = np.arange(1000) < 700
+
+    assert fit_trust(np.full(1000, 0.8), happened) == pytest.approx(0.611, abs=0.001)

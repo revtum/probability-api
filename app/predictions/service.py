@@ -43,7 +43,8 @@ class CurrentModel:
 def build_current_model(session: Session, settings: EloSettings) -> CurrentModel:
     """Replay every finished game. This takes well under a second for a few seasons,
     so ratings are always current and never need to be stored."""
-    games = list_finished_games(session)
+    edges = lineup_edges(session)
+    games = list_finished_games(session, edges)
     data_through = latest_finished_date(session)
     if not games or data_through is None:
         raise NoGamesError
@@ -58,7 +59,7 @@ def build_current_model(session: Session, settings: EloSettings) -> CurrentModel
         games_by_team,
         data_through,
         history,
-        lineup_edges={game_id: before for game_id, (before, _) in lineup_edges(session).items()},
+        lineup_edges={game_id: before for game_id, (before, _) in edges.items()},
         lineup_changes=next_lineup_changes(session),
         absences=list_absences(session),
     )

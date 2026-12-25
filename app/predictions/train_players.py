@@ -16,6 +16,11 @@ from scipy.optimize import minimize, minimize_scalar
 from scipy.special import betainc, gammaln
 from sqlalchemy.orm import Session
 
+from app.calculations.best_bets import (
+    MIN_POINTS_AVERAGE,
+    MIN_SEASON_GAMES,
+    MIN_STAT_AVERAGE,
+)
 from app.calculations.lineups import LineupGame
 from app.calculations.player_facts import STATS, FactsTracker
 from app.calculations.player_model import FactsTable
@@ -68,17 +73,17 @@ def learn(examples: Examples, stat: Stat) -> tuple[StatSettings, np.ndarray, flo
     averages = examples.table.columns["season_average"][:, STATS.index(stat)]
     line = np.floor(averages) + 0.5
 
-    chances, results = [], []
+    chances, results, regulars = [], [], []
     for season in CHECKED_SEASONS:
         past, now = examples.season < season, examples.season == season
         start, weights = _fit(matrix[past], actual[past])
         base, power = _fit_spread(actual[past], _predict(matrix[past], start, weights))
         chances.append(_over(_predict(matrix[now], start, weights), line[now], base, power))
         results.append(actual[now] > line[now])
+        regulars.append(_can_be_a_pick(examples.table, averages)[now])
     chance, over = np.concatenate(chances), np.concatenate(results)
-    trust = minimize_scalar(
-        lambda value: _log_loss(_trusted(chance, value), over), bounds=(0.5, 1), method="bounded"
-    ).x
+    regular = np.concatenate(regulars)
+    trust = fit_trust(chance[regular], over[regular])
     trusted = _trusted(chance, trust)
 
     start, weights = _fit(matrix, actual)
@@ -93,6 +98,24 @@ def learn(examples: Examples, stat: Stat) -> tuple[StatSettings, np.ndarray, flo
         },
     )
     return settings, _log_loss(trusted, over), float(np.mean((trusted >= 0.5) == over))
+
+
+def _can_be_a_pick(table: FactsTable, averages: np.ndarray) -> np.ndarray:
+    """The players and stats that best bets are chosen from. Trust is learned from these,
+    because the model is a little too sure about them and not about bench players."""
+    points = table.columns["season_average"][:, STATS.index(Stat.POINTS)]
+    return (
+        (points >= MIN_POINTS_AVERAGE)
+        & (table.columns["season_games"] >= MIN_SEASON_GAMES)
+        & (averages >= MIN_STAT_AVERAGE)
+    )
+
+
+def fit_trust(chance: np.ndarray, over: np.ndarray) -> float:
+    """How far to believe the chances: 1 is fully, and lower pulls them towards 50%."""
+    return minimize_scalar(
+        lambda value: _log_loss(_trusted(chance, value), over), bounds=(0.5, 1), method="bounded"
+    ).x
 
 
 def _fit(matrix: np.ndarray, actual: np.ndarray) -> tuple[float, np.ndarray]:

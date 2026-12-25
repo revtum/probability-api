@@ -45,14 +45,15 @@ def test_a_higher_line_is_harder_to_beat():
     assert all(0 < value < 1 for value in values)
 
 
-def test_likely_range_covers_about_eight_in_ten():
+def test_likely_range_covers_about_eight_in_ten(monkeypatch):
+    # The range uses the real spread, so check it without pulling chances toward 50%.
+    monkeypatch.setitem(SETTINGS, Stat.POINTS, replace(SETTINGS[Stat.POINTS], trust=1))
     low, high = likely_range(Stat.POINTS, 20)
 
     above_low, above_high = (
         line_chances(Stat.POINTS, 20, line).over for line in (low - 0.5, high + 0.5)
     )
-    # The range uses the real spread, and chances are pulled a little toward 50%.
-    assert 0.7 < above_low - above_high < 0.9
+    assert 0.8 <= above_low - above_high < 0.9
     assert low < 20 < high
 
 
