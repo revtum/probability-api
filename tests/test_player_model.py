@@ -161,3 +161,28 @@ def test_training_ignores_the_test_seasons():
     examples = collect(training + later)
 
     assert set(examples.season) == {2024}
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "reason"),
+    [
+        ("is_home", 0, "home"),
+        ("back_to_back", 1, "rest"),
+        ("rest_days", 5, "rest"),
+        ("missing_minutes", 0.3, "teammates"),
+        ("opponent_slow", np.full(len(STATS) + 2, 1.2), "opponent"),
+        ("expected_margin", 15, "opponent"),
+    ],
+)
+def test_a_changed_fact_shows_up_in_its_own_reason(field, value, reason):
+    before = facts(trained())
+    after = before._replace(**{field: value})
+
+    for stat in Stat:
+        [old], [new] = project([before])[stat], project([after])[stat]
+        change = {
+            name: getattr(new, name) - getattr(old, name)
+            for name in ("opponent", "home", "rest", "teammates")
+        }
+        assert change[reason] == pytest.approx(np.log(new.value / old.value), abs=1e-9)
+        assert all(abs(change[name]) < 1e-9 for name in change if name != reason)

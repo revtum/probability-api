@@ -120,7 +120,16 @@ export interface PlayerStat {
   underProbability: number;
 }
 
+export interface Reason {
+  factor: "form" | "teammates" | "opponent" | "home" | "rest";
+  /** 0.1 raises the projection by 10%. */
+  effect: number;
+}
+
 export interface UpcomingPlayerStat extends PlayerStat {
+  reasons: Reason[];
+  recentMinutes: number | null;
+  seasonMinutes: number | null;
   isQuestionable: boolean;
   likelyRange: { low: number; high: number };
   recentGames: number[];

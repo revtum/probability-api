@@ -6,10 +6,15 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 
-from app.calculations.best_bets import PICKS_PER_DAY, Candidate, rank_best_bets
+from app.calculations.best_bets import (
+    PICKS_PER_DAY,
+    POPULAR_STATS,
+    Candidate,
+    rank_best_bets,
+)
 from app.calculations.elo import EloSettings
 from app.database.connection import get_session
-from app.database.models import StatProjection
+from app.database.models import Game, StatProjection
 from app.main import app
 from app.predictions.model_file import load_report
 from app.routes.dependencies import get_now, get_today
@@ -112,3 +117,79 @@ def test_a_chosen_day_and_an_empty_day(client):
 
     assert (chosen["gameDate"], len(chosen["winners"])) == (later, 1)
     assert (empty["data"]["players"], empty["data"]["winners"]) == ([], [])
+
+
+def test_popular_bets_have_their_own_list_and_record(client, session):
+    rows = session.scalars(
+        select(StatProjection).where(StatProjection.stat.in_(["points", "steals"]))
+    ).all()
+    upcoming = [row for row in rows if row.actual is None]
+    points = next(row for row in upcoming if row.stat == "points")
+    steals = next(row for row in upcoming if row.stat == "steals" and row.game_id == points.game_id)
+    past = next(row for row in rows if row.actual is not None and row.stat == "points")
+    session.execute(update(StatProjection).values(best_bet_rank=None, popular_bet_rank=None))
+    steals.best_bet_rank, points.popular_bet_rank = 1, 1
+    past.popular_bet_rank, past.over_probability, past.actual = 1, 0.7, 99
+    session.commit()
+
+    def ask(**params):
+        day = points_date.isoformat()
+        response = client.get("/v2/predictions/best-bets", params={"date": day} | params)
+        assert response.status_code == 200, response.text
+        return response.json()["data"]
+
+    points_date = session.get(Game, points.game_id).date
+    everything, popular = ask(), ask(bets="popular")
+
+    assert [item["stat"] for item in everything["players"]] == ["steals"]
+    assert everything["playerRecord"]["picks"] == 0
+    assert [item["stat"] for item in popular["players"]] == ["points"]
+    assert popular["playerRecord"]["correct"] == 1
+
+
+def test_updates_only_rank_popular_stats_as_popular(client, session):
+    ranked = session.scalars(
+        select(StatProjection.stat).where(StatProjection.popular_bet_rank.is_not(None))
+    ).all()
+
+    assert set(ranked) <= POPULAR_STATS
+
+
+def test_marked_players_change_both_lists(client, session):
+    day = TODAY.isoformat()
+    [match] = client.get(
+        "/v2/predictions/upcoming", params={"dateFrom": day, "dateTo": day}
+    ).json()["data"]
+    lineup = client.get(
+        "/v2/predictions/player-stats/lineup", params={"matchId": match["id"]}
+    ).json()["data"]
+    ids = {item["player"]["name"]: item["player"]["id"] for item in lineup["roster"]}
+    # Make a teammate's points a strong pick, whoever else plays.
+    session.execute(
+        update(StatProjection)
+        .where(StatProjection.player_id == ids["BBB 1"], StatProjection.stat == "points")
+        .values(projection=30, season_average=14, line=14.5, season_games=20)
+    )
+    session.commit()
+
+    def players(**params):
+        body = client.get("/v2/predictions/best-bets", params={"date": day} | params).json()
+        return {item["player"]["name"]: item for item in body["data"]["players"]}
+
+    without_star = players(out=ids["BBB 0"])
+    without_him = players(out=f"{ids['BBB 0']},{ids['BBB 1']}")
+    assert without_star["BBB 1"]["projection"] > 30
+    assert "BBB 1" not in without_him
+
+    def home_chance(**params):
+        body = client.get(
+            "/v2/predictions/upcoming", params={"dateFrom": day, "dateTo": day} | params
+        ).json()["data"]
+        return body[0]["prediction"]["homeWinProbability"]
+
+    marked = client.get(
+        "/v2/predictions/player-stats/lineup",
+        params={"matchId": match["id"], "out": ids["BBB 0"]},
+    ).json()["data"]
+    expected = marked["match"]["prediction"]["homeWinProbability"]
+    assert home_chance(out=ids["BBB 0"]) == expected

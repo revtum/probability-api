@@ -5,7 +5,9 @@ from fastapi.testclient import TestClient
 
 from app.calculations.player_stats import Stat
 from app.database.connection import get_session
+from app.database.models import StatProjection
 from app.main import app
+from app.presentation.player_stats import _reasons
 from app.routes.dependencies import get_today
 from tests.test_sync_players import TODAY, games, injury, load  # noqa: F401
 
@@ -198,3 +200,38 @@ def test_only_upcoming_matches_have_a_lineup(client):
     assert client.get(f"{URL}/lineup", params={"matchId": 1}).status_code == 404
     wrong = client.get(f"{URL}/lineup", params={"matchId": 1, "out": "1,x"})
     assert wrong.status_code == 422
+
+
+def test_reasons_lead_from_the_average_to_the_projection():
+    row = StatProjection(
+        season_average=20.0, projection=22.0, opponent_effect=0.05, home_effect=0.01,
+        rest_effect=-0.03, teammates_effect=0.0,
+    )
+    reasons = {reason.factor: reason.effect for reason in _reasons(row)}
+
+    # ln(22 / 20) is 0.0953, so 0.0653 is left for form. Under 2% isn't shown.
+    assert reasons == {"form": 0.067, "opponent": 0.051, "rest": -0.03}
+    assert list(reasons) == ["form", "opponent", "rest"]
+
+
+def test_small_averages_and_old_rows_have_no_reasons():
+    effects = {"home_effect": 0.0, "rest_effect": 0.0, "teammates_effect": 0.0}
+    small = StatProjection(season_average=0.4, projection=0.8, opponent_effect=0.3, **effects)
+    old = StatProjection(season_average=20.0, projection=22.0)
+
+    assert _reasons(small) == _reasons(old) == []
+
+
+def test_a_missing_star_shows_up_in_the_reasons(client):
+    body = lineup(client)
+    ids = {item["player"]["name"]: item["player"]["id"] for item in body["roster"]}
+
+    def teammates(body):
+        [pick] = [
+            item for item in body["picks"]
+            if item["stat"] == "points" and item["player"]["name"] == "BBB 1"
+        ]
+        return {item["factor"]: item["effect"] for item in pick["reasons"]}.get("teammates", 0)
+
+    assert teammates(lineup(client, out=ids["BBB 0"])) > teammates(body)
+    assert get(client)["data"][0]["recentMinutes"] > 0

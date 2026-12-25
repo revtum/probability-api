@@ -5,7 +5,7 @@ import datetime as dt
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from app.calculations.best_bets import Candidate, rank_best_bets
+from app.calculations.best_bets import POPULAR_STATS, Candidate, rank_best_bets
 from app.calculations.lineups import LineupGame, LineupTracker
 from app.calculations.player_facts import STATS, Facts, FactsTracker
 from app.calculations.player_model import project
@@ -90,32 +90,35 @@ def project_stats(
 def mark_best_bets(
     rows: list[dict], dates: dict[int, dt.date], injured: set[tuple[int, int]]
 ) -> None:
-    """Fill in best_bet_rank. Players who may not play are left out."""
+    """Fill in best_bet_rank and popular_bet_rank. Players who may not play are left out."""
     points_averages = {
         (row["game_id"], row["player_id"]): row["season_average"]
         for row in rows
         if row["stat"] == Stat.POINTS
     }
     healthy = [row for row in rows if (row["game_id"], row["player_id"]) not in injured]
-    ranks = rank_best_bets(
-        Candidate(
-            date=dates[row["game_id"]],
-            player_id=row["player_id"],
-            stat=row["stat"],
-            season_average=row["season_average"],
-            line=row["line"],
-            over_probability=row["over_probability"],
-            season_games=row["season_games"],
-            points_average=points_averages[row["game_id"], row["player_id"]],
+    popular = [row for row in healthy if row["stat"] in POPULAR_STATS]
+    for column, choices in (("best_bet_rank", healthy), ("popular_bet_rank", popular)):
+        ranks = rank_best_bets(
+            Candidate(
+                date=dates[row["game_id"]],
+                player_id=row["player_id"],
+                stat=row["stat"],
+                season_average=row["season_average"],
+                line=row["line"],
+                over_probability=row["over_probability"],
+                season_games=row["season_games"],
+                points_average=points_averages[row["game_id"], row["player_id"]],
+            )
+            for row in choices
         )
-        for row in healthy
-    )
-    for position, rank in ranks.items():
-        healthy[position]["best_bet_rank"] = rank
+        for position, rank in ranks.items():
+            choices[position][column] = rank
 
 
 def _row(game, team_id, player_id, stat, actual, facts, projection) -> dict:
     average = float(facts.season_average[STATS.index(stat)])
+    is_upcoming = stat not in actual
     line = starting_line(average)
     return {
         "game_id": game.game_id,
@@ -130,6 +133,13 @@ def _row(game, team_id, player_id, stat, actual, facts, projection) -> dict:
         "minutes_effect": projection.minutes_effect,
         "share_effect": projection.share_effect,
         "best_bet_rank": None,
+        "popular_bet_rank": None,
+        "opponent_effect": projection.opponent if is_upcoming else None,
+        "home_effect": projection.home if is_upcoming else None,
+        "rest_effect": projection.rest if is_upcoming else None,
+        "teammates_effect": projection.teammates if is_upcoming else None,
+        "recent_minutes": float(facts.minutes[1]) if is_upcoming else None,
+        "season_minutes": facts.season_minutes if is_upcoming else None,
         "actual": actual.get(stat),
     }
 

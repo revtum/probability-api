@@ -1,5 +1,6 @@
 """Presents player stat projections."""
 
+import math
 from collections import defaultdict
 from typing import Any
 
@@ -9,13 +10,14 @@ from app.calculations.player_stats import (
     line_chances,
     stat_values,
 )
-from app.database.models import PlayerGame
+from app.database.models import PlayerGame, StatProjection
 from app.database.queries import StatResults, StatRow
 from app.presentation.common import present_season, team_ref
 from app.schemas.v2.player_stats import (
     CheckedPlayerStat,
     MatchRef,
     PlayerRef,
+    Reason,
     StatLine,
     StatPerformance,
     StatRange,
@@ -23,6 +25,11 @@ from app.schemas.v2.player_stats import (
     UpcomingPlayerStat,
 )
 from app.schemas.v2.predictions import ConfidenceGroup
+
+
+# Smaller effects are left out, and so are averages where a percentage says little.
+MIN_EFFECT = 0.02
+MIN_AVERAGE = 0.5
 
 
 def present_upcoming_stat(row: StatRow, recent: list[PlayerGame]) -> UpcomingPlayerStat:
@@ -33,7 +40,33 @@ def present_upcoming_stat(row: StatRow, recent: list[PlayerGame]) -> UpcomingPla
         is_questionable=row.is_questionable,
         likely_range=StatRange(low=low, high=high),
         recent_games=[stat_values(vars(game))[stat] for game in recent],
+        reasons=_reasons(row.projection),
+        recent_minutes=_rounded(row.projection.recent_minutes),
+        season_minutes=_rounded(row.projection.season_minutes),
     )
+
+
+def _reasons(row: StatProjection) -> list[Reason]:
+    if row.opponent_effect is None or row.season_average < MIN_AVERAGE:
+        return []
+    effects = {
+        "teammates": row.teammates_effect,
+        "opponent": row.opponent_effect,
+        "home": row.home_effect,
+        "rest": row.rest_effect,
+    }
+    # Whatever the others don't explain comes from the player's own games.
+    total = math.log(row.projection / row.season_average)
+    effects["form"] = total - sum(effects.values())
+    reasons = [
+        Reason(factor=factor, effect=round(math.exp(effect) - 1, 3))
+        for factor, effect in sorted(effects.items(), key=lambda item: -abs(item[1]))
+    ]
+    return [reason for reason in reasons if abs(reason.effect) >= MIN_EFFECT]
+
+
+def _rounded(value: float | None) -> float | None:
+    return None if value is None else round(value, 1)
 
 
 def present_checked_stat(row: StatRow) -> CheckedPlayerStat:

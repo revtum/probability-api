@@ -99,7 +99,7 @@ Latest results, upcoming matches with predictions, and standings in one request.
       "year": 2026,
       "label": "2026-27"
     },
-    "dataUpdatedAt": "2026-12-24T23:57:47.385972Z",
+    "dataUpdatedAt": "2026-12-25T01:05:40.407012Z",
     "latestResults": [
       {
         "id": 7057,
@@ -1255,10 +1255,13 @@ How the prediction model works and how well it did on seasons it hadn't seen.
 
 `GET /v2/predictions/upcoming`
 
-Scheduled matches with predictions, soonest first or strongest picks first.
+Scheduled matches with predictions, soonest first or strongest picks first. Marking
+players changes every match they're in, so also choose a day.
 
 | Parameter | Type | Default | Notes |
 |---|---|---|---|
+| `out` | text | `` | Player IDs you know are out, such as 12,57. |
+| `playing` | text | `` | Player IDs you know are playing. out wins if a player is in both. |
 | `page` | whole number | `1` | (min 1, max 100000) |
 | `pageSize` | whole number | `20` | (min 1, max 100) |
 | `teamId` | whole number |  | (min 1, max 2147483647) |
@@ -1529,6 +1532,18 @@ endpoint for a line from a sportsbook.
       "confidence": 0.6383,
       "overProbability": 0.6383,
       "underProbability": 0.3617,
+      "reasons": [
+        {
+          "factor": "form",
+          "effect": 0.054
+        },
+        {
+          "factor": "opponent",
+          "effect": 0.047
+        }
+      ],
+      "recentMinutes": 35.2,
+      "seasonMinutes": 34.4,
       "isQuestionable": false,
       "likelyRange": {
         "low": 23,
@@ -1560,9 +1575,9 @@ out or playing if you know more than the injury report.
 
 | Parameter | Type | Default | Notes |
 |---|---|---|---|
-| `matchId` | whole number | required | (min 1, max 2147483647) |
 | `out` | text | `` | Player IDs you know are out, such as 12,57. |
 | `playing` | text | `` | Player IDs you know are playing. out wins if a player is in both. |
+| `matchId` | whole number | required | (min 1, max 2147483647) |
 | `stat` | `points`, `rebounds`, `assists`, `threes`, `steals`, `blocks`, `turnovers`, `fieldGoals`, `freeThrows`, `pointsReboundsAssists`, `pointsRebounds`, `pointsAssists`, `reboundsAssists`, `stealsBlocks` | required |  |
 | `playerId` | whole number | required | (min 1, max 2147483647) |
 | `line` | number | required | Such as 24.5. Whole numbers can tie. (min 0.5, max 100) |
@@ -1599,9 +1614,9 @@ playing. Marking them still changes their teammates' projections.
 
 | Parameter | Type | Default | Notes |
 |---|---|---|---|
-| `matchId` | whole number | required | (min 1, max 2147483647) |
 | `out` | text | `` | Player IDs you know are out, such as 12,57. |
 | `playing` | text | `` | Player IDs you know are playing. out wins if a player is in both. |
+| `matchId` | whole number | required | (min 1, max 2147483647) |
 
 **`data`:** [GameLineup](#gamelineup)
 
@@ -1748,6 +1763,18 @@ playing. Marking them still changes their teammates' projections.
         "confidence": 0.8103,
         "overProbability": 0.1897,
         "underProbability": 0.8103,
+        "reasons": [
+          {
+            "factor": "form",
+            "effect": -0.305
+          },
+          {
+            "factor": "opponent",
+            "effect": -0.103
+          }
+        ],
+        "recentMinutes": 33.1,
+        "seasonMinutes": 33.5,
         "isQuestionable": false,
         "likelyRange": {
           "low": 0,
@@ -1793,6 +1820,18 @@ playing. Marking them still changes their teammates' projections.
         "confidence": 0.7047,
         "overProbability": 0.2953,
         "underProbability": 0.7047,
+        "reasons": [
+          {
+            "factor": "form",
+            "effect": -0.282
+          },
+          {
+            "factor": "opponent",
+            "effect": -0.096
+          }
+        ],
+        "recentMinutes": 32.5,
+        "seasonMinutes": 31.6,
         "isQuestionable": false,
         "likelyRange": {
           "low": 0,
@@ -1984,7 +2023,8 @@ Real lines are harder to beat.
 `GET /v2/predictions/best-bets`
 
 The most likely winners, and the player picks that say the most beyond a player's
-average. Questionable players are left out.
+average. Questionable players are left out. Marking players as out or playing redoes
+both lists.
 
 A likely pick is only a good bet if the odds pay enough. If sportsbook odds are loaded,
 `valueBets` compares them with the model. Otherwise, compare each pick with the odds
@@ -1992,7 +2032,10 @@ you're offered.
 
 | Parameter | Type | Default | Notes |
 |---|---|---|---|
+| `out` | text | `` | Player IDs you know are out, such as 12,57. |
+| `playing` | text | `` | Player IDs you know are playing. out wins if a player is in both. |
 | `date` | date |  | Defaults to the next day with games, from today in New York. |
+| `bets` | `all`, `popular` | `all` | "popular" ranks only points, rebounds, assists, threes and their combinations, which most sportsbooks offer. |
 
 **`data`:** [BestBets](#bestbets)
 
@@ -2006,7 +2049,7 @@ you're offered.
       "2026-12-25",
       "2026-12-26"
     ],
-    "dataUpdatedAt": "2026-12-24T23:57:47.385972Z",
+    "dataUpdatedAt": "2026-12-25T01:05:40.407012Z",
     "injuryReportDate": "2026-12-24",
     "oddsLoadedAt": null,
     "cushion": 0.05,
@@ -2160,6 +2203,18 @@ you're offered.
         "confidence": 0.7013,
         "overProbability": 0.2987,
         "underProbability": 0.7013,
+        "reasons": [
+          {
+            "factor": "form",
+            "effect": -0.379
+          },
+          {
+            "factor": "opponent",
+            "effect": -0.145
+          }
+        ],
+        "recentMinutes": 25.4,
+        "seasonMinutes": 24.8,
         "isQuestionable": false,
         "likelyRange": {
           "low": 0,
@@ -2203,6 +2258,18 @@ you're offered.
         "confidence": 0.769,
         "overProbability": 0.231,
         "underProbability": 0.769,
+        "reasons": [
+          {
+            "factor": "form",
+            "effect": -0.475
+          },
+          {
+            "factor": "opponent",
+            "effect": 0.082
+          }
+        ],
+        "recentMinutes": 28.9,
+        "seasonMinutes": 31.9,
         "isQuestionable": false,
         "likelyRange": {
           "low": 0,
@@ -2279,8 +2346,8 @@ next data update.
 {
   "data": [
     {
-      "id": 1,
-      "savedAt": "2026-12-25T00:59:48.644510Z",
+      "id": 3,
+      "savedAt": "2026-12-25T01:14:12.694139Z",
       "match": {
         "id": 7123,
         "gameDate": "2027-01-02",
@@ -2340,8 +2407,8 @@ Saving the same pick again replaces its odds and chance. It doesn't place a bet.
 ```json
 {
   "data": {
-    "id": 1,
-    "savedAt": "2026-12-25T00:59:48.644510Z",
+    "id": 3,
+    "savedAt": "2026-12-25T01:14:12.694139Z",
     "match": {
       "id": 7123,
       "gameDate": "2027-01-02",
@@ -2475,6 +2542,9 @@ The answer is empty, with status 204.
 | `confidence` | number | The picked side's chance, 0.5 to 1. |
 | `overProbability` | number |  |
 | `underProbability` | number |  |
+| `reasons` | list of [Reason](#reason) | Biggest first, and only those of 2% or more. Multiplied together, all effects lead from the average to the projection. Empty for averages under 0.5. |
+| `recentMinutes` | number or null | Expected minutes, mostly from the last 5 or so games. |
+| `seasonMinutes` | number or null | Minutes a game this season. |
 | `isQuestionable` | true/false | On the injury report, but may play. |
 | `likelyRange` | [StatRange](#statrange) | Where the player lands at least 8 times out of 10. |
 | `recentGames` | list of whole number | The stat in the last 10 games, newest first. |
@@ -2640,6 +2710,9 @@ Earlier meetings in the loaded seasons. Wins are for today's home and away teams
 | `confidence` | number | The picked side's chance, 0.5 to 1. |
 | `overProbability` | number |  |
 | `underProbability` | number |  |
+| `reasons` | list of [Reason](#reason) | Biggest first, and only those of 2% or more. Multiplied together, all effects lead from the average to the projection. Empty for averages under 0.5. |
+| `recentMinutes` | number or null | Expected minutes, mostly from the last 5 or so games. |
+| `seasonMinutes` | number or null | Minutes a game this season. |
 | `isQuestionable` | true/false | On the injury report, but may play. |
 | `likelyRange` | [StatRange](#statrange) | Where the player lands at least 8 times out of 10. |
 | `recentGames` | list of whole number | The stat in the last 10 games, newest first. |
@@ -2901,6 +2974,15 @@ An estimate for one match. Show predictionBasis near it.
 | `homeGamesUsed` | whole number | Sample size: the team's past games. |
 | `awayGamesUsed` | whole number |  |
 
+### Reason
+
+One thing that moves a projection away from the season average.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `factor` | `form`, `teammates`, `opponent`, `home`, `rest` | form is everything the others don't cover, mostly the player's minutes and stats lately. home is whether the game is at home or away. |
+| `effect` | number | 0.1 raises the projection by 10%, -0.1 lowers it. |
+
 ### Record
 
 | Field | Type | Meaning |
@@ -3116,6 +3198,9 @@ The few details needed wherever a team is mentioned.
 | `confidence` | number | The picked side's chance, 0.5 to 1. |
 | `overProbability` | number |  |
 | `underProbability` | number |  |
+| `reasons` | list of [Reason](#reason) | Biggest first, and only those of 2% or more. Multiplied together, all effects lead from the average to the projection. Empty for averages under 0.5. |
+| `recentMinutes` | number or null | Expected minutes, mostly from the last 5 or so games. |
+| `seasonMinutes` | number or null | Minutes a game this season. |
 | `isQuestionable` | true/false | On the injury report, but may play. |
 | `likelyRange` | [StatRange](#statrange) | Where the player lands at least 8 times out of 10. |
 | `recentGames` | list of whole number | The stat in the last 10 games, newest first. |

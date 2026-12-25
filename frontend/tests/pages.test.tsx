@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import GamePage from "@/app/game/page";
@@ -37,6 +37,7 @@ beforeEach(() => {
   requests = [];
   failing = false;
   sent = [];
+  window.localStorage.clear();
   vi.stubGlobal("fetch", async (address: string, options?: RequestInit) => {
     const url = new URL(address, "http://test");
     if (options?.method) {
@@ -230,18 +231,24 @@ it("lists bets at real sportsbook odds, and warns about big disagreements", asyn
 });
 
 it("redoes a game's picks when a player is marked out", async () => {
-  window.history.replaceState(null, "", "/game/?id=7");
+  const { match } = examples.lineup.data;
+  // Marks are forgotten after the game, so these tests need one that's always ahead.
+  ANSWERS["/v2/predictions/player-stats/lineup"] = {
+    data: { ...examples.lineup.data, match: { ...match, gameDate: "2099-01-01" } },
+  };
+  window.history.replaceState(null, "", `/game/?id=${match.id}`);
   render(<GamePage />);
   const [first] = examples.lineup.data.roster;
   const buttons = await screen.findByRole("group", { name: first.player.name });
   const asked = () => lastRequest("/v2/predictions/player-stats/lineup")?.searchParams;
-  expect([asked()?.get("matchId"), asked()?.get("out")]).toEqual(["7", null]);
+  expect([asked()?.get("matchId"), asked()?.get("out")]).toEqual([String(match.id), null]);
 
   await userEvent.click(within(buttons).getByRole("button", { name: "Out" }));
   expect(asked()?.get("out")).toBe(String(first.player.id));
 
   await userEvent.click(await screen.findByRole("button", { name: "Reset to injury report" }));
   expect(asked()?.get("out")).toBeNull();
+  ANSWERS["/v2/predictions/player-stats/lineup"] = examples.lineup;
 });
 
 it("shows how a projection changed", async () => {
@@ -312,4 +319,85 @@ it("shows a small record as too early to tell, and deletes a pick", async () => 
   expect(sent).toEqual([{ method: "DELETE", path: `/v2/picks/${pick.id}`, body: null }]);
   ANSWERS["/v2/picks"] = examples.picks;
   ANSWERS["/v2/picks/summary"] = examples.pickSummary;
+});
+
+it("remembers who you marked, and uses it on the front page", async () => {
+  const { roster, match } = examples.lineup.data;
+  const gameDate = "2099-01-01";
+  ANSWERS["/v2/predictions/player-stats/lineup"] = {
+    data: { ...examples.lineup.data, match: { ...match, gameDate } },
+  };
+  ANSWERS["/v2/predictions/best-bets"] = { data: { ...examples.bestBets.data, gameDate } };
+  window.history.replaceState(null, "", `/game/?id=${match.id}`);
+  render(<GamePage />);
+  const player = roster[0].player;
+  const buttons = await screen.findByRole("group", { name: player.name });
+  await userEvent.click(within(buttons).getByRole("button", { name: "Out" }));
+  cleanup();
+
+  render(<TodayPage />);
+  expect(await screen.findByText(new RegExp(`Out: ${player.name}`))).toBeTruthy();
+  const asked = (path: string) => lastRequest(path)?.searchParams.get("out");
+  await waitFor(() => {
+    expect(asked("/v2/predictions/best-bets")).toBe(String(player.id));
+    expect(asked("/v2/predictions/upcoming")).toBe(String(player.id));
+  });
+
+  await userEvent.click(screen.getByRole("button", { name: "Reset to injury report" }));
+  expect(asked("/v2/predictions/best-bets")).toBeNull();
+  expect(screen.queryByText(/Using your changes/)).toBeNull();
+  ANSWERS["/v2/predictions/player-stats/lineup"] = examples.lineup;
+  ANSWERS["/v2/predictions/best-bets"] = examples.bestBets;
+});
+
+it("forgets marks once their game is over", async () => {
+  const old = { playerId: 5, name: "Old Mark", matchId: 1, gameDate: "2020-01-01", choice: "out" };
+  window.localStorage.setItem("marks", JSON.stringify([old]));
+  const gameDate = "2020-01-01";
+  ANSWERS["/v2/predictions/best-bets"] = { data: { ...examples.bestBets.data, gameDate } };
+  render(<TodayPage />);
+
+  await screen.findByText("Best player picks");
+  expect(screen.queryByText(/Old Mark/)).toBeNull();
+  ANSWERS["/v2/predictions/best-bets"] = examples.bestBets;
+});
+
+it("switches to popular bets, and remembers the choice", async () => {
+  render(<TodayPage />);
+  await userEvent.click(await screen.findByRole("button", { name: "Popular bets only" }));
+  const asked = () => lastRequest("/v2/predictions/best-bets")?.searchParams.get("bets");
+  expect(asked()).toBe("popular");
+  cleanup();
+
+  render(<TodayPage />);
+  await screen.findByText("Best player picks");
+  expect(asked()).toBe("popular");
+});
+
+it("explains a projection in plain words", async () => {
+  const [bet] = examples.bestBets.data.players;
+  const explained = {
+    ...bet,
+    projection: 15,
+    seasonAverage: 20,
+    recentMinutes: 25,
+    seasonMinutes: 32,
+    reasons: [
+      { factor: "form", effect: -0.21 },
+      { factor: "teammates", effect: 0.05 },
+      { factor: "opponent", effect: -0.04 },
+      { factor: "rest", effect: -0.02 },
+    ],
+  };
+  ANSWERS["/v2/predictions/best-bets"] = {
+    data: { ...examples.bestBets.data, players: [explained] },
+  };
+  render(<TodayPage />);
+
+  expect(await screen.findByText("Why 15.0 and not 20.0")).toBeTruthy();
+  expect(screen.getByText(/Recent form and role \(25 minutes lately, usually 32\)/)).toBeTruthy();
+  expect(screen.getByText("−21%")).toBeTruthy();
+  expect(screen.getByText("More teammates out than usual")).toBeTruthy();
+  expect(screen.queryByText("Rest and schedule")).toBeNull();
+  ANSWERS["/v2/predictions/best-bets"] = examples.bestBets;
 });

@@ -96,7 +96,7 @@ def check_line(
         )
     value = projection.projection
     if params.out or params.playing:
-        shares = [share for share, _ in queries.list_shares(session, params.match_id)]
+        shares = [share for share, _ in queries.list_shares(session, {params.match_id})]
         value = LineupChanges(shares, params.out_ids, params.playing_ids).projection(projection)
     return Item(data=present_line(params.stat, value, params.line))
 
@@ -117,14 +117,14 @@ def get_lineup(
     game = queries.get_game(session, params.match_id)
     if game is None or game.status != SCHEDULED:
         raise HTTPException(status_code=404, detail="There is no upcoming match with this ID")
-    shares = queries.list_shares(session, game.id)
+    shares = queries.list_shares(session, {game.id})
     changes = LineupChanges(
         [share for share, _ in shares], params.out_ids, params.playing_ids
     )
     _, rows = queries.search_stats(session, finished=False, match_id=game.id, limit=2000)
     recent = queries.recent_box_scores(session, {row.projection.player_id for row in rows})
     edge_change = win_edge_change(
-        game, queries.list_lineup_players(session, game.id), params.out_ids, params.playing_ids
+        game, queries.list_lineup_players(session, {game.id}), params.out_ids, params.playing_ids
     )
     before = present_predicted_match(game, current).prediction
     return Item(

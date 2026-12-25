@@ -8,10 +8,11 @@ from fastapi import APIRouter, Query
 from app.calculations.best_bets import CUSHION, MIN_WINNER_CHANCE, PICKS_PER_DAY, average_alone
 from app.database import queries
 from app.presentation.best_bets import compare_odds, pick_value_bets
-from app.presentation.matches import present_predicted_match
+from app.presentation.lineup import LineupChanges, rank_changed_bets
 from app.presentation.player_stats import present_upcoming_stat
 from app.providers.base import SCHEDULED
 from app.routes.dependencies import Current, DatabaseSession, Now, Today
+from app.routes.v2.lineups import predict_matches
 from app.routes.v2.params import BestBetsParams, CompareOddsParams
 from app.schemas.v2.best_bets import BestBets, BestPlayerBet, OddsComparison, PickRecord
 from app.schemas.v2.common import Item, ItemList
@@ -31,7 +32,8 @@ def get_best_bets(
     params: Annotated[BestBetsParams, Query()],
 ) -> Item[BestBets]:
     """The most likely winners, and the player picks that say the most beyond a player's
-    average. Questionable players are left out.
+    average. Questionable players are left out. Marking players as out or playing redoes
+    both lists.
 
     A likely pick is only a good bet if the odds pay enough. If sportsbook odds are loaded,
     `valueBets` compares them with the model. Otherwise, compare each pick with the odds
@@ -44,15 +46,13 @@ def get_best_bets(
         _, games = queries.search_games(
             session, statuses={SCHEDULED}, date_from=date, date_to=date, limit=100
         )
-        matches = [
-            present_predicted_match(game, current) for game in games
-            if not queries.has_started(game, now)
-        ]
+        games = [game for game in games if not queries.has_started(game, now)]
+        matches = predict_matches(session, games, current, params)
         winners = [match for match in matches if match.prediction.confidence >= MIN_WINNER_CHANCE]
         winners.sort(key=lambda match: -match.prediction.confidence)
-        players = _players(session, date, now)
+        players = _players(session, date, now, params)
         odds = _odds(session, date, now)
-    picks, correct, confidence = queries.best_bets_record(session)
+    picks, correct, confidence = queries.best_bets_record(session, params.bets)
     return Item(
         data=BestBets(
             game_date=date,
@@ -99,16 +99,26 @@ def _odds(session: DatabaseSession, date: dt.date, now: dt.datetime) -> list[que
     return [row for row in rows if not queries.has_started(row.game, now)]
 
 
-def _players(session: DatabaseSession, date: dt.date, now: dt.datetime) -> list[BestPlayerBet]:
+def _players(
+    session: DatabaseSession, date: dt.date, now: dt.datetime, params: BestBetsParams
+) -> list[BestPlayerBet]:
+    changes = None
+    if params.out or params.playing:
+        game_ids = set(queries.scheduled_game_ids(session, date))
+        shares = [share for share, _ in queries.list_shares(session, game_ids)]
+        changes = LineupChanges(shares, params.out_ids, params.playing_ids)
     _, rows = queries.search_stats(
         session,
         finished=False,
-        best_bets=True,
+        # The stored ranks don't know about changes, so then everyone is ranked again.
+        best_bets=None if changes else params.bets,
         date_from=date,
         date_to=date,
-        sort="bestBetRank",
-        limit=100,
+        sort="startsAt" if changes else "bestBetRank",
+        limit=20_000,
     )
+    if changes:
+        rows = rank_changed_bets(rows, changes, params.bets)
     rows = [row for row in rows if not queries.has_started(row.game, now)]
     recent = queries.recent_box_scores(session, {row.projection.player_id for row in rows})
     bets = []

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { groupFor, localTime, percent, plural } from "@/lib/format";
 import type { ConfidenceGroup, PlayerAbsence, PredictedMatch } from "@/lib/types";
+import type { LineupChoice } from "@/lib/useLine";
 import { ChanceBar } from "./ChanceBar";
 import { CardDetails, OddsCheck } from "./OddsCheck";
 import { TeamBadge } from "./TeamBadge";
@@ -10,6 +11,7 @@ export function GameCard(props: {
   match: PredictedMatch;
   groups: ConfidenceGroup[];
   cushion: number;
+  lineup?: LineupChoice;
 }) {
   const { home, away, prediction, startsAt, id, absences } = props.match;
   const isHomePick = prediction.pick === "home";
@@ -59,6 +61,7 @@ export function GameCard(props: {
           tie={0}
           cushion={props.cushion}
           pick={{ matchId: id, side: prediction.pick }}
+          lineup={props.lineup}
         />
       </CardDetails>
     </li>

@@ -164,6 +164,16 @@ class StatProjection(Base):
     share_effect: Mapped[float]
     # 1 for the day's most useful pick, and None if it isn't one of them.
     best_bet_rank: Mapped[int | None]
+    # The same, counting only the bets that most sportsbooks offer.
+    popular_bet_rank: Mapped[int | None]
+    # Why the projection differs from the season average. Each effect is a change to the
+    # projection's logarithm. Only kept for upcoming games.
+    opponent_effect: Mapped[float | None]
+    home_effect: Mapped[float | None]
+    rest_effect: Mapped[float | None]
+    teammates_effect: Mapped[float | None]
+    recent_minutes: Mapped[float | None]
+    season_minutes: Mapped[float | None]
     # Copied here so past projections are quick to check. None until the game is finished.
     actual: Mapped[int | None]
 

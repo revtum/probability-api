@@ -103,7 +103,7 @@ def _win_chance(
     out: set[int],
     playing: set[int],
 ) -> float:
-    change = win_edge_change(game, queries.list_lineup_players(session, game.id), out, playing)
+    change = win_edge_change(game, queries.list_lineup_players(session, {game.id}), out, playing)
     home = present_predicted_match(game, current, change).prediction.home_win_probability
     return home if side == "home" else 1 - home
 
@@ -114,7 +114,7 @@ def _add_player_chance(
     projection = queries.get_projection(session, pick.game_id, pick.player_id, pick.stat)
     if projection is None or pick.player_id in out:
         raise HTTPException(status_code=404, detail="There is no prediction for this player")
-    shares = [share for share, _ in queries.list_shares(session, pick.game_id)]
+    shares = [share for share, _ in queries.list_shares(session, {pick.game_id})]
     value = LineupChanges(shares, out, playing).projection(projection)
     chances = line_chances(Stat(pick.stat), value, pick.line)
     pick.team_id = projection.team_id

@@ -5,7 +5,7 @@
         "year": 2026,
         "label": "2026-27"
       },
-      "dataUpdatedAt": "2026-12-24T23:57:47.385972Z",
+      "dataUpdatedAt": "2026-12-25T01:05:40.407012Z",
       "latestResults": [
         {
           "id": 7057,
@@ -1158,6 +1158,18 @@
         "confidence": 0.6383,
         "overProbability": 0.6383,
         "underProbability": 0.3617,
+        "reasons": [
+          {
+            "factor": "form",
+            "effect": 0.054
+          },
+          {
+            "factor": "opponent",
+            "effect": 0.047
+          }
+        ],
+        "recentMinutes": 35.2,
+        "seasonMinutes": 34.4,
         "isQuestionable": false,
         "likelyRange": {
           "low": 23,
@@ -1183,7 +1195,7 @@
         "2026-12-25",
         "2026-12-26"
       ],
-      "dataUpdatedAt": "2026-12-24T23:57:47.385972Z",
+      "dataUpdatedAt": "2026-12-25T01:05:40.407012Z",
       "injuryReportDate": "2026-12-24",
       "oddsLoadedAt": null,
       "cushion": 0.05,
@@ -1337,6 +1349,18 @@
           "confidence": 0.7013,
           "overProbability": 0.2987,
           "underProbability": 0.7013,
+          "reasons": [
+            {
+              "factor": "form",
+              "effect": -0.379
+            },
+            {
+              "factor": "opponent",
+              "effect": -0.145
+            }
+          ],
+          "recentMinutes": 25.4,
+          "seasonMinutes": 24.8,
           "isQuestionable": false,
           "likelyRange": {
             "low": 0,
@@ -1380,6 +1404,18 @@
           "confidence": 0.769,
           "overProbability": 0.231,
           "underProbability": 0.769,
+          "reasons": [
+            {
+              "factor": "form",
+              "effect": -0.475
+            },
+            {
+              "factor": "opponent",
+              "effect": 0.082
+            }
+          ],
+          "recentMinutes": 28.9,
+          "seasonMinutes": 31.9,
           "isQuestionable": false,
           "likelyRange": {
             "low": 0,
@@ -1560,6 +1596,18 @@
           "confidence": 0.8103,
           "overProbability": 0.1897,
           "underProbability": 0.8103,
+          "reasons": [
+            {
+              "factor": "form",
+              "effect": -0.305
+            },
+            {
+              "factor": "opponent",
+              "effect": -0.103
+            }
+          ],
+          "recentMinutes": 33.1,
+          "seasonMinutes": 33.5,
           "isQuestionable": false,
           "likelyRange": {
             "low": 0,
@@ -1605,6 +1653,18 @@
           "confidence": 0.7047,
           "overProbability": 0.2953,
           "underProbability": 0.7047,
+          "reasons": [
+            {
+              "factor": "form",
+              "effect": -0.282
+            },
+            {
+              "factor": "opponent",
+              "effect": -0.096
+            }
+          ],
+          "recentMinutes": 32.5,
+          "seasonMinutes": 31.6,
           "isQuestionable": false,
           "likelyRange": {
             "low": 0,
@@ -1738,8 +1798,8 @@
   },
   "savedPick": {
     "data": {
-      "id": 1,
-      "savedAt": "2026-12-25T00:59:48.644510Z",
+      "id": 3,
+      "savedAt": "2026-12-25T01:14:12.694139Z",
       "match": {
         "id": 7123,
         "gameDate": "2027-01-02",
@@ -1775,8 +1835,8 @@
   "picks": {
     "data": [
       {
-        "id": 1,
-        "savedAt": "2026-12-25T00:59:48.644510Z",
+        "id": 3,
+        "savedAt": "2026-12-25T01:14:12.694139Z",
         "match": {
           "id": 7123,
           "gameDate": "2027-01-02",

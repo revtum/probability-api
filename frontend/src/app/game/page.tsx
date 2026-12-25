@@ -9,9 +9,10 @@ import { Choices, Empty, Loading, Problem, Search, Select } from "@/components/u
 import { buildUrl, useApi } from "@/lib/api";
 import { day, localTime, percent } from "@/lib/format";
 import { STATS } from "@/lib/stats";
+import { lineupOf, type Mark, useMarks } from "@/lib/useMarks";
 import type { GameLineup, Item, LineupPlayer, StatsPerformance, TeamRef } from "@/lib/types";
 
-type Choice = "out" | "playing";
+type Choice = Mark["choice"];
 const CUSHION = 0.05;
 const FIRST_SHOWN = 12;
 
@@ -19,14 +20,9 @@ export default function GamePage() {
   // The address is only known in the browser, because pages are built ahead of time.
   const [id, setId] = useState<string | null>(null);
   useEffect(() => setId(new URLSearchParams(window.location.search).get("id") ?? ""), []);
-  const [choices, setChoices] = useState<Record<number, Choice>>({});
-
-  const ids = (wanted: Choice) =>
-    Object.entries(choices)
-      .filter(([, choice]) => choice === wanted)
-      .map(([player]) => player)
-      .join(",");
-  const lineup = { out: ids("out"), playing: ids("playing") };
+  const { marks, toggle, clear } = useMarks();
+  const marked = marks.filter((mark) => String(mark.matchId) === id);
+  const lineup = lineupOf(marked);
   const game = useApi<Item<GameLineup>>(
     id ? buildUrl("/v2/predictions/player-stats/lineup", { matchId: id, ...lineup }) : null,
   );
@@ -41,12 +37,8 @@ export default function GamePage() {
   const { home, away, prediction, gameDate, startsAt } = body.match;
   const winBefore = body.homeWinProbabilityBefore;
 
-  const choose = (player: LineupPlayer, choice: Choice) =>
-    setChoices((old) => {
-      const { [player.player.id]: previous, ...rest } = old;
-      // Pressing the same button again goes back to the injury report.
-      return previous === choice ? rest : { ...rest, [player.player.id]: choice };
-    });
+  const choose = ({ player }: LineupPlayer, choice: Choice) =>
+    toggle({ playerId: player.id, name: player.name, matchId: body.match.id, gameDate, choice });
 
   return (
     <>
@@ -80,10 +72,10 @@ export default function GamePage() {
           <h2 id="lineups" className="font-display text-3xl font-semibold">
             Who&apos;s playing?
           </h2>
-          {Object.keys(choices).length > 0 && (
+          {marked.length > 0 && (
             <button
               type="button"
-              onClick={() => setChoices({})}
+              onClick={() => clear(marked)}
               className="rounded-md border border-line bg-surface px-3 py-2 text-sm font-medium"
             >
               Reset to injury report
@@ -91,9 +83,9 @@ export default function GamePage() {
           )}
         </div>
         <p className="mt-1 mb-5 max-w-2xl text-muted">
-          This is the biggest thing you can do to improve the picks. It updates the win chance and
-          every player. Lineups are usually confirmed
-          about 30 minutes before a game.
+          This is the biggest thing you can do to improve the picks. It updates the win chance,
+          every player and the front page, and it&apos;s remembered until the game is over. Lineups
+          are usually confirmed about 30 minutes before a game.
         </p>
         <div className="grid gap-4 md:grid-cols-2">
           {[away, home].map((team) => (

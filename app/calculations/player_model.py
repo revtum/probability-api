@@ -24,6 +24,8 @@ SCORING = {
     Stat.POINTS_ASSISTS,
 }
 SINGLE_STATS = STATS[:9]
+# Teams usually play every other day. Rest days are counted in fives, like the feature.
+USUAL_REST = 2 / 5
 
 
 @dataclass(frozen=True)
@@ -33,6 +35,12 @@ class PlayerModelProjection:
     # of this stat, go missing. Used to redo projections when somebody is ruled out.
     minutes_effect: float
     share_effect: float
+    # How much of the logarithm comes from each of these, compared with an average opponent,
+    # no home advantage, normal rest and the teammates who are usually missing.
+    opponent: float
+    home: float
+    rest: float
+    teammates: float
 
 
 class FactsTable:
@@ -126,11 +134,35 @@ def project(rows: list[Facts]) -> dict[Stat, list[PlayerModelProjection]]:
             item.weights["extra_missing_share"]
             + item.weights["extra_missing_share_and_rate"] * features["rate_20_games"]
         )
-        result[stat] = [
-            PlayerModelProjection(*numbers)
-            for numbers in zip(
-                value.tolist(), minutes_effect.tolist(), share_effect.tolist(), strict=True
+        def effect(*names: str) -> np.ndarray:
+            return sum(item.weights[name] * features[name] for name in names)
+
+        numbers = (
+            value,
+            minutes_effect,
+            share_effect,
+            effect(
+                "opponent_slow",
+                "opponent_fast",
+                "expected_margin",
+                "expected_gap",
+                "expected_gap_and_minutes",
+            ),
+            item.weights["home"] * (features["home"] - 0.5),
+            effect(
+                "back_to_back",
+                "opponent_back_to_back",
+                "missed_a_game",
+                "games_missed",
+                "long_break",
             )
+            + item.weights["rest_days"] * (features["rest_days"] - USUAL_REST),
+            minutes_effect * features["extra_missing_minutes"]
+            + share_effect * features["extra_missing_share"],
+        )
+        result[stat] = [
+            PlayerModelProjection(*row)
+            for row in zip(*(column.tolist() for column in numbers), strict=True)
         ]
     return result
 

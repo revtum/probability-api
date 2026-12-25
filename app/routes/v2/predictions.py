@@ -10,10 +10,11 @@ from app.errors import InvalidParameterError
 from app.predictions.model_file import ModelReport
 from app.predictions.service import CurrentModel
 from app.presentation.common import present_season
-from app.presentation.matches import present_checked_match, present_predicted_match
+from app.presentation.matches import present_checked_match
 from app.presentation.predictions import present_matchup, present_model, present_performance
 from app.providers.base import SCHEDULED
 from app.routes.dependencies import Current, DatabaseSession, Report, Today
+from app.routes.v2.lineups import predict_matches
 from app.routes.v2.params import (
     CheckedParams,
     HistoryParams,
@@ -66,7 +67,8 @@ def list_upcoming(
     today: Today,
     params: Annotated[UpcomingParams, Query()],
 ) -> ItemList[PredictedMatch]:
-    """Scheduled matches with predictions, soonest first or strongest picks first."""
+    """Scheduled matches with predictions, soonest first or strongest picks first. Marking
+    players changes every match they're in, so also choose a day."""
     date_from = params.date_from or today
     if params.date_to and date_from > params.date_to:
         raise InvalidParameterError("dateTo", "dateTo must not be before dateFrom")
@@ -79,7 +81,7 @@ def list_upcoming(
         # A season has 1,230 games, so this is every scheduled game.
         limit=5000,
     )
-    matches = [present_predicted_match(game, current) for game in games]
+    matches = predict_matches(session, games, current, params)
     if params.sort == "-confidence":
         matches.sort(key=lambda match: -match.prediction.confidence)
     page = matches[params.offset : params.offset + params.page_size]

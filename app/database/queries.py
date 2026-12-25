@@ -3,6 +3,7 @@
 import datetime as dt
 from collections import defaultdict
 from dataclasses import dataclass
+from typing import Literal
 
 from sqlalchemy import and_, case, func, or_, select, text
 from sqlalchemy.orm import Session, aliased, joinedload
@@ -311,7 +312,7 @@ def search_stats(
     player: str | None = None,
     correct: bool | None = None,
     min_confidence: float = 0.5,
-    best_bets: bool = False,
+    best_bets: Literal["all", "popular"] | None = None,
 ) -> tuple[int, list[StatRow]]:
     """Stat projections that match every filter: how many, and one page of them."""
     row = StatProjection
@@ -324,8 +325,9 @@ def search_stats(
         )
         .where(row.actual.is_not(None) if finished else Game.status == SCHEDULED)
     )
-    if best_bets:
-        query = query.where(row.best_bet_rank.is_not(None))
+    rank = row.popular_bet_rank if best_bets == "popular" else row.best_bet_rank
+    if best_bets is not None:
+        query = query.where(rank.is_not(None))
     if stat is not None:
         query = query.where(row.stat == stat)
     if season is not None:
@@ -350,7 +352,7 @@ def search_stats(
         "-startsAt": (Game.date.desc(), row.game_id.desc(), row.projection.desc()),
         "-confidence": (_confidence().desc(),),
         "-projection": (row.projection.desc(),),
-        "bestBetRank": (Game.date, row.best_bet_rank),
+        "bestBetRank": (Game.date, rank),
     }[sort]
     total = session.scalar(select(func.count()).select_from(query.subquery()))
     found = session.execute(
@@ -393,6 +395,12 @@ def scheduled_dates(
     return sorted({game.date for game in games if not has_started(game, now)})
 
 
+def scheduled_game_ids(session: Session, date: dt.date) -> list[int]:
+    return list(
+        session.scalars(select(Game.id).where(Game.status == SCHEDULED, Game.date == date))
+    )
+
+
 @dataclass(frozen=True)
 class OddsRow:
     odds: BettingOdds
@@ -426,15 +434,16 @@ def list_odds(session: Session, date: dt.date) -> list[OddsRow]:
     return [OddsRow(*item) for item in found]
 
 
-def best_bets_record(session: Session) -> tuple[int, int, float]:
+def best_bets_record(session: Session, kind: str) -> tuple[int, int, float]:
     """How many past best bets there were, how many were right, and the average chance."""
     row = StatProjection
+    rank = row.popular_bet_rank if kind == "popular" else row.best_bet_rank
     picks, correct, confidence = session.execute(
         select(
             func.count(),
             func.sum(case((_was_correct(), 1), else_=0)),
             func.avg(_confidence()),
-        ).where(row.best_bet_rank.is_not(None), row.actual.is_not(None))
+        ).where(rank.is_not(None), row.actual.is_not(None))
     ).one()
     return picks, correct or 0, confidence or 0
 
@@ -464,19 +473,21 @@ def recent_box_scores(session: Session, player_ids: set[int]) -> dict[int, list[
     return result
 
 
-def list_shares(session: Session, game_id: int) -> list[tuple[PlayerShare, str]]:
-    """What each regular brings to an upcoming game's teams, with their names."""
+def list_shares(session: Session, game_ids: set[int]) -> list[tuple[PlayerShare, str]]:
+    """What each regular brings to the teams in upcoming games, with their names."""
     rows = session.execute(
         select(PlayerShare, Player.name)
         .join(Player, Player.id == PlayerShare.player_id)
-        .where(PlayerShare.game_id == game_id)
+        .where(PlayerShare.game_id.in_(game_ids))
         .order_by(PlayerShare.id)
     )
     return [(share, name) for share, name in rows]
 
 
-def list_lineup_players(session: Session, game_id: int) -> list[LineupPlayer]:
-    return list(session.scalars(select(LineupPlayer).where(LineupPlayer.game_id == game_id)))
+def list_lineup_players(session: Session, game_ids: set[int]) -> list[LineupPlayer]:
+    return list(
+        session.scalars(select(LineupPlayer).where(LineupPlayer.game_id.in_(game_ids)))
+    )
 
 
 def newest_injury_report(session: Session) -> dt.date | None:

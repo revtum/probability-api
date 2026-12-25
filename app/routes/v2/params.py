@@ -28,6 +28,35 @@ class NoParams(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, extra="forbid")
 
 
+def _read_ids(value: str) -> set[int]:
+    return {int(item) for item in value.split(",") if item}
+
+
+class LineupMarks(NoParams):
+    """What the user knows about who plays."""
+
+    out: str = Field(
+        "",
+        max_length=400,
+        pattern=r"^(\d{1,9}(,\d{1,9})*)?$",
+        description="Player IDs you know are out, such as 12,57.",
+    )
+    playing: str = Field(
+        "",
+        max_length=400,
+        pattern=r"^(\d{1,9}(,\d{1,9})*)?$",
+        description="Player IDs you know are playing. out wins if a player is in both.",
+    )
+
+    @property
+    def out_ids(self) -> set[int]:
+        return _read_ids(self.out)
+
+    @property
+    def playing_ids(self) -> set[int]:
+        return _read_ids(self.playing) - self.out_ids
+
+
 class PageParams(NoParams):
     page: int = Field(1, ge=1, le=100_000)
     page_size: int = Field(20, ge=1, le=100)
@@ -83,7 +112,7 @@ class HomeParams(NoParams):
     upcoming_limit: int = Field(10, ge=1, le=20)
 
 
-class UpcomingParams(PageParams):
+class UpcomingParams(PageParams, LineupMarks):
     team_id: int | None = Field(None, ge=1, le=MAX_ID)
     date_from: dt.date | None = Field(None, description="Defaults to today in New York.")
     date_to: dt.date | None = Field(None, description="Last gameDate to include.")
@@ -132,42 +161,26 @@ class StatsHistoryParams(PageParams, StatsPerformanceParams):
     sort: Literal["startsAt", "-startsAt", "-confidence"] = "-startsAt"
 
 
-class BestBetsParams(NoParams):
+class DayParams(NoParams):
     date: dt.date | None = Field(
         None, description="Defaults to the next day with games, from today in New York."
     )
 
 
-class CompareOddsParams(PageParams, BestBetsParams):
+class BestBetsParams(DayParams, LineupMarks):
+    bets: Literal["all", "popular"] = Field(
+        "all",
+        description='"popular" ranks only points, rebounds, assists, threes and their '
+        "combinations, which most sportsbooks offer.",
+    )
+
+
+class CompareOddsParams(PageParams, DayParams):
     page_size: int = Field(100, ge=1, le=500)
 
 
-def _read_ids(value: str) -> set[int]:
-    return {int(item) for item in value.split(",") if item}
-
-
-class LineupParams(NoParams):
+class LineupParams(LineupMarks):
     match_id: int = Field(ge=1, le=MAX_ID)
-    out: str = Field(
-        "",
-        max_length=400,
-        pattern=r"^(\d{1,9}(,\d{1,9})*)?$",
-        description="Player IDs you know are out, such as 12,57.",
-    )
-    playing: str = Field(
-        "",
-        max_length=400,
-        pattern=r"^(\d{1,9}(,\d{1,9})*)?$",
-        description="Player IDs you know are playing. out wins if a player is in both.",
-    )
-
-    @property
-    def out_ids(self) -> set[int]:
-        return _read_ids(self.out)
-
-    @property
-    def playing_ids(self) -> set[int]:
-        return _read_ids(self.playing) - self.out_ids
 
 
 class PicksParams(PageParams):

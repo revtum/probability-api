@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { GameCard } from "@/components/GameCard";
 import { PickCard, PickGrid } from "@/components/PickCard";
 import { SiteComparison } from "@/components/SiteComparison";
-import { DayTabs, Empty, Loading, Problem } from "@/components/ui";
+import { Choices, DayTabs, Empty, Loading, Problem } from "@/components/ui";
 import { ValueBets } from "@/components/ValueBets";
+import { YourChanges } from "@/components/YourChanges";
 import { buildUrl, useApi } from "@/lib/api";
 import { day, easternDate, percent, timeAgo } from "@/lib/format";
+import { lineupOf, useMarks } from "@/lib/useMarks";
+import { useStored } from "@/lib/useStored";
 import type {
   BestBets,
   Item,
@@ -20,12 +23,30 @@ import type {
 
 export default function TodayPage() {
   const [date, setDate] = useState("");
-  const bets = useApi<Item<BestBets>>(buildUrl("/v2/predictions/best-bets", { date }));
+  const [kind, setKind] = useStored<"all" | "popular">("bets", "all");
+  const { marks, clear } = useMarks();
+  // Without a chosen date, the API picks the next day with games.
+  const [nextDay, setNextDay] = useState("");
+  const dayMarks = marks.filter((mark) => mark.gameDate === (date || nextDay));
+  const lineup = lineupOf(dayMarks);
+  const lineupFor = (matchId: number) =>
+    lineupOf(dayMarks.filter((mark) => mark.matchId === matchId));
+  const bets = useApi<Item<BestBets>>(
+    buildUrl("/v2/predictions/best-bets", { date, bets: kind, ...lineup }),
+  );
   const body = bets.body?.data;
   const shown = body?.gameDate ?? null;
+  useEffect(() => {
+    if (!date && shown) setNextDay(shown);
+  }, [date, shown]);
   const games = useApi<ItemList<PredictedMatch>>(
     shown &&
-      buildUrl("/v2/predictions/upcoming", { dateFrom: shown, dateTo: shown, pageSize: 100 }),
+      buildUrl("/v2/predictions/upcoming", {
+        dateFrom: shown,
+        dateTo: shown,
+        pageSize: 100,
+        ...lineup,
+      }),
   );
   const stats = useApi<Item<StatsPerformance>>(
     buildUrl("/v2/predictions/player-stats/performance"),
@@ -49,12 +70,13 @@ export default function TodayPage() {
         <DayTabs days={body.availableDates} value={shown} onChange={setDate} />
       </div>
       <Freshness updated={body.dataUpdatedAt} report={body.injuryReportDate} />
+      <YourChanges marks={dayMarks} onClear={() => clear(dayMarks)} />
 
       <dl className="mt-6 mb-10 grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-2">
         <Record
           name="Past best picks right"
           rate={record.accuracy}
-          detail={`${record.correct.toLocaleString("en-US")} of ${record.picks.toLocaleString("en-US")}, against each player's average. Expect less against a sportsbook's lines.`}
+          detail={`${record.correct.toLocaleString("en-US")} of ${record.picks.toLocaleString("en-US")}, against each player's average. The model expected ${percent(record.averageConfidence ?? 0)}, so take a little off each chance. Expect less against a sportsbook's lines.`}
         />
         <Record
           name="Past winners right"
@@ -78,10 +100,27 @@ export default function TodayPage() {
         <h2 id="best" className="font-display text-3xl font-semibold">
           Best player picks
         </h2>
-        <p className="mt-1 mb-5 max-w-2xl text-muted">
+        <p className="mt-1 mb-4 max-w-2xl text-muted">
           Up to ten picks a day with at least a 70% chance, most likely first. Lines sit just above
           each player&apos;s average, so unders are more common.
         </p>
+        <div className="mb-5">
+          <Choices
+            label="Bets"
+            value={kind}
+            onChange={setKind}
+            options={[
+              { value: "all", label: "All stats" },
+              { value: "popular", label: "Popular bets only" },
+            ]}
+          />
+          {kind === "popular" && (
+            <p className="mt-2 text-sm text-muted">
+              Points, rebounds, assists, threes and their combinations, which most sportsbooks
+              offer. The record above is for these bets.
+            </p>
+          )}
+        </div>
         {body.players.length === 0 && (
           <Empty>No picks are strong enough this day. Later days fill in as news arrives.</Empty>
         )}
@@ -90,6 +129,7 @@ export default function TodayPage() {
             <PickCard
               key={item.player.id}
               item={item}
+              lineup={lineupFor(item.match.id)}
               rank={index + 1}
               cushion={body.cushion}
               groups={
@@ -105,7 +145,7 @@ export default function TodayPage() {
           Games
         </h2>
         <p className="mt-1 mb-5 max-w-2xl text-muted">
-          Heard that someone is out? Open the game and mark them to update every pick.
+          Heard that someone is out? Open the game and mark them. This page updates too.
         </p>
         {games.error && <Problem message={games.error} onRetry={games.retry} />}
         {games.loading && !games.body && <Loading cards={3} />}
@@ -114,6 +154,7 @@ export default function TodayPage() {
             <GameCard
               key={match.id}
               match={match}
+              lineup={lineupFor(match.id)}
               cushion={body.cushion}
               groups={winners.body?.data.byConfidence ?? []}
             />

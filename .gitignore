@@ -11,8 +11,9 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 
-# Written by scripts/auto_update.py
+# Written by scripts/auto_update.py and scripts/backup_picks.py
 logs/
+backups/
 
 # Editor and OS files
 .vscode/

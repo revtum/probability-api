@@ -5,6 +5,7 @@ import { STATS, statName } from "@/lib/stats";
 import type { ConfidenceGroup, UpcomingPlayerStat } from "@/lib/types";
 import { type LineupChoice, useLine } from "@/lib/useLine";
 import { CardDetails, OddsCheck, SMALL_INPUT } from "./OddsCheck";
+import { Reasons } from "./Reasons";
 import { RecentGames } from "./RecentGames";
 import { TeamBadge } from "./TeamBadge";
 
@@ -73,6 +74,7 @@ export function PickCard(props: {
       {item.recentGames.length > 0 && chances && (
         <RecentGames games={item.recentGames} line={line} pick={chances.pick} />
       )}
+      <Reasons item={item} />
       {item.isQuestionable && (
         <p className="mt-3 rounded-md bg-raised px-3 py-2 text-sm">
           Questionable: may not play. This assumes they do.

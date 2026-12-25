@@ -37,13 +37,18 @@ def list_picks(session: Session, pick_id: int | None = None) -> list[SavedPickRo
     ]
 
 
-def save_pick(session: Session, pick: SavedPick) -> SavedPickRow:
-    """Add a pick, or update the odds and chance if the same one was saved before."""
+def find_same(session: Session, pick: SavedPick) -> SavedPick | None:
+    """The saved pick on the same bet, whatever its odds."""
     same = [
         getattr(SavedPick, name).is_not_distinct_from(getattr(pick, name))
         for name in ("game_id", "team_id", "player_id", "stat", "side", "line")
     ]
-    old = session.scalar(select(SavedPick).where(*same))
+    return session.scalar(select(SavedPick).where(*same))
+
+
+def save_pick(session: Session, pick: SavedPick) -> SavedPickRow:
+    """Add a pick, or update the odds and chance if the same one was saved before."""
+    old = find_same(session, pick)
     if old is None:
         session.add(pick)
     else:

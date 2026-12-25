@@ -286,8 +286,12 @@ accuracy with what the model expected and with what your odds need to break even
   Until then the record is mostly luck, and the page shows how wide the range is.
 - Picks can only be saved before a game starts, with the model's chance at that moment.
 - Nothing here places a bet.
-- Saved picks can't be loaded again from anywhere. They live in the Docker database, so
-  don't delete its volume.
+- Saved picks can't be loaded again from anywhere. The daily update copies them to the
+  `backups` folder, one file a day. Picks saved since the last update are only in the Docker
+  database.
+- Back up now: `.venv\Scripts\python -m scripts.backup_picks`
+- Bring back missing picks from the newest file: add `--restore`. Picks that are still there
+  aren't changed.
 
 ## How best bets work
 
@@ -304,6 +308,13 @@ The front page and `/v2/predictions/best-bets` show, for one day:
   rules were chosen on 2023-24 and 2024-25. On later days, 1,729 of 2,340 picks were right
   (73.9%), and the model expected 75.9%. The older model, with a 60% minimum, got 69.7%.
   Part of the rise is the stricter minimum. The lines were season averages.
+- **Popular bets only**: the same rules for just points, rebounds, assists, threes and their
+  combinations, which most sportsbooks offer. On the same days, 1,527 of 2,142 were right
+  (71.3%), and the model expected 75.6%.
+- **Your changes**: players you mark on a game's page change these lists too. Your browser
+  remembers them until the day after the game.
+- **Why**: each card lists what moves the projection away from the player's average. These
+  are the model's own weights, not proof of what causes what.
 - **Most likely winners**: teams with at least a 60% chance.
 
 Nothing here has been tested against real sportsbook odds, so there is no evidence that it

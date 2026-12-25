@@ -19,6 +19,7 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 from app.sync import update
+from scripts import backup_picks
 
 FOLDER = Path(__file__).parent.parent
 LOG_PATH = FOLDER / "logs" / "update.log"
@@ -83,12 +84,23 @@ def run_update() -> int:
         with contextlib.redirect_stdout(log), contextlib.redirect_stderr(log):
             print(f"\n== {dt.datetime.now():%Y-%m-%d %H:%M} ==")
             try:
-                code = _start_database() or update.main()
+                code = _start_database() or _back_up_and_update()
             except Exception:
                 traceback.print_exc()
                 code = 1
             print(f"{'Finished' if code == 0 else 'FAILED'} at {dt.datetime.now():%H:%M}")
     return code
+
+
+def _back_up_and_update() -> int:
+    # A failed backup shouldn't stop the update, but it should show up as a problem.
+    try:
+        backup_picks.main([])
+        backed_up = True
+    except Exception:
+        traceback.print_exc()
+        backed_up = False
+    return update.main() or (0 if backed_up else 1)
 
 
 def _start_database() -> int:

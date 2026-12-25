@@ -49,7 +49,25 @@ class PlayerStat(ApiModel):
     under_probability: float
 
 
+class Reason(ApiModel):
+    """One thing that moves a projection away from the season average."""
+
+    factor: Literal["form", "teammates", "opponent", "home", "rest"] = Field(
+        description="form is everything the others don't cover, mostly the player's minutes "
+        "and stats lately. home is whether the game is at home or away."
+    )
+    effect: float = Field(description="0.1 raises the projection by 10%, -0.1 lowers it.")
+
+
 class UpcomingPlayerStat(PlayerStat):
+    reasons: list[Reason] = Field(
+        description="Biggest first, and only those of 2% or more. Multiplied together, all "
+        "effects lead from the average to the projection. Empty for averages under 0.5."
+    )
+    recent_minutes: float | None = Field(
+        description="Expected minutes, mostly from the last 5 or so games."
+    )
+    season_minutes: float | None = Field(description="Minutes a game this season.")
     is_questionable: bool = Field(description="On the injury report, but may play.")
     likely_range: StatRange = Field(
         description="Where the player lands at least 8 times out of 10."

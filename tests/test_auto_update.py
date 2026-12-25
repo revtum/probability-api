@@ -25,6 +25,8 @@ def commands(monkeypatch):
         return 1 if command == ("docker", "info") else 0
 
     monkeypatch.setattr(auto_update, "_run", run)
+    # The real one would read the real database.
+    monkeypatch.setattr(auto_update.backup_picks, "main", lambda _: print("picks backed up"))
     return seen
 
 
@@ -38,7 +40,7 @@ def test_starts_docker_then_updates(log, commands, monkeypatch):
     assert auto_update.run_update() == 0
     assert [command[1] for command in commands] == ["info", "desktop", "compose"]
     text = log.read_text(encoding="utf-8")
-    assert "5 games" in text
+    assert text.index("picks backed up") < text.index("5 games")
     assert "Finished" in text
 
 
@@ -52,6 +54,19 @@ def test_problems_are_logged(log, commands, monkeypatch):
     text = log.read_text(encoding="utf-8")
     assert "no internet" in text
     assert "FAILED" in text
+
+
+def test_a_failed_backup_is_a_problem_but_the_update_still_runs(log, commands, monkeypatch):
+    def back_up(_):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(auto_update.backup_picks, "main", back_up)
+    monkeypatch.setattr(auto_update.update, "main", lambda: print("5 games") or 0)
+
+    assert auto_update.run_update() == 1
+    text = log.read_text(encoding="utf-8")
+    assert "disk full" in text
+    assert "5 games" in text
 
 
 def test_a_large_log_starts_again(log, commands, monkeypatch):

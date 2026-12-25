@@ -20,6 +20,17 @@ MIN_CHANCE = 0.7
 # For winners, which are listed with every other game.
 MIN_WINNER_CHANCE = 0.6
 MIN_SEASON_GAMES = 10
+# Bets that nearly every sportsbook offers. Others, such as free throws made, are rarer.
+POPULAR_STATS = {
+    Stat.POINTS,
+    Stat.REBOUNDS,
+    Stat.ASSISTS,
+    Stat.THREES,
+    Stat.POINTS_REBOUNDS_ASSISTS,
+    Stat.POINTS_REBOUNDS,
+    Stat.POINTS_ASSISTS,
+    Stat.REBOUNDS_ASSISTS,
+}
 # Sportsbooks mostly offer lines for regular scorers.
 MIN_POINTS_AVERAGE = 10
 # Past best bets won a little less often than expected, and sportsbooks know things the
