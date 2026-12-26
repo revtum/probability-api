@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { bestOffer, betValue, lowestOdds, marketChance, money, parseOdds } from "@/lib/bets";
+import { bestOffer, betValue, isSuspicious, lowestOdds, marketChance, money, parseOdds } from "@/lib/bets";
 
 it("reads American odds, and refuses impossible ones", () => {
   expect(["-110", "+150", "150", " −120 "].map(parseOdds)).toEqual([-110, 150, 150, -120]);
@@ -48,4 +48,13 @@ it("averages the sportsbooks' own chances without their margin", () => {
   // +130 and -160 are 43.5% and 61.5%, so 41.4% without the margin.
   expect(marketChance([[-110, -110], [130, -160]])).toBeCloseTo(0.457, 3);
   expect(marketChance([])).toBeNull();
+});
+
+it("doesn't trust a bet that sportsbooks see very differently", () => {
+  // Over 22.5 for a player who averages 30, at -114. That's 53.3% to the sportsbook.
+  expect(isSuspicious({ win: 0.9, tie: 0, odds: -114 }, null)).toBe(true);
+  expect(isSuspicious({ win: 0.9, tie: 0, odds: -114 }, 0.5)).toBe(true);
+  // -138 is 58%.
+  expect(isSuspicious({ win: 0.66, tie: 0, odds: -138 }, null)).toBe(false);
+  expect(isSuspicious({ win: 0.7, tie: 0, odds: 100 }, 0.48)).toBe(false);
 });

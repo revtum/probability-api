@@ -214,6 +214,23 @@ it("says which side to take and where, or to skip", async () => {
   expect(within(card).getByText("Skip this one")).toBeTruthy();
 });
 
+it("holds back when a sportsbook sees a bet very differently", async () => {
+  const [bet] = examples.bestBets.data.players;
+  const sure = { overProbability: 0.1, underProbability: 0.9, confidence: 0.9, pick: "under" };
+  ANSWERS["/v2/predictions/best-bets"] = {
+    data: { ...examples.bestBets.data, players: [{ ...bet, ...sure }] },
+  };
+  render(<TodayPage />);
+  const box = await screen.findByLabelText(
+    new RegExp(`^FanDuel Under odds for ${bet.player.name}`),
+  );
+  await userEvent.type(box, "-114");
+  const card = box.closest("li")!;
+  expect(within(card).getByText("Don't bet this yet")).toBeTruthy();
+  expect(within(card).queryByText(/^Take/)).toBeNull();
+  ANSWERS["/v2/predictions/best-bets"] = examples.bestBets;
+});
+
 it("adds a sportsbook, and can change which one a row is", async () => {
   render(<TodayPage />);
   const [bet] = examples.bestBets.data.players;

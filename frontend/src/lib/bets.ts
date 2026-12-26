@@ -52,6 +52,16 @@ export function bestOffer<T extends Offer>(offers: T[], cushion: number): BestOf
 
 const implied = (odds: number) => (odds > 0 ? 100 / (odds + 100) : -odds / (100 - odds));
 
+/** Past this, a mistake or missing news is more likely than a great bet. A choice made for
+ * safety, not learned from results. */
+const SUSPICIOUS_GAP = 0.25;
+
+/** Whether the model is so far above the sportsbooks that the bet shouldn't be trusted.
+ * Without both sides' odds, the odds themselves say the most a sportsbook could think. */
+export function isSuspicious(offer: Offer, market: number | null): boolean {
+  return offer.win / (1 - offer.tie) - (market ?? implied(offer.odds)) > SUSPICIOUS_GAP;
+}
+
 /** What sportsbooks think a side's chance is, on average and without their margin. Each pair
  * is one sportsbook's odds for that side and the other one. Null without pairs. */
 export function marketChance(pairs: [side: number, other: number][]): number | null {

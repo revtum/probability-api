@@ -6,6 +6,7 @@ import { send } from "@/lib/api";
 import {
   type BestOffer,
   bestOffer,
+  isSuspicious,
   lowestOdds,
   marketChance,
   money,
@@ -108,8 +109,21 @@ export function OddsCheck(props: {
     });
   });
   const best = bestOffer(offers, cushion);
+  const market =
+    best &&
+    marketChance(
+      rows.flatMap((row): [number, number][] => {
+        if (hasLine && Number(row.line) !== best.offer.line) return [];
+        const { side } = best.offer;
+        const pair = [parseOdds(row.odds[side]), parseOdds(row.odds[side ? 0 : 1])];
+        return pair[0] === null || pair[1] === null ? [] : [[pair[0], pair[1]]];
+      }),
+    );
   const isBest = (index: number, side: number) =>
-    best?.verdict === "consider" && best.offer.index === index && best.offer.side === side;
+    best?.verdict === "consider" &&
+    !isSuspicious(best.offer, market) &&
+    best.offer.index === index &&
+    best.offer.side === side;
   const isWrong = rows.some((row) => row.odds.some(badOdds));
   const shown = rows
     .map((row, index) => ({ row, index }))
@@ -219,14 +233,7 @@ export function OddsCheck(props: {
             best={best}
             bet={props.say(best.offer.side, best.offer.line)}
             isAlone={new Set(offers.map((offer) => offer.book)).size === 1}
-            market={marketChance(
-              rows.flatMap((row): [number, number][] => {
-                if (hasLine && Number(row.line) !== best.offer.line) return [];
-                const { side } = best.offer;
-                const pair = [parseOdds(row.odds[side]), parseOdds(row.odds[side ? 0 : 1])];
-                return pair[0] === null || pair[1] === null ? [] : [[pair[0], pair[1]]];
-              }),
-            )}
+            market={market}
           />
         )}
       </div>
@@ -283,7 +290,8 @@ function Answer(props: {
 }) {
   const { bet, market } = props;
   const { offer, value, verdict } = props.best;
-  const isBet = verdict === "consider";
+  const isOff = verdict === "consider" && isSuspicious(offer, market);
+  const isBet = verdict === "consider" && !isOff;
   const place = `${offer.book} ${american(offer.odds)}`;
   // The sportsbooks' chance ignores ties, so compare it with the same thing.
   const gap = market === null ? 0 : offer.win / (1 - offer.tie) - market;
@@ -292,7 +300,7 @@ function Answer(props: {
       <p
         className={`font-display text-2xl leading-tight font-semibold ${isBet ? "text-good" : "text-ink"}`}
       >
-        {isBet ? `Take ${bet}` : "Skip this one"}
+        {isBet ? `Take ${bet}` : isOff ? "Don't bet this yet" : "Skip this one"}
       </p>
       {isBet && (
         <p className="mt-1.5 flex items-center gap-2 text-ink">
@@ -305,7 +313,9 @@ function Answer(props: {
       <p className="mt-1.5">
         {isBet
           ? `${money(value)} per $100 bet on average, if the model is right.`
-          : verdict === "close"
+          : isOff
+            ? `The model likes ${bet} at ${place} far more than the sportsbook does, and that's usually a bad sign. Check that you typed the right stat, line and odds, then look for news that the player is hurt, back from injury or playing fewer minutes.`
+            : verdict === "close"
             ? `The closest is ${bet} at ${place}, but it's too close to trust.`
             : `Nothing here pays enough. The least bad is ${bet} at ${place}.`}
       </p>

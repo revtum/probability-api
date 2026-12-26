@@ -307,6 +307,9 @@ The front page and `/v2/predictions/best-bets` show, for one day:
 - **Over or under, and where?** on each card: type in each site's line and odds, and it says
   which side to take, which sportsbook is best for it, or to skip. If odds are loaded, the
   boxes fill themselves in.
+- **Don't bet this yet**: shown instead of "Take" when the model's chance is more than 25
+  points above the sportsbook's. That usually means a typing mistake or news the model
+  doesn't have. The 25 was chosen for safety, not learned from results.
 - **Best player picks**: up to 10, one per player, with at least a 70% chance. They are
   chosen by how much more likely they are than the season average alone suggests. These
   rules were chosen on 2023-24 and 2024-25. On later days, 1,669 of 2,263 picks were right
