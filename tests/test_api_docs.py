@@ -4,6 +4,7 @@ import json
 
 import pytest
 
+from app.database.connection import get_session
 from app.main import app
 from app.routes.v2.examples import EXAMPLES_PATH
 from app.schemas.v2 import best_bets, home, lineup, matches, picks, player_stats, predictions, teams
@@ -68,7 +69,9 @@ def test_documented_examples_keep_null_fields():
     assert shown["data"]["upcomingMatches"][0]["home"]["score"] is None
 
 
-def test_guide_is_up_to_date():
+def test_guide_is_up_to_date(monkeypatch):
+    # The guide shows a real error, which needs no data. So this works without a .env file.
+    monkeypatch.setitem(app.dependency_overrides, get_session, lambda: None)
     # If this fails, run: .venv\Scripts\python -m scripts.api_docs
     assert DOCS_PATH.read_text(encoding="utf-8") == render()
 

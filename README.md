@@ -134,6 +134,10 @@ $env:TEST_DATABASE_URL = "postgresql+psycopg://probability:YOUR_PASSWORD@127.0.0
 .venv\Scripts\python -m pytest
 ```
 
+GitHub also runs every test after each upload: the API on both SQLite and PostgreSQL, and the
+website with its type check and build. The results are on the project's Actions tab, and the
+steps are in `.github/workflows/tests.yml`.
+
 ## Endpoints
 
 There are two versions:
@@ -182,6 +186,8 @@ expected to play. Without an injury report, the players from the team's last gam
 The 2021-22 season builds the first ratings. The next three choose the settings.
 Later seasons are only for testing, and every game is predicted before the model
 learns its result.
+
+The API replays every game once, then remembers the ratings until new data is loaded.
 
 | Unseen season | Games | Winners picked | Always picking the home team | Log loss | Log loss without players |
 |---|---|---|---|---|---|
