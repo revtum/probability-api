@@ -154,7 +154,6 @@ Odds are always sent as a format and a value. The value is a number for
 | `POST /v1/odds/implied-probability` | `{"odds": {"format": "decimal", "value": 2.5}}` | `{"implied_probability": 0.4}` |
 | `POST /v1/odds/remove-margin` | `{"odds": [{"format": "american", "value": -110}, {"format": "american", "value": -110}]}` | The margin, plus the fair probability and fair odds of each outcome |
 | `POST /v1/odds/expected-value` | `{"odds": {"format": "decimal", "value": 2.1}, "probability": 0.5, "stake": 10}` | `{"expected_value": 0.5}` |
-
 | `GET /v1/nba/teams` | None | Every team in the loaded games |
 | `GET /v1/nba/games` | None. Optional filters: `season`, `season_type`, `date`, `team_id`, `limit`, `offset` | The total and one page of games |
 | `GET /v1/nba/teams/{team_id}/record?season=2024` | None | Wins, losses, games played and win percentage |
