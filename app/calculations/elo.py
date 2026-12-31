@@ -59,6 +59,13 @@ class EloModel:
         self.ratings: dict[int, float] = {}
         self._season: int | None = None
 
+    def copy(self) -> "EloModel":
+        """The same ratings, which can then change without affecting this model."""
+        other = EloModel(self.settings)
+        other.ratings = dict(self.ratings)
+        other._season = self._season
+        return other
+
     def rating(self, team_id: int) -> float:
         return self.ratings.get(team_id, AVERAGE_RATING)
 

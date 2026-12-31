@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Query
 
 from app.database import queries
 from app.errors import InvalidParameterError
-from app.predictions.service import build_current_model
+from app.predictions.service import get_current_model
 from app.presentation.common import STATUSES, stored_season_type, stored_statuses
 from app.presentation.matches import present_match, present_match_detail
 from app.providers.base import FINAL, SCHEDULED
@@ -77,9 +77,9 @@ def get_match(
         return games
 
     teams = {game.home_team_id, game.away_team_id}
-    # Building ratings takes the most time, so it's skipped when not needed.
+    # Only scheduled games need ratings.
     is_scheduled = game.status == SCHEDULED
-    current = build_current_model(session, report.settings) if is_scheduled else None
+    current = get_current_model(session, report.settings) if is_scheduled else None
     return Item(
         data=present_match_detail(
             game,

@@ -8,15 +8,16 @@ from fastapi import Depends
 from sqlalchemy.orm import Session
 
 from app.database.connection import get_session
+from app.predictions import service
 from app.predictions.model_file import ModelReport, load_report
-from app.predictions.service import CurrentModel, build_current_model
+from app.predictions.service import CurrentModel
 
 DatabaseSession = Annotated[Session, Depends(get_session)]
 Report = Annotated[ModelReport, Depends(load_report)]
 
 
 def get_current_model(session: DatabaseSession, report: Report) -> CurrentModel:
-    return build_current_model(session, report.settings)
+    return service.get_current_model(session, report.settings)
 
 
 def get_today() -> dt.date:

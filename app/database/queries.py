@@ -278,6 +278,22 @@ def last_updated(session: Session) -> dt.datetime | None:
     return session.scalar(select(func.max(Game.fetched_at)))
 
 
+def model_data_version(session: Session) -> tuple:
+    """Changes whenever the data behind the win model is loaded again, and takes about a
+    millisecond to read. Loading games gives them a new fetched_at. Loading players writes
+    every lineup and absence again, with new ids."""
+    return tuple(
+        session.execute(
+            select(
+                select(func.max(Game.fetched_at)).scalar_subquery(),
+                select(func.count()).select_from(Game).scalar_subquery(),
+                select(func.max(Lineup.id)).scalar_subquery(),
+                select(func.max(Absence.id)).scalar_subquery(),
+            )
+        ).one()
+    )
+
+
 @dataclass(frozen=True)
 class StatRow:
     projection: StatProjection

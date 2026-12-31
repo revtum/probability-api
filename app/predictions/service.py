@@ -2,7 +2,9 @@
 
 import datetime as dt
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from threading import Lock
+from weakref import WeakKeyDictionary
 
 from sqlalchemy.orm import Session
 
@@ -13,6 +15,7 @@ from app.database.queries import (
     lineup_edges,
     list_absences,
     list_finished_games,
+    model_data_version,
     next_lineup_changes,
 )
 
@@ -40,9 +43,33 @@ class CurrentModel:
         return self.lineup_changes.get(home_id, 0) - self.lineup_changes.get(away_id, 0)
 
 
+# The newest model for each database, with the data version and settings it was built from.
+_remembered: WeakKeyDictionary[object, tuple[tuple, CurrentModel]] = WeakKeyDictionary()
+_lock = Lock()
+
+
+def get_current_model(session: Session, settings: EloSettings) -> CurrentModel:
+    """The up-to-date model, built again only when new data has been loaded.
+
+    Requests run at the same time, so the lock makes them wait for one build instead of
+    each doing their own.
+    """
+    database = session.get_bind()
+    # Read before building. If data is loaded meanwhile, the next request sees a newer
+    # version and builds again.
+    version = (model_data_version(session), settings)
+    with _lock:
+        found = _remembered.get(database)
+        if found is None or found[0] != version:
+            found = (version, build_current_model(session, settings))
+            _remembered[database] = found
+    current = found[1]
+    # Predicting a game in a new season changes the ratings, so each caller gets a copy.
+    return replace(current, model=current.model.copy())
+
+
 def build_current_model(session: Session, settings: EloSettings) -> CurrentModel:
-    """Replay every finished game. This takes well under a second for a few seasons,
-    so ratings are always current and never need to be stored."""
+    """Replay every finished game, which takes about 0.2 seconds."""
     edges = lineup_edges(session)
     games = list_finished_games(session, edges)
     data_through = latest_finished_date(session)
@@ -53,6 +80,11 @@ def build_current_model(session: Session, settings: EloSettings) -> CurrentModel
         team_id for game in games for team_id in (game.home_team_id, game.away_team_id)
     )
     history = list(zip(games, predictions, strict=True))
+    absences = list_absences(session)
+    # Detach them, because the model outlives this session.
+    for rows in absences.values():
+        for absence, _ in rows:
+            session.expunge(absence)
     return CurrentModel(
         model,
         len(games),
@@ -61,5 +93,5 @@ def build_current_model(session: Session, settings: EloSettings) -> CurrentModel
         history,
         lineup_edges={game_id: before for game_id, (before, _) in edges.items()},
         lineup_changes=next_lineup_changes(session),
-        absences=list_absences(session),
+        absences=absences,
     )
