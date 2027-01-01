@@ -372,8 +372,7 @@ Its terms allow showing the odds, but not passing them on through a public API.
 
 - Player stats and injury reports come from
   [SportsDataverse](https://github.com/sportsdataverse/sportsdataverse-data) (CC BY 4.0),
-  which collects them from ESPN. Keep the credit, and check ESPN's terms before making
-  this public.
+  which collects them from ESPN.
 - Probabilities run from 0 to 1, so 0.4 means 40%.
 - Odds must be between 1.0001 and 1,000,000 when written as decimal odds.
 - Fractional results are the closest fraction with a denominator up to 100, so
